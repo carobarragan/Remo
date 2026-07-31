@@ -16,7 +16,7 @@ pub struct CandidateResponse {
     pub plate: String,
     /// Equipment type in canonical text.
     pub tow_type: String,
-    /// Estimated time of arrival in seconds (placeholder haversine engine for now, §5.5).
+    /// Estimated time of arrival in seconds (placeholder haversine engine for now, 5.5).
     pub eta_seconds: i64,
 }
 
@@ -28,7 +28,7 @@ impl CandidateResponse {
             unit_id: unit.id,
             plate: unit.plate,
             tow_type: unit.tow_type.as_str().to_string(),
-            eta_seconds: eta_seconds.round() as i64,
+            eta_seconds: eta_seconds.round().min(86_400.0) as i64,
         }
     }
 }

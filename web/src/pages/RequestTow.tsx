@@ -57,6 +57,7 @@ export default function RequestTow() {
   const [candidates, setCandidates] = useState<CandidateResponse[]>([]);
   const [candLoading, setCandLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [candErr, setCandErr] = useState("");
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsErr, setGpsErr] = useState("");
   const hasToken = !!getToken();
@@ -88,6 +89,7 @@ export default function RequestTow() {
     setErr("");
     setResult(null);
     setCandidates([]);
+    setCandErr("");
     try {
       const dispatch = await createDispatch(form);
       setResult(dispatch);
@@ -95,7 +97,7 @@ export default function RequestTow() {
       try {
         setCandidates(await fetchCandidates(dispatch.id));
       } catch {
-        /* candidates are optional — dispatch was already created */
+        setCandErr(t("rq.candError"));
       } finally {
         setCandLoading(false);
       }
@@ -109,67 +111,114 @@ export default function RequestTow() {
   return (
     <div className="page-request">
       <Header tag="REQUEST" />
-      <main>
-        <div className="req-wrap">
-          <p className="lbl">{t("rq.demoNote")}</p>
-          <h1>{t("rq.title")}</h1>
-          <p className="sub">{t("rq.subtitle")}</p>
 
+      <main>
+        <div className="rq-hero wrap">
+          <div className="rq-hero-text">
+            <p className="lbl">{t("rq.demoNote")}</p>
+            <h1>{t("rq.title")}</h1>
+            <p className="sub">{t("rq.subtitle")}</p>
+          </div>
           {!hasToken && (
-            <p className="banner">
+            <p className="rq-banner">
               {t("rq.needLogin")} <Link to="/login">{t("rq.needLoginLink")}</Link>
             </p>
           )}
+        </div>
 
-          <form onSubmit={submit}>
-            <div className="field">
-              <label className="lbl">{t("rq.plate")}</label>
-              <input value={form.plate} onChange={(e) => set("plate", e.target.value)} />
-            </div>
-            <div className="grid2">
-              <div className="field">
-                <label className="lbl">{t("rq.class")}</label>
-                <select value={form.class} onChange={(e) => set("class", e.target.value)}>
-                  {CLASSES.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
+        <div className="rq-body wrap">
+          <form className="rq-form" onSubmit={submit}>
+            {/* 01 — Vehicle */}
+            <div className="rq-section" style={{ "--i": 0 } as React.CSSProperties}>
+              <div className="rq-sec-head">
+                <span className="rq-sec-no m">01</span>
+                <span className="rq-sec-nm lbl">{t("rq.plate")}</span>
               </div>
-              <div className="field">
-                <label className="lbl">{t("rq.fuel")}</label>
-                <select value={form.fuel} onChange={(e) => set("fuel", e.target.value)}>
-                  {FUELS.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label className="lbl">{t("rq.drivetrain")}</label>
-                <select value={form.drivetrain} onChange={(e) => set("drivetrain", e.target.value)}>
-                  {DRIVETRAINS.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label className="lbl">{t("rq.transmission")}</label>
-                <select value={form.transmission} onChange={(e) => set("transmission", e.target.value)}>
-                  {TRANSMISSIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
+              <div className="rq-field-full">
+                <input value={form.plate} onChange={(e) => set("plate", e.target.value)} placeholder="AA 000 BB" />
               </div>
             </div>
-            <label className="check">
-              <input type="checkbox" checked={form.low_clearance} onChange={(e) => set("low_clearance", e.target.checked)} />
-              {t("rq.low")}
-            </label>
 
-            <div className="loc-section">
-              <label className="lbl">{t("rq.loc")}</label>
-              <div className="loc-actions">
-                <button type="button" className="btn btn-gps" onClick={useMyLocation} disabled={gpsLoading}>
+            <div className="rq-section" style={{ "--i": 1 } as React.CSSProperties}>
+              <div className="rq-sec-head">
+                <span className="rq-sec-no m">02</span>
+                <span className="rq-sec-nm lbl">{t("rq.class")}</span>
+              </div>
+              <div className="rq-grid4">
+                <div className="rq-field">
+                  <label className="lbl">{t("rq.class")}</label>
+                  <select value={form.class} onChange={(e) => set("class", e.target.value)}>
+                    {CLASSES.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
+                <div className="rq-field">
+                  <label className="lbl">{t("rq.fuel")}</label>
+                  <select value={form.fuel} onChange={(e) => set("fuel", e.target.value)}>
+                    {FUELS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
+                <div className="rq-field">
+                  <label className="lbl">{t("rq.drivetrain")}</label>
+                  <select value={form.drivetrain} onChange={(e) => set("drivetrain", e.target.value)}>
+                    {DRIVETRAINS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
+                <div className="rq-field">
+                  <label className="lbl">{t("rq.transmission")}</label>
+                  <select value={form.transmission} onChange={(e) => set("transmission", e.target.value)}>
+                    {TRANSMISSIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
+              </div>
+              <label className="rq-check">
+                <input type="checkbox" checked={form.low_clearance} onChange={(e) => set("low_clearance", e.target.checked)} />
+                {t("rq.low")}
+              </label>
+            </div>
+
+            {/* 03 — Location */}
+            <div className="rq-section rq-section-loc" style={{ "--i": 2 } as React.CSSProperties}>
+              <div className="rq-sec-head">
+                <span className="rq-sec-no m">03</span>
+                <span className="rq-sec-nm lbl">{t("rq.loc")}</span>
+              </div>
+              <div className="rq-loc-bar">
+                <button type="button" className="rq-gps-btn" onClick={useMyLocation} disabled={gpsLoading}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                  </svg>
                   {gpsLoading ? t("rq.gpsLoading") : t("rq.gps")}
                 </button>
-                <span className="loc-coords">
+                <span className="rq-coords m">
                   {form.incident_lat.toFixed(4)}, {form.incident_lon.toFixed(4)}
                 </span>
               </div>
               {gpsErr && <p className="msg error">{gpsErr}</p>}
-              <p className="map-hint">{t("rq.mapHint")}</p>
-              <div className="loc-map">
+              <p className="rq-map-hint">{t("rq.mapHint")}</p>
+            </div>
+
+            <button type="submit" className="rq-submit" disabled={busy}>
+              {busy ? (
+                <span className="rq-spinner" />
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              )}
+              {busy ? t("rq.sending") : t("rq.submit")}
+            </button>
+          </form>
+
+          <div className="rq-map-col">
+            <div className="rq-map-wrap">
+              <div className="rq-map-head">
+                <span className="lbl">{t("rq.loc")}</span>
+                <span className="rq-map-live">
+                  <span className="rq-dot-pulse" />
+                  <span className="lbl">GPS</span>
+                </span>
+              </div>
+              <div className="rq-map">
                 <MapContainer center={[form.incident_lat, form.incident_lon]} zoom={14} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
                   <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
@@ -181,59 +230,73 @@ export default function RequestTow() {
                 </MapContainer>
               </div>
             </div>
+          </div>
+        </div>
 
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t("rq.sending") : t("rq.submit")}</button>
-          </form>
+        {err && <div className="wrap"><p className="msg error">{err}</p></div>}
 
-          {err && <p className="msg error">{err}</p>}
-
-          {result && (
-            <div className="result">
-              <div className="panel-h"><h2>{t("rq.resultTitle")}</h2><span className="meta m">{result.id}</span></div>
-              <div className="rrow"><span className="k">{t("rq.status")}</span><span className="v m">{result.status}</span></div>
-              <div className="rrow">
-                <span className="k">{t("rq.reqTow")}</span>
-                <span className="chips">{result.vehicle.required_tow_types.map((x) => <span className="chip" key={x}>{x}</span>)}</span>
+        {result && (
+          <div className="rq-results wrap">
+            <div className="rq-result-card rq-anim-up">
+              <div className="rq-result-head">
+                <div>
+                  <span className="rq-result-badge">{result.status}</span>
+                  <h2>{t("rq.resultTitle")}</h2>
+                </div>
+                <span className="rq-result-id m">{result.id}</span>
               </div>
-              <div className="rrow">
-                <span className="k">{t("rq.caps")}</span>
-                <span className="chips">
-                  {result.vehicle.capabilities_needed.length
-                    ? result.vehicle.capabilities_needed.map((x) => <span className="chip" key={x}>{x}</span>)
-                    : <span className="muted">—</span>}
-                </span>
+              <div className="rq-result-body">
+                <div className="rq-result-row">
+                  <span className="rq-rk">{t("rq.reqTow")}</span>
+                  <span className="rq-chips">
+                    {result.vehicle.required_tow_types.map((x) => <span className="rq-chip" key={x}>{x}</span>)}
+                  </span>
+                </div>
+                <div className="rq-result-row">
+                  <span className="rq-rk">{t("rq.caps")}</span>
+                  <span className="rq-chips">
+                    {result.vehicle.capabilities_needed.length
+                      ? result.vehicle.capabilities_needed.map((x) => <span className="rq-chip" key={x}>{x}</span>)
+                      : <span className="rq-muted">—</span>}
+                  </span>
+                </div>
               </div>
             </div>
-          )}
 
-          {result && (
-            <div className="result candidates-section">
-              <div className="panel-h"><h2>{t("rq.candTitle")}</h2></div>
-              {candLoading && <p className="muted">{t("rq.candLoading")}</p>}
-              {!candLoading && candidates.length === 0 && <p className="muted">{t("rq.candNone")}</p>}
+            <div className="rq-cand-card rq-anim-up" style={{ "--delay": "0.12s" } as React.CSSProperties}>
+              <div className="rq-cand-head">
+                <h2>{t("rq.candTitle")}</h2>
+                {!candLoading && candidates.length > 0 && (
+                  <span className="rq-cand-count m">{candidates.length}</span>
+                )}
+              </div>
+              {candLoading && (
+                <div className="rq-cand-loading">
+                  <span className="rq-spinner" />
+                  <span>{t("rq.candLoading")}</span>
+                </div>
+              )}
+              {!candLoading && candErr && <p className="msg error">{candErr}</p>}
+              {!candLoading && !candErr && candidates.length === 0 && <p className="rq-cand-empty">{t("rq.candNone")}</p>}
               {!candLoading && candidates.length > 0 && (
-                <table className="cand-table">
-                  <thead>
-                    <tr>
-                      <th>{t("rq.candPlate")}</th>
-                      <th>{t("rq.candType")}</th>
-                      <th>{t("rq.candEta")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {candidates.map((c, i) => (
-                      <tr key={c.unit_id} className={i === 0 ? "best" : ""}>
-                        <td className="m">{c.plate}</td>
-                        <td><span className="chip">{c.tow_type}</span></td>
-                        <td className="eta">{c.eta_seconds >= 60 ? `${Math.round(c.eta_seconds / 60)} ${t("rq.candMin")}` : `${c.eta_seconds} ${t("rq.candSec")}`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="rq-cand-list">
+                  {candidates.map((c, i) => (
+                    <div key={c.unit_id} className={`rq-cand-row ${i === 0 ? "rq-cand-best" : ""}`} style={{ "--j": i } as React.CSSProperties}>
+                      <span className="rq-cand-rank m">{String(i + 1).padStart(2, "0")}</span>
+                      <div className="rq-cand-info">
+                        <span className="rq-cand-plate m">{c.plate}</span>
+                        <span className="rq-chip">{c.tow_type}</span>
+                      </div>
+                      <span className="rq-cand-eta m">
+                        {c.eta_seconds >= 60 ? `${Math.round(c.eta_seconds / 60)} ${t("rq.candMin")}` : `${c.eta_seconds} ${t("rq.candSec")}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -1,5 +1,5 @@
 //! src/enums/vehicle_class_enum.rs
-//! Vehicle class: motorcycles and heavy vehicles need dedicated equipment. See docs/DOMINIO.md §2.
+//! Vehicle class: motorcycles and heavy vehicles need dedicated equipment. See docs/DOMINIO.md 2.
 
 use std::fmt;
 

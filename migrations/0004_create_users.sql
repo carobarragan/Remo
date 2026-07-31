@@ -1,5 +1,5 @@
 -- migrations/0004_create_users.sql
--- B2B authentication (sub-project 2a): users and their role grants. See docs/ANALISIS.md §7.1.
+-- B2B authentication (sub-project 2a): users and their role grants. See docs/ANALISIS.md 7.1.
 -- `app_user` (not `user`: reserved word in PostgreSQL). Roles live in `user_role`, not a column.
 
 CREATE TABLE IF NOT EXISTS app_user (

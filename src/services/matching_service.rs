@@ -151,6 +151,16 @@ impl MatchingServiceTrait for MatchingService {
                 return Err(e);
             }
         };
+        match compatible.len() == etas.len() {
+            true => {}
+            false => {
+                warn!(
+                    "candidates - length mismatch: {} units vs {} ETAs",
+                    compatible.len(),
+                    etas.len()
+                );
+            }
+        }
         let ranked = rank_candidates(compatible, etas);
         info!(
             "candidates - completed dispatch_id={dispatch_id} count={}",

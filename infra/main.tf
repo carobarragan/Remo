@@ -79,7 +79,7 @@ resource "docker_container" "postgres" {
 // Redis
 // ---------------------------------------------------------------------------
 // Guarda las posiciones de la flota en movimiento, que cambian cada 5-10 s.
-// Ver docs/SEGURIDAD.md §4.1: viven acá con TTL y no se archivan.
+// Ver docs/SEGURIDAD.md 4.1: viven acá con TTL y no se archivan.
 
 resource "docker_image" "redis" {
   name         = "redis:7-alpine"
@@ -114,6 +114,6 @@ resource "docker_container" "redis" {
 // ---------------------------------------------------------------------------
 // El motor de ruteo entra en la fase 1, cuando haya matching que probar.
 // Necesita un paso previo: bajar el extract de OSM y construir el grafo
-// (osrm-extract → osrm-partition → osrm-customize). Ver docs/ANALISIS.md §5.5.
+// (osrm-extract → osrm-partition → osrm-customize). Ver docs/ANALISIS.md 5.5.
 //
 // No se declara todavía porque no se declara infraestructura que no se usa.

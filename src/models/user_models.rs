@@ -1,5 +1,5 @@
 //! src/models/user_models.rs
-//! Rows of `app_user` and `user_role`. See docs/ANALISIS.md §7.1.
+//! Rows of `app_user` and `user_role`. See docs/ANALISIS.md 7.1.
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;

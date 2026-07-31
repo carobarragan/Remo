@@ -347,7 +347,7 @@ Tres razones, en orden de importancia:
 **1. Los ToS bloquean el diseño.** Google Maps Platform prohíbe almacenar y cachear
 resultados de rutas (salvo excepciones acotadas) y prohíbe mostrar datos derivados
 de Google sobre un mapa que no sea de Google. El diseño quiere guardar trazas de
-ruta en PostGIS (5.5) y dibujar sobre MapLibre (§9). Las dos cosas chocan de frente.
+ruta en PostGIS (5.5) y dibujar sobre MapLibre (9). Las dos cosas chocan de frente.
 No es un detalle legal abstracto: obliga a rediseñar el sistema alrededor de las
 restricciones de un proveedor.
 
@@ -364,7 +364,7 @@ llamada. Los golden tests de ETA de 5.5 se vuelven imposibles. OSRM es determini
 Con Google, quien clone el repo necesita cuenta de GCP, API key y tarjeta de
 crédito. Un portfolio que no corre no es un portfolio.
 
-**Y el punto de fondo (§1):** levantar OSRM implica bajar el extract, construir el
+**Y el punto de fondo (1):** levantar OSRM implica bajar el extract, construir el
 grafo, containerizarlo, dimensionar memoria, deployarlo y monitorearlo. Eso *es*
 infra — el hueco que este proyecto existe para cerrar. Llamar a la API de Google
 demuestra que se sabe leer documentación.
@@ -630,7 +630,7 @@ Ese es el argumento real a favor del chat — no la comodidad.
 | Colas / geo-index caliente | Redis | Ofertas con TTL, posiciones de flota |
 | Front | PWA mínima + MapLibre | Solo lo necesario para la demo |
 | LLM | API de Claude con tool calling, desde el propio servicio Rust | Sin microservicio Python aparte |
-| **Infra** | **Terraform (provider de Docker) + GitHub Actions** | **El objetivo real del proyecto.** Sin nube: ver §1.1 |
+| **Infra** | **Terraform (provider de Docker) + GitHub Actions** | **El objetivo real del proyecto.** Sin nube: ver 1.1 |
 | Front deployado | Render static site, modo demo con mock | Gratis, no expira, no pide tarjeta |
 
 ### 9.1 Estructura del repositorio
@@ -708,7 +708,7 @@ final, no se hace, y el proyecto pierde su razón de ser (sección 1).
 | **Llegar a fase 3, que se vea lindo, y nunca hacer la infra** | Infra en fase 0. Es el riesgo principal |
 | Scope creep hacia features de producto (pagos, ratings, chat de soporte) | Sección 4 "Fuera" es vinculante |
 | El simulador se posterga y el proyecto queda no-demostrable | Fase 3 no se salta |
-| Costos inesperados de nube | **Eliminado por diseño** (§1.1): no hay cuenta de nube ni tarjeta asociada |
+| Costos inesperados de nube | **Eliminado por diseño** (1.1): no hay cuenta de nube ni tarjeta asociada |
 | Terraform es nuevo para mí | La fase 0 no es un fin de semana sino ~1 semana de ratos. Se aprende con el provider de Docker, sobre el propio entorno de desarrollo |
 | El chat con LLM se vuelve el proyecto entero | Fase 5, opcional, y con la regla dura de 8.3 |
 

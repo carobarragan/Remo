@@ -1,6 +1,6 @@
 # Remo — Frontend (web)
 
-PWA de Remo: Vite + React + TypeScript. Es la carpeta del front (§9 de `docs/ANALISIS.md`),
+PWA de Remo: Vite + React + TypeScript. Es la carpeta del front (9 de `docs/ANALISIS.md`),
 separada del backend Rust (`src/`) igual que `migrations/`.
 
 ## Correr

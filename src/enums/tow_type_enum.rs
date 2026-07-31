@@ -1,13 +1,13 @@
 //! src/enums/tow_type_enum.rs
 //! Tow equipment types. Orthogonal to `Capability` (unit attributes) on purpose, to avoid
-//! the combinatorial explosion of types. See docs/DOMINIO.md §2.1.
+//! the combinatorial explosion of types. See docs/DOMINIO.md 2.1.
 
 use std::fmt;
 
 use thiserror::Error;
 
 /// A kind of towing equipment a unit can carry.
-// A vehicle's `required_tow_types` is a *set* ("which ones work"), not one value (§2.3).
+// A vehicle's `required_tow_types` is a *set* ("which ones work"), not one value (2.3).
 // `Flatbed` sits in almost every set because it is the universal equipment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TowType {

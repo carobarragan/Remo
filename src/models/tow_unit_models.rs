@@ -1,5 +1,5 @@
 //! src/models/tow_unit_models.rs
-//! Row of the `tow_unit` table: one fleet unit available for matching. See docs/ANALISIS.md §5.1.
+//! Row of the `tow_unit` table: one fleet unit available for matching. See docs/ANALISIS.md 5.1.
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;

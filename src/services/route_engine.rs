@@ -1,6 +1,6 @@
 //! src/services/route_engine.rs
 //! Port for travel-time estimation. Ships with a haversine PLACEHOLDER; the OSRM adapter
-//! (real road ETA) lands with the geo infra session. See docs/ANALISIS.md §5.5-5.6.
+//! (real road ETA) lands with the geo infra session. See docs/ANALISIS.md 5.5-5.6.
 
 use std::f64::consts::PI;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ pub trait RouteEngine: Send + Sync {
 /// DI alias for the matching layer.
 pub type DynRouteEngine = Arc<dyn RouteEngine>;
 
-/// PLACEHOLDER engine: great-circle distance at a fixed average speed. §5.5 warns this "lies" in
+/// PLACEHOLDER engine: great-circle distance at a fixed average speed. 5.5 warns this "lies" in
 /// AMBA (straight line ≠ road time); it exists only until OSRM is wired in.
 pub struct HaversineRouteEngine {
     avg_kmh: f64,

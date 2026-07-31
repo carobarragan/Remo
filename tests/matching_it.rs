@@ -1,6 +1,6 @@
 //! tests/matching_it.rs
 //! End-to-end test of the matching HTTP surface (authenticated) over in-memory fake
-//! repositories and the real haversine route engine. See docs/CONVENCIONES.md §4.2.
+//! repositories and the real haversine route engine. See docs/CONVENCIONES.md 4.2.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

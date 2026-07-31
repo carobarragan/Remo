@@ -1,5 +1,5 @@
 //! src/enums/fuel_type_enum.rs
-//! Fuel/propulsion: electric and plug-in hybrids must be flatbedded. See docs/DOMINIO.md §2.3.
+//! Fuel/propulsion: electric and plug-in hybrids must be flatbedded. See docs/DOMINIO.md 2.3.
 
 use std::fmt;
 

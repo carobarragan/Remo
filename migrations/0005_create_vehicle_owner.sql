@@ -1,6 +1,6 @@
 -- migrations/0005_create_vehicle_owner.sql
 -- Links a driver to the vehicles they own, so the `driver` access scope can filter dispatches
--- to only their vehicles (§7.1, sub-project 2b).
+-- to only their vehicles (7.1, sub-project 2b).
 
 CREATE TABLE IF NOT EXISTS vehicle_owner (
     id           uuid        PRIMARY KEY,

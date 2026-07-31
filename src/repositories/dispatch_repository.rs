@@ -117,7 +117,7 @@ impl DispatchRepository for PgDispatchRepository {
     /// [`AppError::NotFound`] if none is visible; [`AppError::Database`] on query failure.
     #[instrument(skip(self))]
     async fn find_by_id(&self, scope: &AccessScope, id: Uuid) -> Result<Dispatch, AppError> {
-        // Each scope is a WHERE: a driver only sees dispatches for vehicles they own (§7.1).
+        // Each scope is a WHERE: a driver only sees dispatches for vehicles they own (7.1).
         let (sql, args) = match scope {
             AccessScope::Unrestricted => {
                 let sql = format!("SELECT {SELECT_FIELDS} FROM dispatch WHERE id = $1");

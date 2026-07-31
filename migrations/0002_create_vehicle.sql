@@ -1,6 +1,6 @@
 -- migrations/0002_create_vehicle.sql
 -- Vehicle table + wire `service` to reference it. required_tow_types/capabilities_needed are
--- NOT columns: they are derived (see src/models/vehicle_models.rs). See docs/DOMINIO.md §2.
+-- NOT columns: they are derived (see src/models/vehicle_models.rs). See docs/DOMINIO.md 2.
 
 CREATE TABLE IF NOT EXISTS vehicle (
     id            uuid        PRIMARY KEY,

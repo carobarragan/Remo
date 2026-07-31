@@ -114,7 +114,7 @@ pub struct CandidateResponse {
     pub plate: String,
     /// Equipment type in canonical text.
     pub tow_type: String,
-    /// Estimated time of arrival in seconds (placeholder haversine engine for now, §5.5).
+    /// Estimated time of arrival in seconds (placeholder haversine engine for now, 5.5).
     pub eta_seconds: i64,
 }
 
@@ -1002,7 +1002,7 @@ Router de matching real sobre fakes en memoria + `HaversineRouteEngine` real (de
 ```rust
 //! tests/matching_it.rs
 //! End-to-end test of the matching HTTP surface (authenticated) over in-memory fake
-//! repositories and the real haversine route engine. See docs/CONVENCIONES.md §4.2.
+//! repositories and the real haversine route engine. See docs/CONVENCIONES.md 4.2.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

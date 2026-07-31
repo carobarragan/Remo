@@ -1,5 +1,5 @@
 //! src/enums/capability_enum.rs
-//! Unit capabilities, orthogonal to tow type (§2.2). Derived, not persisted here.
+//! Unit capabilities, orthogonal to tow type (2.2). Derived, not persisted here.
 
 use std::fmt;
 

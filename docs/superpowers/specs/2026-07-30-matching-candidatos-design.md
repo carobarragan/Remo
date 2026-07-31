@@ -1,28 +1,28 @@
 # Matching de candidatos (primer slice) — Design
 
-> Rebanada vertical del motor de matching (§5.1). Read-only: dado un dispatch, devuelve las
+> Rebanada vertical del motor de matching (5.1). Read-only: dado un dispatch, devuelve las
 > unidades de grúa compatibles ordenadas por ETA. Documento: 30-jul-2026.
 
 ## Objetivo
 
 Que un caller autenticado pida, para un dispatch existente, la lista de grúas que **sirven**
 para ese vehículo, **ordenadas por tiempo estimado de llegada** (la mejor primero). Sin mutar
-estado: la asignación real vive en el ciclo de ofertas (§5.2, Fase 2), que consumirá esta lista.
+estado: la asignación real vive en el ciclo de ofertas (5.2, Fase 2), que consumirá esta lista.
 
 ## Alcance
 
 **Dentro:**
 - Endpoint `GET /api/v1/dispatches/{id}/candidates`, con el `AccessScope` del caller.
-- Filtro duro de compatibilidad: tipo de grúa + capacidades (§5.1, paso 5 del pipeline §5.5).
+- Filtro duro de compatibilidad: tipo de grúa + capacidades (5.1, paso 5 del pipeline 5.5).
 - ETA de los candidatos vía `RouteEngine` (placeholder haversine ya existente), en una sola
-  llamada batch (§5.5, paso 6).
+  llamada batch (5.5, paso 6).
 - Ranking por ETA ascendente.
 
-**Fuera (difierido a la sesión de geo infra, §5.5):**
+**Fuera (difierido a la sesión de geo infra, 5.5):**
 - Snap a la red vial (`OSRM /nearest`), zonas de cobertura (`PostGIS ST_Covers`), anillos de
   distancia expansivos (`Redis GEOSEARCH`), ETA real (`OSRM /table`), polyline del ganador.
-- Scoring multi-factor (SLA contractual, carga del grúero, fairness) — §5.5. Hoy: solo ETA.
-- Asignación / ciclo de ofertas (§5.2, Fase 2).
+- Scoring multi-factor (SLA contractual, carga del grúero, fairness) — 5.5. Hoy: solo ETA.
+- Asignación / ciclo de ofertas (5.2, Fase 2).
 
 ## Arquitectura
 
@@ -46,7 +46,7 @@ MatchingService::candidates(scope, dispatch_id)
 Vec<CandidateResponse>   (mejor primero; [] si no hay compatibles)
 ```
 
-El paso 5 respeta la regla del §5.5 ("una sola llamada batch, nunca N llamadas por candidato"):
+El paso 5 respeta la regla del 5.5 ("una sola llamada batch, nunca N llamadas por candidato"):
 la firma de `RouteEngine::etas(origins, destination)` ya es batch. Solo se piden ETAs de las
 unidades **ya filtradas** por compatibilidad, no de toda la flota.
 
@@ -120,7 +120,7 @@ pub struct CandidateResponse {
     pub unit_id: Uuid,
     pub plate: String,
     pub tow_type: String,
-    /// Estimated time of arrival in seconds (placeholder haversine engine for now, §5.5).
+    /// Estimated time of arrival in seconds (placeholder haversine engine for now, 5.5).
     pub eta_seconds: i64,
 }
 
@@ -218,9 +218,9 @@ Doc comments ≤ 2 líneas (las secciones `# Errors` no cuentan). Cada `.rs` abr
 
 ## Notas de continuidad
 
-- `RouteEngine` es un port: cuando llegue OSRM (§5.6), se agrega `OsrmRouteEngine` y se cambia
+- `RouteEngine` es un port: cuando llegue OSRM (5.6), se agrega `OsrmRouteEngine` y se cambia
   `HaversineRouteEngine::default()` por él en `wiring.rs` — el matching no se toca.
-- El ranking read-only es la entrada del ciclo de ofertas (§5.2): `Vec<CandidateResponse>` en
+- El ranking read-only es la entrada del ciclo de ofertas (5.2): `Vec<CandidateResponse>` en
   orden es exactamente lo que ese ciclo va a recorrer.
 - Git: el repo aún no está inicializado; los `git commit` son opcionales.
 

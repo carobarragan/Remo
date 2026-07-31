@@ -21,9 +21,9 @@ pub struct VehicleResponse {
     pub transmission: String,
     /// Low/sport clearance.
     pub low_clearance: bool,
-    /// Tow equipment that fits, derived (§2.3), canonical text, sorted.
+    /// Tow equipment that fits, derived (2.3), canonical text, sorted.
     pub required_tow_types: Vec<String>,
-    /// Capabilities the job needs, derived (§2.2), canonical text, sorted.
+    /// Capabilities the job needs, derived (2.2), canonical text, sorted.
     pub capabilities_needed: Vec<String>,
 }
 

@@ -49,7 +49,7 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.submit": "Pedir grúa", "rq.sending": "Enviando…",
     "rq.needLogin": "Necesitás iniciar sesión para pedir una grúa.", "rq.needLoginLink": "Ir a ingresar →",
     "rq.resultTitle": "Despacho creado", "rq.status": "Estado", "rq.reqTow": "Grúas que sirven", "rq.caps": "Capacidades necesarias",
-    "rq.candTitle": "Grúas disponibles", "rq.candLoading": "Buscando grúas compatibles…", "rq.candNone": "No hay grúas compatibles disponibles en este momento.", "rq.candPlate": "Patente", "rq.candType": "Tipo", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "seg",
+    "rq.candTitle": "Grúas disponibles", "rq.candLoading": "Buscando grúas compatibles…", "rq.candNone": "No hay grúas compatibles disponibles en este momento.", "rq.candError": "No se pudieron cargar las grúas disponibles.", "rq.candPlate": "Patente", "rq.candType": "Tipo", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "seg",
 
     // Console
     "co.title": "Operaciones y balance", "co.subtitle": "Todos los despachos, su cumplimiento de SLA y el costo por aseguradora.",
@@ -120,7 +120,7 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.submit": "Request tow", "rq.sending": "Sending…",
     "rq.needLogin": "You need to sign in to request a tow.", "rq.needLoginLink": "Go to sign in →",
     "rq.resultTitle": "Dispatch created", "rq.status": "Status", "rq.reqTow": "Compatible tows", "rq.caps": "Capabilities needed",
-    "rq.candTitle": "Available tow units", "rq.candLoading": "Searching compatible units…", "rq.candNone": "No compatible tow units available right now.", "rq.candPlate": "Plate", "rq.candType": "Type", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "sec",
+    "rq.candTitle": "Available tow units", "rq.candLoading": "Searching compatible units…", "rq.candNone": "No compatible tow units available right now.", "rq.candError": "Could not load available tow units.", "rq.candPlate": "Plate", "rq.candType": "Type", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "sec",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
     "co.period": "Last 30 days", "co.orgLabel": "Organization",

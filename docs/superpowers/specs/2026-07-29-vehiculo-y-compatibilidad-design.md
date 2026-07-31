@@ -19,7 +19,7 @@ sirven para ese auto. Rebanada vertical completa: dominio + persistencia + API +
 `required_tow_types` y `capabilities_needed`, upsert de vehículo por patente, `Service` referenciando
 `Vehicle`, endpoints existentes actualizados, tests.
 
-**Fuera:** `AccessConstraint` (es del incidente/lugar, no del vehículo — §2.4); `Winch` y demás
+**Fuera:** `AccessConstraint` (es del incidente/lugar, no del vehículo — 2.4); `Winch` y demás
 capacidades disparadas por la **condición del incidente**; endpoints propios de vehículo; matching;
 transacciones.
 
@@ -49,7 +49,7 @@ Transmission  → Manual · Automatic
 `drivetrain`, `transmission`, `low_clearance: bool`. Métodos puros que devuelven `BTreeSet`
 (determinista):
 
-`required_tow_types()` — evaluado por prioridad (§2.3):
+`required_tow_types()` — evaluado por prioridad (2.3):
 
 | Condición | Resultado |
 |---|---|
@@ -60,13 +60,13 @@ Transmission  → Manual · Automatic
 | `transmission == Automatic` | `{Flatbed}` ⚠️ |
 | resto (manual, Fwd/Rwd, combustión, `Car`) | `{Flatbed, WheelLift}` |
 
-`capabilities_needed()` (ortogonal, §2.2): `Electric/PluginHybrid → EvCertified` ·
+`capabilities_needed()` (ortogonal, 2.2): `Electric/PluginHybrid → EvCertified` ·
 `low_clearance → LowClearanceRamps` · `HeavyVehicle → HeavyLoad`.
 
-**Invariante (§11.8):** `required_tow_types` nunca vacío — garantizado por construcción.
+**Invariante (11.8):** `required_tow_types` nunca vacío — garantizado por construcción.
 
-**A validar con un grúero real (§2.3 ya lo marca):** el `Automatic → {Flatbed}` es la elección
-conservadora; el §2.3 permitiría `WheelLift` levantando *solo el eje motriz*, dato que hoy no se
+**A validar con un grúero real (2.3 ya lo marca):** el `Automatic → {Flatbed}` es la elección
+conservadora; el 2.3 permitiría `WheelLift` levantando *solo el eje motriz*, dato que hoy no se
 modela.
 
 ## Sección 2 — Persistencia
@@ -117,10 +117,10 @@ Repositorios: `VehicleRepository` nuevo (trait + `PgVehicleRepository` + `DynVeh
 `upsert(&NewVehicle) → Vehicle` (`INSERT … ON CONFLICT (plate) DO UPDATE`). `ServiceRepository`:
 `create(vehicle_id)`; `find_by_id` hace JOIN a `vehicle` y devuelve un read model `ServiceWithVehicle`.
 
-## Sección 4 — Testing (CONVENCIONES §4.2)
+## Sección 4 — Testing (CONVENCIONES 4.2)
 
 - **Dominio (lo más importante):** `#[rstest]` table-driven sobre `required_tow_types()` — una
-  `#[case]` por fila de la matriz §2.3, assert del set exacto. Idem `capabilities_needed()`.
+  `#[case]` por fila de la matriz 2.3, assert del set exacto. Idem `capabilities_needed()`.
   Invariante “nunca vacío” con un caso que barre variantes. Enums: roundtrip `as_str`/`parse`.
 - **DTO/mapeo:** `From<Vehicle>` produce los sets correctos; `ServiceResponse` anida el vehículo.
 - **Services (`mockall`):** alta válida (upsert + create llamados, respuesta con sets); patente
@@ -143,6 +143,6 @@ Modificados: `dtos/service_dto.rs` (request + response anidando vehículo), `mod
 ## Decisiones abiertas
 
 - `Automatic → {Flatbed}` vs `{Flatbed, WheelLift}` — a validar con un grúero.
-- Caracteres ambiguos de patente (heredado de §13, no de este sub-proyecto).
+- Caracteres ambiguos de patente (heredado de 13, no de este sub-proyecto).
 
 <!-- End of File -->
