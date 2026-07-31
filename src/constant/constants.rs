@@ -55,4 +55,10 @@ pub const PATH_API_V1_AUTH_LOGIN: &str = "/api/v1/auth/login";
 /// Full current-user path for the OpenAPI docs.
 pub const PATH_API_V1_AUTH_ME: &str = "/api/v1/auth/me";
 
+/// Candidates route for a dispatch (axum capture syntax).
+pub const PATH_DISPATCH_CANDIDATES: &str = "/dispatches/:id/candidates";
+
+/// Full candidates path for the OpenAPI docs.
+pub const PATH_API_V1_DISPATCH_CANDIDATES: &str = "/api/v1/dispatches/{id}/candidates";
+
 // End of File

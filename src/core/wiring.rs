@@ -15,6 +15,8 @@ use crate::{
     services::{
         auth_service::{AuthService, DynAuthService},
         dispatch_service::{DispatchService, DynDispatchService},
+        matching_service::{DynMatchingService, MatchingService},
+        route_engine::HaversineRouteEngine,
         tow_unit_service::{DynTowUnitService, TowUnitService},
     },
 };
@@ -70,6 +72,21 @@ pub fn build_tow_unit_service(pool: PgPool) -> DynTowUnitService {
     Arc::new(TowUnitService::new(Arc::new(PgTowUnitRepository::new(
         pool,
     ))))
+}
+
+/// Builds the matching graph (repositories + route engine → matching service) from the pool.
+#[must_use]
+pub fn build_matching_service(pool: PgPool) -> DynMatchingService {
+    let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
+    let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
+    let tow_unit_repo = Arc::new(PgTowUnitRepository::new(pool));
+    let route_engine = Arc::new(HaversineRouteEngine::default());
+    Arc::new(MatchingService::new(
+        dispatch_repo,
+        vehicle_repo,
+        tow_unit_repo,
+        route_engine,
+    ))
 }
 
 // End of File
