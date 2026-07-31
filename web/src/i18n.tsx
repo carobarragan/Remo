@@ -1,0 +1,170 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "es" | "en";
+type Dict = Record<string, string>;
+
+const STRINGS: Record<Lang, Dict> = {
+  es: {
+    "nav.home": "Inicio", "nav.login": "Ingresar", "nav.console": "Consola", "nav.track": "Tracking",
+
+    // Landing
+    "ln.meta": "Motor de despacho · Asistencia vial",
+    "ln.title": "La grúa correcta, en el menor tiempo real.",
+    "ln.sub": "Remo no elige la grúa más cercana. Elige la que llega antes por calles reales —y la que de verdad sirve para tu auto.",
+    "ln.cta1": "Pedir una grúa", "ln.cta2": "Ver el motor",
+    "ln.stripTitle": "Despacho en curso", "ln.stripStatus": "Unidad asignada",
+    "ln.cInc": "Incidente", "ln.cIncSub": "Obelisco, CABA",
+    "ln.cVeh": "Vehículo", "ln.cVehVal": "Ford Ka · AB 123 CD", "ln.cVehSub": "Nafta · caja manual",
+    "ln.cUnit": "Grúa asignada", "ln.cUnitVal": "Plancha · TOW-07", "ln.cUnitSub": "Compatible · en zona",
+    "ln.cEtaSub": "Sobre la red vial",
+    "ln.railFlow": "Flujo", "ln.railEngine": "Motor", "ln.railCov": "Cobertura",
+    "ln.flowTitle": "De varado a en camino, en dos taps.",
+    "ln.s1t": "Contá qué pasó", "ln.s1d": "Un botón, tu voz o dos toques. El GPS ya sabe dónde estás; no hay formularios.",
+    "ln.s2t": "Remo elige la grúa", "ln.s2d": "El motor cruza compatibilidad del vehículo, cobertura contractual y tiempo real de llegada.",
+    "ln.s3t": "Seguila en vivo", "ln.s3d": "Ves la unidad acercándose sobre el mapa, con una ETA que no está inventada.",
+    "ln.engineTitle": "Distancia no es tiempo.",
+    "ln.engineBody": "Una grúa a 800 metros en línea recta puede estar del otro lado de la autopista: doce minutos de diferencia. Remo mide la llegada sobre la red vial real, no sobre una recta que miente.",
+    "ln.f1t": "Compatibilidad real", "ln.f1d": "Un eléctrico no se remolca de cualquier forma; una caja automática, tampoco. El filtro es duro, no una sugerencia.",
+    "ln.f2t": "ETA a nivel de calle", "ln.f2d": "Ruteo sobre la red vial del AMBA: determinista y sin tráfico inventado, así los tiempos son reproducibles.",
+    "ln.f3t": "Filtro barato, cálculo caro", "ln.f3d": "Primero, barato, quién está cerca. Después, con precisión, quién llega antes. Nunca al revés.",
+    "ln.st1": "candidatos por despacho", "ln.st2": "consulta de ETA, en lote", "ln.st3": "tipos de grúa que discrimina",
+    "ln.covTitle": "Pensado para el AMBA.",
+    "ln.covBody": "El Riachuelo, las vías, los accesos: acá la línea recta engaña más que en ningún lado. Por eso Remo se prueba con coordenadas reales del área metropolitana.",
+    "ln.c1": "Obelisco, CABA", "ln.c2": "Panamericana y colectora", "ln.c3": "Riachuelo, ambas orillas", "ln.c4": "Acceso Oeste, Morón",
+    "ln.foot": "Remo es un proyecto de portfolio: un motor de despacho geoespacial real, sin fines comerciales.",
+
+    // Login
+    "lg.asideA": "El motor de despacho, ", "lg.asideB": "del lado del operador.",
+    "lg.asideFoot": "Operaciones · SLA · Cadena de custodia",
+    "lg.kicker": "Consola de operaciones", "lg.title": "Ingresá a Remo", "lg.subtitle": "Acceso para grúeros, talleres y despacho.",
+    "lg.email": "Email", "lg.pass": "Contraseña", "lg.forgot": "¿La olvidaste?", "lg.signin": "Ingresar",
+    "lg.sep": "o", "lg.magic": "Enviarme un magic link",
+    "lg.driverA": "¿Sos conductor? ", "lg.driverLink": "Ingresá con tu patente →",
+    "lg.demo": "Pantalla de demostración · sin autenticación real",
+    "lg.createDemo": "Crear cuenta demo", "lg.msgOk": "Sesión iniciada",
+    "rq.demoNote": "Conectado al backend real · POST /dispatches",
+    "rq.title": "Pedir una grúa", "rq.subtitle": "Describí el vehículo; el motor deriva qué grúa sirve.",
+    "rq.plate": "Patente", "rq.class": "Clase", "rq.fuel": "Combustible", "rq.drivetrain": "Tracción", "rq.transmission": "Transmisión", "rq.low": "Baja altura (low clearance)", "rq.lat": "Latitud", "rq.lon": "Longitud",
+    "rq.submit": "Pedir grúa", "rq.sending": "Enviando…",
+    "rq.needLogin": "Necesitás iniciar sesión para pedir una grúa.", "rq.needLoginLink": "Ir a ingresar →",
+    "rq.resultTitle": "Despacho creado", "rq.status": "Estado", "rq.reqTow": "Grúas que sirven", "rq.caps": "Capacidades necesarias",
+
+    // Console
+    "co.title": "Operaciones y balance", "co.subtitle": "Todos los despachos, su cumplimiento de SLA y el costo por aseguradora.",
+    "co.period": "Últimos 30 días", "co.orgLabel": "Organización",
+    "co.kTotal": "Despachos", "co.kVs": "vs. mes anterior", "co.kLive": "En curso", "co.kNow": "ahora mismo",
+    "co.kEta": "ETA promedio", "co.kFaster": "más rápido", "co.kSla": "Cumple SLA", "co.kTarget": "objetivo 90%",
+    "co.kCost": "Costo período", "co.kArs": "ARS", "co.kBal": "Por cobrar", "co.kPending": "pendiente",
+    "co.volTitle": "Despachos por día", "co.volMeta": "14 días", "co.volFrom": "hace 14 días", "co.volPeak": "pico: 31/día", "co.volToday": "hoy: 26",
+    "co.dispTitle": "Despachos recientes", "co.dispMeta": "7 de 342",
+    "co.colId": "ID", "co.colVeh": "Vehículo", "co.colIns": "Aseguradora", "co.colEta": "ETA prom / real", "co.colSt": "Estado", "co.colCost": "Costo",
+    "co.sLive": "En curso", "co.sDone": "Entregado", "co.sLate": "Demorado", "co.sCancel": "Cancelado",
+    "co.acctTitle": "Costo por aseguradora", "co.acctMeta": "período",
+    "co.n1": "118 despachos", "co.n2": "94 despachos", "co.n3": "71 despachos", "co.n4": "59 despachos",
+    "co.balSettled": "Liquidado", "co.balPending": "Por cobrar",
+    "co.foot": "Datos de demostración. Remo es un proyecto de portfolio; el costo se modela como dato contable, no hay procesamiento de pagos.",
+
+    // Tracking
+    "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
+    "tr.min": "min", "tr.arrival": "llega ~ 14:32",
+    "tr.mapTitle": "Seguimiento en vivo", "tr.lgTow": "Grúa", "tr.lgYou": "Vos",
+    "tr.stepsTitle": "Estado del servicio",
+    "tr.st1t": "Solicitado", "tr.st2t": "Grúa asignada", "tr.st3t": "En camino", "tr.st3d": "hace 3 min · acercándose",
+    "tr.st4t": "En el lugar", "tr.soon": "estimado 14:32", "tr.st5t": "Entregado", "tr.pend": "pendiente",
+    "tr.driverTitle": "Tu grúero", "tr.flatbed": "Plancha", "tr.trips": "1.240 viajes", "tr.call": "Llamar", "tr.msg": "Mensaje",
+    "tr.detTitle": "Detalle", "tr.detVeh": "Tu vehículo", "tr.detLoc": "Tu ubicación", "tr.detIns": "Aseguradora", "tr.detCov": "Cobertura total",
+    "tr.foot": "Vista de demostración. La grúa se mueve sobre una ruta simulada; en producción, la posición llega en vivo por streaming.",
+  },
+  en: {
+    "nav.home": "Home", "nav.login": "Sign in", "nav.console": "Console", "nav.track": "Tracking",
+
+    "ln.meta": "Dispatch engine · Roadside assistance",
+    "ln.title": "The right tow, in the least real time.",
+    "ln.sub": "Remo doesn't pick the nearest tow. It picks the one that arrives soonest over real streets — and the one that actually fits your car.",
+    "ln.cta1": "Request a tow", "ln.cta2": "See the engine",
+    "ln.stripTitle": "Dispatch in progress", "ln.stripStatus": "Unit assigned",
+    "ln.cInc": "Incident", "ln.cIncSub": "Obelisco, downtown",
+    "ln.cVeh": "Vehicle", "ln.cVehVal": "Ford Ka · AB 123 CD", "ln.cVehSub": "Petrol · manual",
+    "ln.cUnit": "Tow assigned", "ln.cUnitVal": "Flatbed · TOW-07", "ln.cUnitSub": "Compatible · in zone",
+    "ln.cEtaSub": "Over the road network",
+    "ln.railFlow": "Flow", "ln.railEngine": "Engine", "ln.railCov": "Coverage",
+    "ln.flowTitle": "From stranded to en route, in two taps.",
+    "ln.s1t": "Tell us what happened", "ln.s1d": "One button, your voice, or two taps. GPS already knows where you are — no forms.",
+    "ln.s2t": "Remo picks the tow", "ln.s2d": "The engine weighs vehicle compatibility, contractual coverage, and real arrival time.",
+    "ln.s3t": "Track it live", "ln.s3d": "Watch the unit approach on the map, with an ETA that isn't made up.",
+    "ln.engineTitle": "Distance isn't time.",
+    "ln.engineBody": "A tow 800 metres away in a straight line can be across the highway — twelve minutes apart. Remo measures arrival over the real road network, not a straight line that lies.",
+    "ln.f1t": "Real compatibility", "ln.f1d": "An EV can't be towed just any way — nor can an automatic. The filter is hard, not a suggestion.",
+    "ln.f2t": "Street-level ETA", "ln.f2d": "Routing over the Buenos Aires road network: deterministic, no invented traffic, so times are reproducible.",
+    "ln.f3t": "Cheap filter, careful math", "ln.f3d": "First, cheaply, who is near. Then, precisely, who arrives first. Never the other way around.",
+    "ln.st1": "candidates per dispatch", "ln.st2": "batched ETA query", "ln.st3": "tow types it tells apart",
+    "ln.covTitle": "Built for metro Buenos Aires.",
+    "ln.covBody": "The river, the rail lines, the highways: here a straight line deceives more than anywhere. So Remo is tested against real coordinates across the metro area.",
+    "ln.c1": "Obelisco, downtown", "ln.c2": "Panamericana & service road", "ln.c3": "Riachuelo, both banks", "ln.c4": "Acceso Oeste, Morón",
+    "ln.foot": "Remo is a portfolio project: a real geospatial dispatch engine, not a commercial service.",
+
+    "lg.asideA": "The dispatch engine, ", "lg.asideB": "on the operator's side.",
+    "lg.asideFoot": "Operations · SLA · Chain of custody",
+    "lg.kicker": "Operations console", "lg.title": "Sign in to Remo", "lg.subtitle": "Access for operators, shops, and dispatch.",
+    "lg.email": "Email", "lg.pass": "Password", "lg.forgot": "Forgot it?", "lg.signin": "Sign in",
+    "lg.sep": "or", "lg.magic": "Email me a magic link",
+    "lg.driverA": "Are you a driver? ", "lg.driverLink": "Sign in with your plate →",
+    "lg.demo": "Demo screen · no real authentication",
+    "lg.createDemo": "Create demo account", "lg.msgOk": "Signed in",
+    "rq.demoNote": "Connected to the real backend · POST /dispatches",
+    "rq.title": "Request a tow", "rq.subtitle": "Describe the vehicle; the engine derives which tow fits.",
+    "rq.plate": "Plate", "rq.class": "Class", "rq.fuel": "Fuel", "rq.drivetrain": "Drivetrain", "rq.transmission": "Transmission", "rq.low": "Low clearance", "rq.lat": "Latitude", "rq.lon": "Longitude",
+    "rq.submit": "Request tow", "rq.sending": "Sending…",
+    "rq.needLogin": "You need to sign in to request a tow.", "rq.needLoginLink": "Go to sign in →",
+    "rq.resultTitle": "Dispatch created", "rq.status": "Status", "rq.reqTow": "Compatible tows", "rq.caps": "Capabilities needed",
+
+    "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
+    "co.period": "Last 30 days", "co.orgLabel": "Organization",
+    "co.kTotal": "Dispatches", "co.kVs": "vs. last month", "co.kLive": "In progress", "co.kNow": "right now",
+    "co.kEta": "Average ETA", "co.kFaster": "faster", "co.kSla": "SLA met", "co.kTarget": "target 90%",
+    "co.kCost": "Period cost", "co.kArs": "ARS", "co.kBal": "Receivable", "co.kPending": "pending",
+    "co.volTitle": "Dispatches per day", "co.volMeta": "14 days", "co.volFrom": "14 days ago", "co.volPeak": "peak: 31/day", "co.volToday": "today: 26",
+    "co.dispTitle": "Recent dispatches", "co.dispMeta": "7 of 342",
+    "co.colId": "ID", "co.colVeh": "Vehicle", "co.colIns": "Insurer", "co.colEta": "ETA est / actual", "co.colSt": "Status", "co.colCost": "Cost",
+    "co.sLive": "In transit", "co.sDone": "Delivered", "co.sLate": "Delayed", "co.sCancel": "Cancelled",
+    "co.acctTitle": "Cost per insurer", "co.acctMeta": "period",
+    "co.n1": "118 dispatches", "co.n2": "94 dispatches", "co.n3": "71 dispatches", "co.n4": "59 dispatches",
+    "co.balSettled": "Settled", "co.balPending": "Receivable",
+    "co.foot": "Demo data. Remo is a portfolio project; cost is modeled as an accounting figure — there is no payment processing.",
+
+    "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
+    "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
+    "tr.mapTitle": "Live tracking", "tr.lgTow": "Tow", "tr.lgYou": "You",
+    "tr.stepsTitle": "Service status",
+    "tr.st1t": "Requested", "tr.st2t": "Tow assigned", "tr.st3t": "On the way", "tr.st3d": "3 min ago · approaching",
+    "tr.st4t": "Arrived", "tr.soon": "est. 2:32 PM", "tr.st5t": "Delivered", "tr.pend": "pending",
+    "tr.driverTitle": "Your operator", "tr.flatbed": "Flatbed", "tr.trips": "1,240 trips", "tr.call": "Call", "tr.msg": "Message",
+    "tr.detTitle": "Details", "tr.detVeh": "Your vehicle", "tr.detLoc": "Your location", "tr.detIns": "Insurer", "tr.detCov": "Full coverage",
+    "tr.foot": "Demo view. The tow moves along a simulated route; in production, its position streams in live.",
+  },
+};
+
+interface LangCtx {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: string) => string;
+}
+
+const Ctx = createContext<LangCtx | null>(null);
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(() =>
+    (navigator.language || "es").toLowerCase().startsWith("en") ? "en" : "es"
+  );
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  const t = (key: string) => STRINGS[lang][key] ?? key;
+  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export function useLang(): LangCtx {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useLang must be used within LangProvider");
+  return ctx;
+}

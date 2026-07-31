@@ -1,0 +1,9 @@
+//! src/dtos/mod.rs
+//! Data Transfer Objects: the request/response shapes the API speaks.
+
+pub mod auth_dto;
+pub mod dispatch_dto;
+pub mod tow_unit_dto;
+pub mod vehicle_dto;
+
+// End of File

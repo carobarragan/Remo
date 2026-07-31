@@ -1,0 +1,261 @@
+//! src/repositories/dispatch_repository.rs
+//! Data access for the `dispatch` entity. Services depend on the trait, never the impl.
+
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use sqlx::PgPool;
+use tracing::instrument;
+use uuid::Uuid;
+
+use crate::{
+    core::{access_scope::AccessScope, errors::AppError},
+    enums::{dispatch_status_enum::DispatchStatus, role_enum::Role},
+    models::dispatch_models::{Dispatch, DispatchEvent},
+    utils::db_query::{Args, QueryExecutor},
+};
+
+/// Data-access contract for the `dispatch` entity.
+#[cfg_attr(test, mockall::automock)]
+#[async_trait]
+pub trait DispatchRepository: Send + Sync {
+    /// Inserts a new dispatch (in `requested`) for the vehicle at the incident location.
+    /// # Errors
+    /// [`AppError::Database`] if the insert fails.
+    async fn create(
+        &self,
+        vehicle_id: Uuid,
+        incident_lat: f64,
+        incident_lon: f64,
+    ) -> Result<Dispatch, AppError>;
+
+    /// Finds a dispatch by id within the caller's scope.
+    /// # Errors
+    /// [`AppError::NotFound`] if none is visible; [`AppError::Database`] on query failure.
+    async fn find_by_id(&self, scope: &AccessScope, id: Uuid) -> Result<Dispatch, AppError>;
+
+    /// Sets a dispatch's status and returns the updated row.
+    /// # Errors
+    /// [`AppError::Database`] if the update fails.
+    async fn set_status(&self, id: Uuid, to: DispatchStatus) -> Result<Dispatch, AppError>;
+
+    /// Appends a transition event to the log.
+    /// # Errors
+    /// [`AppError::Database`] if the insert fails.
+    async fn append_event(
+        &self,
+        dispatch_id: Uuid,
+        from: DispatchStatus,
+        to: DispatchStatus,
+        actor_id: Uuid,
+        actor_role: Role,
+    ) -> Result<(), AppError>;
+
+    /// Returns a dispatch's transition events, oldest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_events(&self, dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError>;
+}
+
+/// `dispatch` columns for RETURNING and unqualified SELECTs.
+const SELECT_FIELDS: &str =
+    "id, vehicle_id, status, incident_lat, incident_lon, dttm_created, dttm_updated";
+/// Same columns qualified with the `d` alias, for the scoped JOIN read.
+const SELECT_FIELDS_D: &str =
+    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.dttm_created, d.dttm_updated";
+/// `dispatch_event` columns, listed once.
+const EVENT_FIELDS: &str =
+    "id, dispatch_id, from_status, to_status, actor_id, actor_role, dttm_created";
+
+/// [`DispatchRepository`] over a PostgreSQL pool.
+pub struct PgDispatchRepository {
+    executor: QueryExecutor,
+}
+
+impl PgDispatchRepository {
+    /// Creates a new repository from a connection pool.
+    #[must_use]
+    pub fn new(pool: PgPool) -> Self {
+        Self {
+            executor: QueryExecutor::new(pool),
+        }
+    }
+}
+
+#[async_trait]
+impl DispatchRepository for PgDispatchRepository {
+    /// Inserts a new dispatch (in `requested`) for the given vehicle and returns the stored row.
+    /// # Errors
+    /// [`AppError::Database`] if the insert fails.
+    #[instrument(skip(self))]
+    async fn create(
+        &self,
+        vehicle_id: Uuid,
+        incident_lat: f64,
+        incident_lon: f64,
+    ) -> Result<Dispatch, AppError> {
+        let sql = format!(
+            "INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon) \
+             VALUES ($1, $2, $3, $4, $5) RETURNING {SELECT_FIELDS}"
+        );
+        let args = match Args::new()
+            .push(Uuid::new_v4())
+            .push(vehicle_id)
+            .push(DispatchStatus::Requested.as_str().to_string())
+            .push(incident_lat)
+            .push(incident_lon)
+            .build()
+        {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_one(&sql, args).await
+    }
+
+    /// Finds a dispatch by id within the caller's scope.
+    /// # Errors
+    /// [`AppError::NotFound`] if none is visible; [`AppError::Database`] on query failure.
+    #[instrument(skip(self))]
+    async fn find_by_id(&self, scope: &AccessScope, id: Uuid) -> Result<Dispatch, AppError> {
+        // Each scope is a WHERE: a driver only sees dispatches for vehicles they own (§7.1).
+        let (sql, args) = match scope {
+            AccessScope::Unrestricted => {
+                let sql = format!("SELECT {SELECT_FIELDS} FROM dispatch WHERE id = $1");
+                let args = match Args::new().push(id).build() {
+                    Ok(args) => args,
+                    Err(e) => return Err(e),
+                };
+                (sql, args)
+            }
+            AccessScope::Driver { user_id } => {
+                let sql = format!(
+                    "SELECT {SELECT_FIELDS_D} FROM dispatch d \
+                     JOIN vehicle_owner vo ON vo.vehicle_id = d.vehicle_id \
+                     WHERE d.id = $1 AND vo.user_id = $2"
+                );
+                let args = match Args::new().push(id).push(*user_id).build() {
+                    Ok(args) => args,
+                    Err(e) => return Err(e),
+                };
+                (sql, args)
+            }
+        };
+        match self.executor.fetch_optional::<Dispatch>(&sql, args).await {
+            Ok(Some(dispatch)) => Ok(dispatch),
+            Ok(None) => Err(AppError::NotFound(format!("dispatch `{id}` not found"))),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Sets a dispatch's status and returns the updated row.
+    /// # Errors
+    /// [`AppError::Database`] if the update fails.
+    #[instrument(skip(self))]
+    async fn set_status(&self, id: Uuid, to: DispatchStatus) -> Result<Dispatch, AppError> {
+        let sql = format!(
+            "UPDATE dispatch SET status = $2, dttm_updated = now() WHERE id = $1 RETURNING {SELECT_FIELDS}"
+        );
+        let args = match Args::new().push(id).push(to.as_str().to_string()).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_one(&sql, args).await
+    }
+
+    /// Appends a transition event to the log.
+    /// # Errors
+    /// [`AppError::Database`] if the insert fails.
+    #[instrument(skip(self))]
+    async fn append_event(
+        &self,
+        dispatch_id: Uuid,
+        from: DispatchStatus,
+        to: DispatchStatus,
+        actor_id: Uuid,
+        actor_role: Role,
+    ) -> Result<(), AppError> {
+        let sql = "INSERT INTO dispatch_event \
+                   (id, dispatch_id, from_status, to_status, actor_id, actor_role) \
+                   VALUES ($1, $2, $3, $4, $5, $6)";
+        let args = match Args::new()
+            .push(Uuid::new_v4())
+            .push(dispatch_id)
+            .push(from.as_str().to_string())
+            .push(to.as_str().to_string())
+            .push(actor_id)
+            .push(actor_role.as_str().to_string())
+            .build()
+        {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        match self.executor.execute(sql, args).await {
+            Ok(_) => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Returns a dispatch's transition events, oldest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    #[instrument(skip(self))]
+    async fn find_events(&self, dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {
+        let sql = format!(
+            "SELECT {EVENT_FIELDS} FROM dispatch_event WHERE dispatch_id = $1 ORDER BY dttm_created"
+        );
+        let args = match Args::new().push(dispatch_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
+    }
+}
+
+/// DI alias for the dispatch layer.
+pub type DynDispatchRepository = Arc<dyn DispatchRepository>;
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+/// Unit test cases
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{TimeZone, Utc};
+
+    const STUB_DTTM_MS: i64 = 1705315800000;
+
+    /// Scenario:
+    /// The mocked repository is asked to create a dispatch for a vehicle
+    /// Expectation:
+    /// It returns the stubbed row pointing at that vehicle, in the requested state
+    #[tokio::test]
+    async fn when_create_is_called_should_return_requested_dispatch() {
+        let vehicle_id = Uuid::new_v4();
+        let mut mock = MockDispatchRepository::new();
+        mock.expect_create()
+            .return_once(move |vid, _lat, _lon| Ok(make_dispatch(vid)));
+
+        let dispatch = mock.create(vehicle_id, -34.6, -58.4).await.unwrap();
+
+        assert_eq!(vehicle_id, dispatch.vehicle_id);
+        assert_eq!(DispatchStatus::Requested, dispatch.status);
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────────
+
+    /// Builds a [`Dispatch`] stub in the requested state for the given vehicle.
+    fn make_dispatch(vehicle_id: Uuid) -> Dispatch {
+        let stub_dt = Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap();
+        Dispatch {
+            id: Uuid::new_v4(),
+            vehicle_id,
+            status: DispatchStatus::Requested,
+            incident_lat: Some(-34.6),
+            incident_lon: Some(-58.4),
+            dttm_created: stub_dt,
+            dttm_updated: stub_dt,
+        }
+    }
+}
+
+// End of File

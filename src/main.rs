@@ -1,0 +1,89 @@
+//! src/main.rs
+//! Server entry point. A thin orchestrator: load config, wire the graph, serve the router.
+
+use std::sync::Arc;
+
+use axum::{Extension, Router, routing::get};
+use tokio::net::TcpListener;
+use tracing::{debug, error, info};
+
+use remo::{
+    constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
+    controllers::{auth_controller, dispatch_controller, tow_unit_controller},
+    core::{
+        auth_user::AuthState,
+        config::Config,
+        wiring::{
+            build_auth_service, build_dispatch_service, build_pool, build_tow_unit_service,
+            init_tracing,
+        },
+    },
+};
+
+/// Liveness probe: returns `200 OK` without touching the database.
+async fn health() -> &'static str {
+    "ok"
+}
+
+#[tokio::main]
+async fn main() {
+    // Load `.env` before tracing so a `RUST_LOG` defined there takes effect.
+    let dotenv_result = dotenvy::dotenv();
+    init_tracing();
+    match dotenv_result {
+        Ok(_) => {}
+        // `.env` is optional — a missing file is expected; note only unexpected load failures.
+        Err(e) => debug!("dotenv not loaded (using process environment): {e}"),
+    }
+
+    let config = match Config::from_env() {
+        Ok(config) => config,
+        Err(e) => {
+            error!("config error: {e}");
+            std::process::exit(1);
+        }
+    };
+
+    let pool = match build_pool(&config.database_url).await {
+        Ok(pool) => pool,
+        Err(e) => {
+            error!("{e}");
+            std::process::exit(1);
+        }
+    };
+    info!("connected to database");
+
+    let dispatch = build_dispatch_service(pool.clone());
+    let tow_unit = build_tow_unit_service(pool.clone());
+    let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
+    // dispatch and tow-unit share the `/api/v1` prefix, so merge their (stated) routers
+    let api = dispatch_controller::router()
+        .with_state(dispatch)
+        .merge(tow_unit_controller::router().with_state(tow_unit));
+    let app = Router::new()
+        .route("/health", get(health))
+        .nest(PATH_API_V1, api)
+        .nest(PATH_API_V1_AUTH, auth_controller::router().with_state(auth))
+        .layer(Extension(Arc::new(AuthState {
+            jwt_secret: config.jwt_secret.clone(),
+        })));
+
+    let listener = match TcpListener::bind(&config.bind_addr).await {
+        Ok(listener) => listener,
+        Err(e) => {
+            error!("failed to bind {}: {e}", config.bind_addr);
+            std::process::exit(1);
+        }
+    };
+    info!("listening on http://{}", config.bind_addr);
+
+    match axum::serve(listener, app).await {
+        Ok(()) => {}
+        Err(e) => {
+            error!("server error: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+// End of File

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remo — Seguimiento en vivo / Live tracking</title>
+
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+    --paper: #F4F4F1;
+    --surface: #FAFAF8;
+    --surface-2: #EFEFEB;
+    --ink: #141619;
+    --muted: #6A6E73;
+    --faint: #A7ABA6;
+    --line: #E0E1DC;
+    --line-2: #CDCEC8;
+    --accent: #C56A05;
+    --accent-txt: #9C5406;
+    --ok: #3F7A57;
+    --on-accent: #F7F3EC;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0D0F12; --surface: #14171C; --surface-2: #191D23; --ink: #ECEDE9; --muted: #8B9198; --faint: #545A61;
+      --line: #21242A; --line-2: #323740; --accent: #F5A623; --accent-txt: #F5A623; --ok: #6FB98C; --on-accent: #17130A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="light"] {
+    --paper:#F4F4F1; --surface:#FAFAF8; --surface-2:#EFEFEB; --ink:#141619; --muted:#6A6E73; --faint:#A7ABA6;
+    --line:#E0E1DC; --line-2:#CDCEC8; --accent:#C56A05; --accent-txt:#9C5406; --ok:#3F7A57; --on-accent:#F7F3EC; color-scheme:light;
+  }
+  :root[data-theme="dark"] {
+    --paper:#0D0F12; --surface:#14171C; --surface-2:#191D23; --ink:#ECEDE9; --muted:#8B9198; --faint:#545A61;
+    --line:#21242A; --line-2:#323740; --accent:#F5A623; --accent-txt:#F5A623; --ok:#6FB98C; --on-accent:#17130A; color-scheme:dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .wrap { width: 100%; max-width: 1040px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 28px); }
+  h1,h2,h3 { margin: 0; font-weight: 640; letter-spacing: -0.02em; }
+  p { margin: 0; }
+  .m { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lbl { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+
+  header { position: sticky; top: 0; z-index: 30; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { display: flex; align-items: baseline; gap: 9px; font-weight: 700; font-size: 1.08rem; letter-spacing: -0.02em; }
+  .brand .co { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--faint); font-weight: 500; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .trip { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+  @media (max-width: 560px) { .trip { display: none; } }
+  .lang { display: inline-flex; border: 1px solid var(--line-2); }
+  .lang button { appearance: none; background: transparent; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); padding: 5px 8px; }
+  .lang button + button { border-left: 1px solid var(--line-2); }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  /* status header */
+  .status { padding-top: clamp(22px, 4vw, 36px); padding-bottom: 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .status .pill { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-txt); margin-bottom: 12px; }
+  .status .pill .live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .status h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -0.03em; line-height: 1.05; }
+  .eta-box { text-align: right; }
+  .eta-box .big { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(2.4rem, 7vw, 3.4rem); font-weight: 600; letter-spacing: -0.03em; color: var(--accent-txt); line-height: 0.9; }
+  .eta-box .cap { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); letter-spacing: 0.04em; }
+
+  .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; padding-bottom: 40px; align-items: start; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { border: 1px solid var(--line-2); background: var(--surface); }
+  .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  .panel-h h2 { font-size: 0.9rem; }
+  .panel-h .legend { display: flex; gap: 14px; font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); }
+  .panel-h .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: middle; }
+  .lg-tow i { background: var(--accent); border-radius: 50%; }
+  .lg-you i { background: var(--ink); border-radius: 50%; }
+
+  /* map */
+  .map { position: relative; }
+  canvas { display: block; width: 100%; height: auto; }
+
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* timeline */
+  .steps { padding: 6px 16px 10px; }
+  .step { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 10px 0; position: relative; }
+  .step .marker { display: flex; flex-direction: column; align-items: center; }
+  .step .node { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface); margin-top: 3px; z-index: 1; }
+  .step.done .node { background: var(--ok); border-color: var(--ok); }
+  .step.active .node { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .step .line { width: 2px; flex: 1; background: var(--line); margin-top: 2px; }
+  .step:last-child .line { display: none; }
+  .step .body h3 { font-size: 0.92rem; letter-spacing: -0.01em; }
+  .step.pending .body h3 { color: var(--muted); font-weight: 500; }
+  .step .body .t { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .step.active .body .t { color: var(--accent-txt); }
+
+  /* driver */
+  .driver { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+  .avatar { width: 46px; height: 46px; border: 1px solid var(--line-2); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 600; font-size: 1rem; color: var(--ink); flex: none; background: var(--surface-2); }
+  .driver .info { min-width: 0; }
+  .driver .info .nm { font-weight: 600; }
+  .driver .info .rl { color: var(--muted); font-size: 0.82rem; }
+  .driver .rating { margin-left: auto; text-align: right; font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink); white-space: nowrap; }
+  .driver .rating small { display: block; color: var(--muted); font-size: 0.68rem; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .actions button { appearance: none; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.86rem; background: transparent; border: 0; color: var(--ink); padding: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s; }
+  .actions button + button { border-left: 1px solid var(--line); }
+  .actions button:hover { background: var(--surface-2); }
+  .actions .primary { color: var(--accent-txt); }
+
+  /* detail rows */
+  .rows { padding: 4px 0; }
+  .drow { display: flex; justify-content: space-between; gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 0.86rem; }
+  .drow:last-child { border-bottom: 0; }
+  .drow .k { color: var(--muted); }
+  .drow .v { text-align: right; }
+  .drow .v small { display: block; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; }
+
+  footer { border-top: 1px solid var(--line); }
+  .foot { padding-block: 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .foot .note { color: var(--muted); font-size: 0.8rem; max-width: 54ch; }
+  .foot .sig { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--faint); text-transform: uppercase; }
+
+  .views { display: flex; gap: 15px; }
+  .views a { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 4px 0; border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
+  .views a:hover { color: var(--ink); }
+  .views a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+  @media (max-width: 620px) { .views { gap: 10px; } .views a { font-size: 0.64rem; } }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <span class="brand">Remo<span class="co">TRACKING</span></span>
+    <div class="head-right">
+      <nav class="views" aria-label="views">
+        <a href="index.html" data-i18n="v.home">Inicio</a>
+        <a href="login.html" data-i18n="v.login">Ingresar</a>
+        <a href="console.html" data-i18n="v.console">Consola</a>
+        <a href="tracking.html" data-i18n="v.track" aria-current="page">Tracking</a>
+      </nav>
+      <span class="trip m" data-i18n="trip">Servicio #RM-2048</span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="status">
+      <div>
+        <span class="pill"><span class="live" aria-hidden="true"></span><span data-i18n="pill">En camino</span></span>
+        <h1 data-i18n="headline">Tu grúa está en camino.</h1>
+      </div>
+      <div class="eta-box">
+        <div class="big"><span id="eta">12</span> <span data-i18n="min" style="font-size:1.2rem">min</span></div>
+        <div class="cap" data-i18n="arrival">llega ~ 14:32</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- map -->
+      <div class="panel map">
+        <div class="panel-h">
+          <h2 data-i18n="map.title">Seguimiento en vivo</h2>
+          <div class="legend">
+            <span class="lg-tow"><i></i><span data-i18n="lg.tow">Grúa</span></span>
+            <span class="lg-you"><i></i><span data-i18n="lg.you">Vos</span></span>
+          </div>
+        </div>
+        <canvas id="map" width="640" height="420" aria-label="Live map of the tow approaching your location"></canvas>
+      </div>
+
+      <!-- right column -->
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-h"><h2 data-i18n="steps.title">Estado del servicio</h2></div>
+          <div class="steps">
+            <div class="step done">
+              <div class="marker"><span class="node"></span><span class="line"></span></div>
+              <div class="body"><h3 data-i18n="st1.t">Solicitado</h3><div class="t">14:02</div></div>
+            </div>
+            <div class="step done">
+              <div class="marker"><span class="node"></span><span class="line"></span></div>
+              <div class="body"><h3 data-i18n="st2.t">Grúa asignada</h3><div class="t">14:05 · Plancha · TOW-07</div></div>
+            </div>
+            <div class="step active">
+              <div class="marker"><span class="node"></span><span class="line"></span></div>
+              <div class="body"><h3 data-i18n="st3.t">En camino</h3><div class="t" data-i18n="st3.d">hace 3 min · acercándose</div></div>
+            </div>
+            <div class="step pending">
+              <div class="marker"><span class="node"></span><span class="line"></span></div>
+              <div class="body"><h3 data-i18n="st4.t">En el lugar</h3><div class="t" data-i18n="soon">estimado 14:32</div></div>
+            </div>
+            <div class="step pending">
+              <div class="marker"><span class="node"></span><span class="line"></span></div>
+              <div class="body"><h3 data-i18n="st5.t">Entregado</h3><div class="t" data-i18n="pend">pendiente</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h"><h2 data-i18n="driver.title">Tu grúero</h2></div>
+          <div class="driver">
+            <div class="avatar" aria-hidden="true">MG</div>
+            <div class="info">
+              <div class="nm">Martín G.</div>
+              <div class="rl m">TOW-07 · <span data-i18n="driver.flatbed">Plancha</span></div>
+            </div>
+            <div class="rating">4.9 ★<small data-i18n="driver.trips">1.240 viajes</small></div>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary"><span aria-hidden="true">✆</span> <span data-i18n="act.call">Llamar</span></button>
+            <button type="button"><span aria-hidden="true">✉</span> <span data-i18n="act.msg">Mensaje</span></button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h"><h2 data-i18n="det.title">Detalle</h2></div>
+          <div class="rows">
+            <div class="drow"><span class="k" data-i18n="det.veh">Tu vehículo</span><span class="v">Ford Ka<small>AB 123 CD · nafta</small></span></div>
+            <div class="drow"><span class="k" data-i18n="det.loc">Tu ubicación</span><span class="v">Obelisco, CABA<small class="m">−34.6037, −58.3816</small></span></div>
+            <div class="drow"><span class="k" data-i18n="det.ins">Aseguradora</span><span class="v">La Caja<small data-i18n="det.cov">Cobertura total</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p class="note" data-i18n="foot.note">Vista de demostración. La grúa se mueve sobre una ruta simulada; en producción, la posición llega en vivo por streaming.</p>
+    <span class="sig">Remo — Live Tracking · 2026</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    "use strict";
+
+    /* ---------- i18n ---------- */
+    var I18N = {
+      es: {
+        "v.home":"Inicio","v.login":"Ingresar","v.console":"Consola","v.track":"Tracking",
+        "trip":"Servicio #RM-2048","pill":"En camino","headline":"Tu grúa está en camino.","min":"min","arrival":"llega ~ 14:32",
+        "map.title":"Seguimiento en vivo","lg.tow":"Grúa","lg.you":"Vos",
+        "steps.title":"Estado del servicio",
+        "st1.t":"Solicitado","st2.t":"Grúa asignada","st3.t":"En camino","st3.d":"hace 3 min · acercándose",
+        "st4.t":"En el lugar","soon":"estimado 14:32","st5.t":"Entregado","pend":"pendiente",
+        "driver.title":"Tu grúero","driver.flatbed":"Plancha","driver.trips":"1.240 viajes","act.call":"Llamar","act.msg":"Mensaje",
+        "det.title":"Detalle","det.veh":"Tu vehículo","det.loc":"Tu ubicación","det.ins":"Aseguradora","det.cov":"Cobertura total",
+        "foot.note":"Vista de demostración. La grúa se mueve sobre una ruta simulada; en producción, la posición llega en vivo por streaming."
+      },
+      en: {
+        "v.home":"Home","v.login":"Sign in","v.console":"Console","v.track":"Tracking",
+        "trip":"Service #RM-2048","pill":"On the way","headline":"Your tow is on the way.","min":"min","arrival":"arrives ~ 2:32 PM",
+        "map.title":"Live tracking","lg.tow":"Tow","lg.you":"You",
+        "steps.title":"Service status",
+        "st1.t":"Requested","st2.t":"Tow assigned","st3.t":"On the way","st3.d":"3 min ago · approaching",
+        "st4.t":"Arrived","soon":"est. 2:32 PM","st5.t":"Delivered","pend":"pending",
+        "driver.title":"Your operator","driver.flatbed":"Flatbed","driver.trips":"1,240 trips","act.call":"Call","act.msg":"Message",
+        "det.title":"Details","det.veh":"Your vehicle","det.loc":"Your location","det.ins":"Insurer","det.cov":"Full coverage",
+        "foot.note":"Demo view. The tow moves along a simulated route; in production, its position streams in live."
+      }
+    };
+    function applyLang(lang) {
+      var dict = I18N[lang] || I18N.es;
+      document.documentElement.setAttribute("lang", lang);
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        var v = dict[el.getAttribute("data-i18n")]; if (v != null) el.textContent = v;
+      });
+      document.querySelectorAll(".lang button").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+      });
+    }
+    document.querySelectorAll(".lang button").forEach(function (b) {
+      b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+    });
+    applyLang((navigator.language || "es").toLowerCase().indexOf("en") === 0 ? "en" : "es");
+
+    /* ---------- map ---------- */
+    var canvas = document.getElementById("map");
+    var ctx = canvas.getContext("2d");
+    var etaEl = document.getElementById("eta");
+    var ASPECT = 420 / 640;
+    var route = [ [0.09,0.80],[0.30,0.80],[0.30,0.52],[0.52,0.52],[0.52,0.30],[0.74,0.30],[0.74,0.16],[0.90,0.16] ];
+    var C = {};
+    function refreshColors() {
+      var cs = getComputedStyle(document.documentElement);
+      C.accent = cs.getPropertyValue("--accent").trim() || "#C56A05";
+      C.ink = cs.getPropertyValue("--ink").trim() || "#141619";
+      C.line = cs.getPropertyValue("--line").trim() || "#E0E1DC";
+      C.line2 = cs.getPropertyValue("--line-2").trim() || "#CDCEC8";
+      C.surface2 = cs.getPropertyValue("--surface-2").trim() || "#EFEFEB";
+      C.muted = cs.getPropertyValue("--muted").trim() || "#6A6E73";
+    }
+    var W = 640, H = 420, PAD = 26;
+    function resize() {
+      var cssW = canvas.clientWidth || canvas.parentElement.clientWidth || 640;
+      W = cssW; H = Math.round(cssW * ASPECT);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function px(p) { return [ PAD + p[0] * (W - PAD * 2), PAD + p[1] * (H - PAD * 2) ]; }
+
+    // precompute segment lengths for constant-speed interpolation
+    function segLens() {
+      var L = [], total = 0;
+      for (var i = 0; i < route.length - 1; i++) {
+        var a = px(route[i]), b = px(route[i + 1]);
+        var d = Math.hypot(b[0]-a[0], b[1]-a[1]); L.push(d); total += d;
+      }
+      return { L: L, total: total };
+    }
+    function pointAt(t) {
+      var s = segLens(), target = t * s.total, acc = 0;
+      for (var i = 0; i < s.L.length; i++) {
+        if (acc + s.L[i] >= target) {
+          var f = (target - acc) / (s.L[i] || 1);
+          var a = px(route[i]), b = px(route[i + 1]);
+          return [ a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f ];
+        }
+        acc += s.L[i];
+      }
+      return px(route[route.length - 1]);
+    }
+
+    function grid() {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+      var gx = 7, gy = 5;
+      for (var i = 1; i < gx; i++) { var x = PAD + (i/gx)*(W-PAD*2); ctx.beginPath(); ctx.moveTo(x, PAD); ctx.lineTo(x, H-PAD); ctx.stroke(); }
+      for (var j = 1; j < gy; j++) { var y = PAD + (j/gy)*(H-PAD*2); ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W-PAD, y); ctx.stroke(); }
+      // a couple of "blocks" for texture
+      ctx.fillStyle = C.surface2;
+      ctx.fillRect(PAD + (1/gx)*(W-PAD*2), PAD + (1/gy)*(H-PAD*2), (W-PAD*2)/gx, (H-PAD*2)/gy);
+      ctx.fillRect(PAD + (4/gx)*(W-PAD*2), PAD + (2/gy)*(H-PAD*2), (W-PAD*2)/gx, (H-PAD*2)/gy);
+      ctx.fillRect(PAD + (2/gx)*(W-PAD*2), PAD + (3/gy)*(H-PAD*2), (W-PAD*2)/gx, (H-PAD*2)/gy);
+    }
+    function polyline(from, to, color, width, dash) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      for (var i = from; i <= to; i++) { var p = px(route[i]); if (i===from) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // draw route split at progress t (traveled = faint behind tow, remaining = amber ahead)
+    function routeSplit(t) {
+      var s = segLens(), target = t * s.total, acc = 0, cut = 0, cp = null;
+      for (var i = 0; i < s.L.length; i++) {
+        if (acc + s.L[i] >= target) { cut = i; var f=(target-acc)/(s.L[i]||1); var a=px(route[i]),b=px(route[i+1]); cp=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; break; }
+        acc += s.L[i];
+      }
+      // remaining (ahead of tow) — amber dashed
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.setLineDash([2,7]);
+      ctx.beginPath();
+      if (cp) { ctx.moveTo(cp[0], cp[1]); for (var k=cut+1;k<route.length;k++){var p=px(route[k]);ctx.lineTo(p[0],p[1]);} }
+      ctx.stroke(); ctx.setLineDash([]);
+      // traveled (behind tow) — faint solid
+      ctx.strokeStyle = C.line2; ctx.lineWidth = 3;
+      ctx.beginPath();
+      var p0 = px(route[0]); ctx.moveTo(p0[0],p0[1]);
+      for (var m=1;m<=cut;m++){var q=px(route[m]);ctx.lineTo(q[0],q[1]);}
+      if (cp) ctx.lineTo(cp[0],cp[1]);
+      ctx.stroke();
+    }
+    function pin(p, phase) {
+      // pulse ring
+      var r = 7 + phase * 20;
+      ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI*2);
+      ctx.fillStyle = hexA(C.ink, (1 - phase) * 0.22); ctx.fill();
+      // pin dot (you)
+      ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI*2); ctx.fillStyle = C.ink; ctx.fill();
+      ctx.beginPath(); ctx.arc(p[0], p[1], 2.4, 0, Math.PI*2); ctx.fillStyle = C.surface2; ctx.fill();
+    }
+    function tow(p, phase) {
+      var r = 8 + phase * 16;
+      ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI*2);
+      ctx.fillStyle = hexA(C.accent, (1 - phase) * 0.4); ctx.fill();
+      ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI*2); ctx.fillStyle = C.accent; ctx.fill();
+      ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    function hexA(hex, a) {
+      hex = hex.replace("#","");
+      if (hex.length === 3) hex = hex.split("").map(function(c){return c+c;}).join("");
+      var n = parseInt(hex, 16);
+      return "rgba(" + ((n>>16)&255) + "," + ((n>>8)&255) + "," + (n&255) + "," + a.toFixed(3) + ")";
+    }
+
+    function draw(t, now) {
+      ctx.clearRect(0, 0, W, H);
+      grid();
+      routeSplit(t);
+      var dest = px(route[route.length - 1]);
+      var pinPhase = (now / 1700) % 1;
+      var towPhase = (now / 1300) % 1;
+      pin(dest, pinPhase);
+      tow(pointAt(t), towPhase);
+      // origin marker
+      var o = px(route[0]);
+      ctx.beginPath(); ctx.arc(o[0], o[1], 4, 0, Math.PI*2); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    function eta(t) { return Math.max(1, Math.ceil((1 - t) * 12)); }
+
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var DUR = 30000; // full approach in 30s, then loops
+    var startT = null;
+
+    function frame(ts) {
+      if (startT == null) startT = ts;
+      var t = ((ts - startT) % DUR) / DUR;
+      t = 0.02 + t * 0.96;             // never fully at 0 or 1
+      draw(t, ts);
+      etaEl.textContent = eta(t);
+      requestAnimationFrame(frame);
+    }
+
+    function init() {
+      refreshColors(); resize();
+      if (reduced) { draw(0.62, 0); etaEl.textContent = eta(0.62); }
+      else { requestAnimationFrame(frame); }
+    }
+
+    window.addEventListener("resize", function () { refreshColors(); resize(); if (reduced) draw(0.62, 0); });
+    // redraw on theme change (viewer toggle stamps data-theme; OS pref via matchMedia)
+    new MutationObserver(function(){ refreshColors(); if (reduced) draw(0.62, 0); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(){ refreshColors(); if (reduced) draw(0.62, 0); });
+
+    if (document.readyState === "complete" || document.readyState === "interactive") init();
+    else window.addEventListener("DOMContentLoaded", init);
+  })();
+</script>
+</body>
+</html>

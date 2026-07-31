@@ -1,0 +1,35 @@
+# Notas personales de referencia — nunca versionar
+NOTAS-LOCALES.md
+
+# Rust
+/target
+**/*.rs.bk
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Front
+web/node_modules
+web/dist
+web/coverage
+
+# Terraform
+# NO se ignora .terraform.lock.hcl: pinea las versiones de los providers, va commiteado
+# (es el equivalente a Cargo.lock)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Datos pesados de OSM / OSRM (se regeneran)
+data/osm/
+data/osrm/
+*.osm.pbf
+*.osrm*
+
+# Sistema
+.DS_Store
+Thumbs.db

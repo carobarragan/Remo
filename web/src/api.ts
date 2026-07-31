@@ -1,0 +1,95 @@
+// Thin API client for the Remo backend. Base URL comes from VITE_API_URL, defaulting to the
+// Vite dev proxy (/api/v1 → http://127.0.0.1:8080, see vite.config.ts) to avoid CORS in dev.
+
+const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
+const TOKEN_KEY = "remo-token";
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
+export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
+export interface TokenResponse {
+  token: string;
+  token_type: string;
+  expires_in: number;
+}
+
+export interface VehicleResponse {
+  plate: string;
+  class: string;
+  fuel: string;
+  drivetrain: string;
+  transmission: string;
+  low_clearance: boolean;
+  required_tow_types: string[];
+  capabilities_needed: string[];
+}
+
+export interface DispatchResponse {
+  id: string;
+  status: string;
+  dttm_created: number;
+  dttm_updated: number;
+  vehicle: VehicleResponse;
+}
+
+export interface CreateDispatchBody {
+  plate: string;
+  class: string;
+  fuel: string;
+  drivetrain: string;
+  transmission: string;
+  low_clearance: boolean;
+  incident_lat: number;
+  incident_lon: number;
+}
+
+async function req<T>(path: string, init: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, init);
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try {
+      const j = JSON.parse(text);
+      msg = j.error ?? j.message ?? text;
+    } catch {
+      /* keep raw text */
+    }
+    throw new Error(`${res.status} · ${msg || res.statusText}`);
+  }
+  return (text ? JSON.parse(text) : {}) as T;
+}
+
+function authHeaders(): Record<string, string> {
+  const token = getToken();
+  return token ? { authorization: `Bearer ${token}` } : {};
+}
+
+/** POST /auth/register — creates a user with the given role. */
+export async function register(email: string, password: string, role: string): Promise<void> {
+  await req<unknown>("/auth/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password, role }),
+  });
+}
+
+/** POST /auth/login — stores and returns the bearer token. */
+export async function login(email: string, password: string): Promise<TokenResponse> {
+  const data = await req<TokenResponse>("/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  setToken(data.token);
+  return data;
+}
+
+/** POST /dispatches — opens a dispatch; the backend derives the vehicle's compatibility. */
+export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
+  return req<DispatchResponse>("/dispatches", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+}

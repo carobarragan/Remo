@@ -1,0 +1,10 @@
+# Copiá este archivo a terraform.tfvars y poné tus valores.
+#
+# terraform.tfvars está en .gitignore: nunca se commitea, porque lleva la contraseña.
+# Este .example sí se commitea, para que se sepa qué hay que definir.
+
+postgres_password = "cambiame"
+
+# Descomentá solo lo que quieras cambiar; el resto usa los defaults de variables.tf
+# postgres_port = 5433   # útil si ya tenés otro Postgres ocupando el 5432
+# redis_port    = 6380

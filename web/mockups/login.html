@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remo — Ingresar / Sign in</title>
+
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --paper: #F4F4F1; --surface: #FAFAF8; --surface-2: #EFEFEB; --ink: #141619; --muted: #6A6E73; --faint: #A7ABA6;
+    --line: #E0E1DC; --line-2: #CDCEC8; --accent: #C56A05; --accent-txt: #9C5406; --on-accent: #F7F3EC;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:#0D0F12; --surface:#14171C; --surface-2:#191D23; --ink:#ECEDE9; --muted:#8B9198; --faint:#545A61;
+      --line:#21242A; --line-2:#323740; --accent:#F5A623; --accent-txt:#F5A623; --on-accent:#17130A; color-scheme:dark;
+    }
+  }
+  :root[data-theme="light"] { --paper:#F4F4F1; --surface:#FAFAF8; --surface-2:#EFEFEB; --ink:#141619; --muted:#6A6E73; --faint:#A7ABA6; --line:#E0E1DC; --line-2:#CDCEC8; --accent:#C56A05; --accent-txt:#9C5406; --on-accent:#F7F3EC; color-scheme:light; }
+  :root[data-theme="dark"] { --paper:#0D0F12; --surface:#14171C; --surface-2:#191D23; --ink:#ECEDE9; --muted:#8B9198; --faint:#545A61; --line:#21242A; --line-2:#323740; --accent:#F5A623; --accent-txt:#F5A623; --on-accent:#17130A; color-scheme:dark; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
+  h1,h2 { margin: 0; font-weight: 640; letter-spacing: -0.02em; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  .m { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lbl { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+
+  header { border-bottom: 1px solid var(--line); background: var(--paper); }
+  .bar { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: clamp(16px,3vw,28px); display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { display: flex; align-items: baseline; gap: 9px; font-weight: 700; font-size: 1.08rem; letter-spacing: -0.02em; }
+  .brand .co { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--faint); font-weight: 500; }
+  .views { display: flex; gap: 15px; margin-left: auto; }
+  .views a { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 4px 0; border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
+  .views a:hover { color: var(--ink); }
+  .views a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .lang { display: inline-flex; border: 1px solid var(--line-2); }
+  .lang button { appearance: none; background: transparent; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); padding: 5px 8px; }
+  .lang button + button { border-left: 1px solid var(--line-2); }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  @media (max-width: 620px) { .views { gap: 11px; } .views a { font-size: 0.66rem; } }
+
+  .auth { flex: 1; display: grid; grid-template-columns: 0.92fr 1.08fr; }
+  @media (max-width: 800px) { .auth { grid-template-columns: 1fr; } }
+
+  /* left aside — committed dark "night dispatch" panel */
+  .aside { background: #0C0E11; color: #ECEDE9; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(28px, 4vw, 52px); }
+  @media (max-width: 800px) { .aside { display: none; } }
+  .aside .amark { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6A7079; }
+  .aside .stmt { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 640; letter-spacing: -0.03em; line-height: 1.08; max-width: 15ch; }
+  .aside .stmt b { color: #F5A623; font-weight: 640; }
+  .aside .afoot { font-family: var(--font-mono); font-size: 0.72rem; color: #6A7079; letter-spacing: 0.04em; }
+  .aside svg { position: absolute; right: -40px; top: 50%; transform: translateY(-50%); width: 70%; height: 60%; opacity: 0.5; }
+  .aside .rt { fill: none; stroke: #F5A623; stroke-width: 1.4; stroke-dasharray: 4 7; }
+  .aside .rg { stroke: #1B1F26; stroke-width: 1; }
+
+  /* right form */
+  .form-side { display: flex; align-items: center; justify-content: center; padding: clamp(28px, 5vw, 64px) clamp(20px, 4vw, 40px); }
+  .form-wrap { width: 100%; max-width: 380px; }
+  .form-wrap h1 { font-size: clamp(1.7rem, 3vw, 2.1rem); letter-spacing: -0.03em; margin-top: 12px; }
+  .form-wrap .sub { color: var(--muted); margin-top: 8px; font-size: 0.95rem; }
+  form { margin-top: 30px; display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .field a.small { font-size: 0.76rem; color: var(--accent-txt); }
+  .field a.small:hover { text-decoration: underline; }
+  input { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); padding: 11px 13px; border-radius: 2px; transition: border-color .15s, box-shadow .15s; }
+  input::placeholder { color: var(--faint); }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .btn { cursor: pointer; font: inherit; font-weight: 600; font-size: 0.95rem; padding: 12px 16px; border: 1px solid transparent; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s, color .15s, transform .1s; }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: var(--accent); color: var(--on-accent); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-2); width: 100%; }
+  .btn-ghost:hover { border-color: var(--ink); }
+  .sep { display: flex; align-items: center; gap: 14px; margin: 22px 0 18px; color: var(--faint); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .sep::before, .sep::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+  .driver-note { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--muted); }
+  .driver-note a { color: var(--accent-txt); font-weight: 500; }
+  .driver-note a:hover { text-decoration: underline; }
+  .demo { margin-top: 22px; font-family: var(--font-mono); font-size: 0.68rem; color: var(--faint); letter-spacing: 0.04em; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html">Remo<span class="co">SIGN IN</span></a>
+    <nav class="views" aria-label="views">
+      <a href="index.html" data-i18n="v.home">Inicio</a>
+      <a href="login.html" data-i18n="v.login" aria-current="page">Ingresar</a>
+      <a href="console.html" data-i18n="v.console">Consola</a>
+      <a href="tracking.html" data-i18n="v.track">Tracking</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language" style="margin-left:14px">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="auth">
+  <aside class="aside">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <line class="rg" x1="0" y1="75" x2="400" y2="75"/><line class="rg" x1="0" y1="150" x2="400" y2="150"/><line class="rg" x1="0" y1="225" x2="400" y2="225"/>
+      <line class="rg" x1="100" y1="0" x2="100" y2="300"/><line class="rg" x1="200" y1="0" x2="200" y2="300"/><line class="rg" x1="300" y1="0" x2="300" y2="300"/>
+      <path class="rt" d="M40 240 L120 240 L120 150 L230 150 L230 80 L340 80"/>
+      <circle cx="40" cy="240" r="4" fill="#6A7079"/>
+      <circle cx="340" cy="80" r="6" fill="#F5A623"/>
+    </svg>
+    <div class="amark">Remo · Dispatch Engine</div>
+    <h2 class="stmt" data-i18n-html="aside.stmt">El motor de despacho, <b>del lado del operador</b>.</h2>
+    <div class="afoot" data-i18n="aside.foot">Operaciones · SLA · Cadena de custodia</div>
+  </aside>
+
+  <section class="form-side">
+    <div class="form-wrap">
+      <p class="lbl" data-i18n="kicker">Consola de operaciones</p>
+      <h1 data-i18n="title">Ingresá a Remo</h1>
+      <p class="sub" data-i18n="subtitle">Acceso para grúeros, talleres y despacho.</p>
+
+      <form onsubmit="return false">
+        <div class="field">
+          <label class="lbl" for="email" data-i18n="f.email">Email</label>
+          <input id="email" type="email" autocomplete="username" placeholder="nombre@organizacion.com">
+        </div>
+        <div class="field">
+          <div class="row">
+            <label class="lbl" for="pass" data-i18n="f.pass">Contraseña</label>
+            <a class="small" href="#" data-i18n="f.forgot">¿La olvidaste?</a>
+          </div>
+          <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" data-i18n="f.signin">Ingresar</button>
+      </form>
+
+      <div class="sep" data-i18n="sep">o</div>
+      <button type="button" class="btn btn-ghost" data-i18n="f.magic">Enviarme un magic link</button>
+
+      <p class="driver-note" data-i18n-html="driver">¿Sos conductor? <a href="tracking.html">Ingresá con tu patente →</a></p>
+      <p class="demo" data-i18n="demo">Pantalla de demostración · sin autenticación real</p>
+    </div>
+  </section>
+</main>
+
+<script>
+  (function () {
+    "use strict";
+    var I18N = {
+      es: {
+        "v.home":"Inicio","v.login":"Ingresar","v.console":"Consola","v.track":"Tracking",
+        "aside.stmt":"El motor de despacho, <b>del lado del operador</b>.",
+        "aside.foot":"Operaciones · SLA · Cadena de custodia",
+        "kicker":"Consola de operaciones","title":"Ingresá a Remo","subtitle":"Acceso para grúeros, talleres y despacho.",
+        "f.email":"Email","f.pass":"Contraseña","f.forgot":"¿La olvidaste?","f.signin":"Ingresar",
+        "sep":"o","f.magic":"Enviarme un magic link",
+        "driver":"¿Sos conductor? <a href=\"tracking.html\">Ingresá con tu patente →</a>",
+        "demo":"Pantalla de demostración · sin autenticación real"
+      },
+      en: {
+        "v.home":"Home","v.login":"Sign in","v.console":"Console","v.track":"Tracking",
+        "aside.stmt":"The dispatch engine, <b>on the operator's side</b>.",
+        "aside.foot":"Operations · SLA · Chain of custody",
+        "kicker":"Operations console","title":"Sign in to Remo","subtitle":"Access for operators, shops, and dispatch.",
+        "f.email":"Email","f.pass":"Password","f.forgot":"Forgot it?","f.signin":"Sign in",
+        "sep":"or","f.magic":"Email me a magic link",
+        "driver":"Are you a driver? <a href=\"tracking.html\">Sign in with your plate →</a>",
+        "demo":"Demo screen · no real authentication"
+      }
+    };
+    function apply(lang) {
+      var d = I18N[lang] || I18N.es;
+      document.documentElement.setAttribute("lang", lang);
+      document.querySelectorAll("[data-i18n]").forEach(function (el) { var v = d[el.getAttribute("data-i18n")]; if (v != null) el.textContent = v; });
+      document.querySelectorAll("[data-i18n-html]").forEach(function (el) { var v = d[el.getAttribute("data-i18n-html")]; if (v != null) el.innerHTML = v; });
+      document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    }
+    document.querySelectorAll(".lang button").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); }); });
+    apply((navigator.language || "es").toLowerCase().indexOf("en") === 0 ? "en" : "es");
+  })();
+</script>
+</body>
+</html>

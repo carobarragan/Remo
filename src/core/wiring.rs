@@ -1,0 +1,75 @@
+//! src/core/wiring.rs
+//! Composition root helpers: build the concrete dependency graph so `main` stays thin.
+
+use std::sync::Arc;
+
+use sqlx::{PgPool, postgres::PgPoolOptions};
+use tracing_subscriber::{EnvFilter, fmt, prelude::*};
+
+use crate::{
+    core::errors::AppError,
+    repositories::{
+        dispatch_repository::PgDispatchRepository, tow_unit_repository::PgTowUnitRepository,
+        user_repository::PgUserRepository, vehicle_repository::PgVehicleRepository,
+    },
+    services::{
+        auth_service::{AuthService, DynAuthService},
+        dispatch_service::{DispatchService, DynDispatchService},
+        tow_unit_service::{DynTowUnitService, TowUnitService},
+    },
+};
+
+/// Initialises structured logging. Level comes from `RUST_LOG` (defaults to `info`).
+pub fn init_tracing() {
+    tracing_subscriber::registry()
+        .with(fmt::layer())
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .init();
+}
+
+/// Opens the PostgreSQL connection pool.
+/// # Errors
+/// [`AppError::Internal`] if the pool cannot connect.
+pub async fn build_pool(database_url: &str) -> Result<PgPool, AppError> {
+    // Readable (ASCII) error messages come from `lc_messages = 'C'`, set once at the database
+    // level (`ALTER DATABASE remo SET lc_messages TO 'C'`); a non-superuser role cannot set it
+    // per-connection, so it must be a database default.
+    match PgPoolOptions::new()
+        .max_connections(5)
+        .connect(database_url)
+        .await
+    {
+        Ok(pool) => Ok(pool),
+        Err(e) => Err(AppError::Internal(format!(
+            "failed to connect to database: {e}"
+        ))),
+    }
+}
+
+/// Builds the dispatch graph (repositories → dispatch service) from the pool.
+#[must_use]
+pub fn build_dispatch_service(pool: PgPool) -> DynDispatchService {
+    let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
+    let vehicle_repo = Arc::new(PgVehicleRepository::new(pool));
+    Arc::new(DispatchService::new(dispatch_repo, vehicle_repo))
+}
+
+/// Builds the auth service from the pool and JWT settings.
+#[must_use]
+pub fn build_auth_service(pool: PgPool, jwt_secret: String, jwt_ttl_secs: i64) -> DynAuthService {
+    Arc::new(AuthService::new(
+        Arc::new(PgUserRepository::new(pool)),
+        jwt_secret,
+        jwt_ttl_secs,
+    ))
+}
+
+/// Builds the tow-unit service from the pool.
+#[must_use]
+pub fn build_tow_unit_service(pool: PgPool) -> DynTowUnitService {
+    Arc::new(TowUnitService::new(Arc::new(PgTowUnitRepository::new(
+        pool,
+    ))))
+}
+
+// End of File
