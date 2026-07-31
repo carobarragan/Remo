@@ -1,85 +1,98 @@
-# ESTADO — sesión 2026-07-30 (para retomar mañana)
+# ESTADO — sesión 2026-07-31
 
-> Snapshot de dónde quedamos y qué sigue. Para el contexto completo del proyecto ver
-> `HANDOFF.md`. Mañana esto se pasa a la otra máquina.
+> Snapshot de dónde quedamos. Para el contexto completo del proyecto ver `HANDOFF.md`.
 
 ## Qué se hizo hoy
 
-1. **Backend — ubicación de incidente en dispatch:** se completó `incident_lat`/`incident_lon`
-   (DTO, modelo, repositorio, fakes de tests) y se agregó **validación de rango WGS84** en
-   `create_dispatch` (con test). Todo verde: `cargo test` + clippy limpio.
-2. **Backend — matching:** se escribió el **spec** y el **plan de implementación** del primer
-   slice (read-only `GET /dispatches/{id}/candidates`). Plan **listo, sin ejecutar todavía**.
-   → `docs/superpowers/plans/2026-07-30-matching-candidatos.md`
-3. **Frontend nuevo en `web/`** (Vite + React + TypeScript), su propia carpeta como `migrations/`:
-   - 5 pantallas: Landing, Login, Consola (operaciones + balance), Tracking (mapa en vivo), y
-     **Pedir grúa** (formulario).
-   - Diseño minimalista "consola operativa suiza": casi monocromo + acento **ámbar** (decisión
-     cerrada), temas claro/oscuro con toggle, bilingüe ES/EN con contexto.
-   - **Login y Pedir grúa CABLEADOS al backend real** (vía proxy de Vite `/api` → `:8080`).
-   - Compila y buildea limpio (`npm run build` OK).
-   - Mockups HTML de referencia en `web/mockups/` (enlazados entre sí).
-   - Artifacts (previews online): landing / login / console / tracking.
+1. **Setup en esta máquina:**
+   - PostgreSQL 17 en **puerto 5434** (no 5432). Base `remo`, rol `remo` creados.
+   - `lc_messages = 'C'` configurado. Migraciones `0001`–`0008` aplicadas.
+   - `.env` apunta a `localhost:5434`. `cargo test` verde (171 tests).
+   - `git init` ya hecho; branch `feat/matching-candidatos`.
+
+2. **Matching implementado (backend):** endpoint `GET /api/v1/dispatches/{id}/candidates`
+   - Rebanada vertical completa: `CandidateResponse` DTO, `MatchingService` (filtro por
+     tipo + capacidades, ranking por ETA haversine), controller, wiring, test de integración.
+   - **171 tests**, clippy limpio, fmt limpio.
+   - Probado end-to-end contra Postgres real con 4 grúas: filtra correctamente y rankea
+     por ETA (la más cercana primero).
+
+3. **Frontend — candidatos cableados:**
+   - `fetchCandidates(id)` agregado a `web/src/api.ts`.
+   - Después de crear un despacho en `/request`, se llama automáticamente al endpoint de
+     candidatos y se muestra la tabla de grúas disponibles con su ETA.
+   - La grúa más rápida aparece primero, con ETA en ámbar.
+
+4. **Frontend — mapa de ubicación:**
+   - Reemplazados los inputs manuales de lat/lon por **botón "Usar mi ubicación"** (GPS del
+     navegador) + **mapa interactivo clickeable** (Leaflet/OpenStreetMap).
+   - El usuario toca el mapa o usa GPS; las coordenadas se actualizan automáticamente.
+   - Dependencia nueva: `leaflet` + `react-leaflet@4`.
 
 ## Estado actual
 
 | Parte | Estado |
 |---|---|
-| Backend Rust (`src/`, `migrations/`) | verde (tests + clippy) |
-| Migración `0008` (incident lat/lon) | escrita; **falta aplicarla al Postgres local** |
-| Plan matching | listo para ejecutar (subagent-driven; requiere `git init`) |
-| Front `web/` | compila/buildea; Login + Pedir grúa conectados al back |
-| Repo git | **todavía NO inicializado** |
+| Backend Rust (`src/`, `migrations/`) | verde (171 tests + clippy) |
+| Matching endpoint | **implementado y probado** |
+| Front `web/` | Login + Pedir grúa + candidatos + mapa GPS, todo conectado al backend |
+| Repo git | branch `feat/matching-candidatos` |
+| Postgres local | puerto **5434**, base `remo`, migraciones al día |
 
-## Cómo probar el front CONECTADO al backend (lo primero a hacer mañana)
-
-Necesitás Postgres corriendo, `.env` (DATABASE_URL + JWT_SECRET) y migraciones `0001`–`0008`
-aplicadas (incluida la `0008`, que hoy quedó pendiente).
+## Cómo levantar todo
 
 ```bash
 # terminal 1 — backend
 cargo run                      # queda en http://127.0.0.1:8080
 
 # terminal 2 — front
-cd web && npm install && npm run dev    # http://localhost:5173
+cd web && npm install && npm run dev    # http://localhost:5173 (o 5174)
 ```
 
-Flujo end-to-end en el navegador:
-1. Ir a `/login` → botón **"Crear cuenta demo"** (registra `admin@remo.test` como `dispatcher`
-   y loguea). Deja el token en `localStorage`.
-2. Te redirige a `/request` (**Pedir una grúa**). Con el vehículo por defecto (EV AWD) apretá
-   **"Pedir grúa"** → el backend responde y la pantalla muestra la **compatibilidad derivada**
-   (`required_tow_types: [flatbed]`, `capabilities_needed: [ev_certified]`). Eso es dominio real.
-3. Probá otras combinaciones (nafta/fwd/manual → flatbed + wheel_lift; heavy_vehicle → heavy_duty).
+Postgres ya debería estar corriendo como servicio (`postgresql-x64-17`, puerto 5434).
+Si no arranca: abrir Servicios (Win+R → services.msc) e iniciar `postgresql-x64-17`.
 
-El proxy de Vite evita CORS; no hay que tocar el backend. Config en `web/vite.config.ts`.
+## Cómo probar end-to-end
 
-## Qué sigue — prioridad para mañana
+1. Ir a `/login` → **"Crear cuenta demo"**
+2. Te redirige a `/request` → usá **"Usar mi ubicación"** o tocá el mapa
+3. Hacé click en **"Pedir grúa"**
+4. Abajo del despacho aparecen las grúas compatibles rankeadas por ETA
+5. Si no hay grúas registradas, registrá una desde terminal:
+   ```bash
+   TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/v1/auth/login \
+     -H "Content-Type: application/json" \
+     -d '{"email":"admin@remo.test","password":"admin1234"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+   curl -X POST http://127.0.0.1:8080/api/v1/tow-units \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $TOKEN" \
+     -d '{"plate":"GRU001","tow_type":"flatbed","capabilities":["ev_certified"],"lat":-34.61,"lon":-58.38}'
+   ```
 
-1. **Aplicar la migración `0008`** al Postgres local (idempotente):
-   `psql -U remo -h localhost -d remo -f migrations/0008_dispatch_incident_location.sql`
-2. **Probar el front conectado** (flujo de arriba) y confirmar que anda end-to-end.
-3. **Ejecutar el plan del matching** (backend): `git init` + branch `feat/matching-candidatos`,
-   luego correr `superpowers:subagent-driven-development` sobre
-   `docs/superpowers/plans/2026-07-30-matching-candidatos.md` (5 tasks).
-4. **(Opcional) Seguir cableando el front** cuando existan más endpoints:
-   - No hay **listar despachos** todavía → la Consola sigue en mock hasta agregar ese endpoint.
-   - `GET /dispatches/{id}/candidates` (matching) → una vez implementado, cablear una vista que
-     muestre los candidatos rankeados.
-   - Tracking en vivo (SSE) es Fase 3.
+## Qué sigue
 
-## Decisiones cerradas hoy (no re-litigar)
+1. **Vistas por rol:** el front muestra las pantallas según el rol del usuario logueado.
+   - `driver` (usuario varado) → Pedir grúa + tracking
+   - `tow_operator` (grúero) → Sus despachos asignados, navegar al incidente
+   - `dispatcher` (operador central) → Consola de operaciones, asignar grúas, ver todo
+   - `workshop` (taller, futuro) → Recepciones, estado del vehículo
+   - El backend ya tiene roles en `user_role`; falta que el front lea el rol del JWT
+     y filtre rutas/navbar según quién sos.
+2. **Cablear la Consola** — falta endpoint `GET /dispatches` (listar despachos).
+3. **Tracking en vivo** (SSE) es Fase 3.
 
-- **Acento ámbar** definitivo (baliza/grúa); casi monocromo; dos temas claro/oscuro. Nada de
-  look "de IA" (sin gradientes violeta, glassmorphism, emojis decorativos, cards flotando).
-- **Front en React + TS** en `web/` (no HTML; el HTML fue solo para los mockups/artifacts).
-- Costo/contable de la consola se modela como **dato** (el análisis §4 dejó "Pagos" fuera).
+## Datos de esta máquina
 
-## Gotchas a recordar
+- PostgreSQL 17 en **puerto 5434** (no 5432)
+- `.env`: `DATABASE_URL=postgres://remo:2060@localhost:5434/remo`
+- `JWT_SECRET=dev-secret-cambialo-en-produccion-1234567890`
+- psql: `"C:\Program Files\PostgreSQL\17\bin\psql.exe" -U remo -h localhost -p 5434 -d remo`
 
-- El repo aún no es git → el flujo subagent-driven del matching necesita `git init` primero.
-- `.env` NO viaja (gitignored): recrearlo en la otra máquina.
-- `web/node_modules` y `web/dist` no viajan: `npm install` en la otra máquina.
-- Migraciones como rol `remo` (o `ALTER TABLE ... OWNER TO remo`).
+## Decisiones cerradas (no re-litigar)
+
+- Acento ámbar, casi monocromo, temas claro/oscuro. Sin look "de IA".
+- Front en React + TS en `web/`.
+- Matching: filtro duro tipo+capacidades, ranking por ETA haversine (placeholder para OSRM).
+- Ubicación: botón GPS + mapa clickeable (Leaflet/OSM), no inputs manuales de lat/lon.
 
 <!-- End of File -->
