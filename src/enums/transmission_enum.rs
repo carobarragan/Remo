@@ -1,5 +1,5 @@
 //! src/enums/transmission_enum.rs
-//! Transmission: an automatic gearbox lacks lubrication with the engine off. See docs/DOMINIO.md §2.3.
+//! Transmission: an automatic gearbox lacks lubrication with the engine off. See docs/DOMINIO.md 2.3.
 
 use std::fmt;
 

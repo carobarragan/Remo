@@ -3,7 +3,7 @@
 El entorno de desarrollo lo levanta **Terraform**, no `docker compose`. A propósito:
 así la herramienta se usa todos los días en vez de quedar como un ejercicio aparte.
 
-Ver `docs/ANALISIS.md` §1.1 para por qué no hay nube.
+Ver `docs/ANALISIS.md` 1.1 para por qué no hay nube.
 
 ---
 
@@ -115,6 +115,6 @@ docker volume rm remo-postgres-data
 
 **OSRM.** Entra en la fase 1, cuando haya matching que probar. Necesita un paso
 previo de construcción del grafo (`osrm-extract` → `osrm-partition` →
-`osrm-customize`) sobre un extract recortado de AMBA. Ver `docs/ANALISIS.md` §5.5.
+`osrm-customize`) sobre un extract recortado de AMBA. Ver `docs/ANALISIS.md` 5.5.
 
 No se declara infraestructura que todavía no se usa.

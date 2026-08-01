@@ -72,7 +72,7 @@ export default function Landing() {
 
         <section className="blk" id="flow">
           <div className="wrap blk-in">
-            <div className="rail"><span className="sec-no">§01</span><span className="sec-nm">{t("ln.railFlow")}</span></div>
+            <div className="rail"><span className="sec-no">01</span><span className="sec-nm">{t("ln.railFlow")}</span></div>
             <div className="content">
               <h2>{t("ln.flowTitle")}</h2>
               <div className="rows">
@@ -86,7 +86,7 @@ export default function Landing() {
 
         <section className="blk" id="engine">
           <div className="wrap blk-in">
-            <div className="rail"><span className="sec-no">§02</span><span className="sec-nm">{t("ln.railEngine")}</span></div>
+            <div className="rail"><span className="sec-no">02</span><span className="sec-nm">{t("ln.railEngine")}</span></div>
             <div className="content">
               <h2>{t("ln.engineTitle")}</h2>
               <p className="lead">{t("ln.engineBody")}</p>
@@ -106,7 +106,7 @@ export default function Landing() {
 
         <section className="blk" id="coverage">
           <div className="wrap blk-in">
-            <div className="rail"><span className="sec-no">§03</span><span className="sec-nm">{t("ln.railCov")}</span></div>
+            <div className="rail"><span className="sec-no">03</span><span className="sec-nm">{t("ln.railCov")}</span></div>
             <div className="content">
               <h2>{t("ln.covTitle")}</h2>
               <p className="lead">{t("ln.covBody")}</p>

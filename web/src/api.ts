@@ -85,11 +85,26 @@ export async function login(email: string, password: string): Promise<TokenRespo
   return data;
 }
 
+export interface CandidateResponse {
+  unit_id: string;
+  plate: string;
+  tow_type: string;
+  eta_seconds: number;
+}
+
 /** POST /dispatches — opens a dispatch; the backend derives the vehicle's compatibility. */
 export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
   return req<DispatchResponse>("/dispatches", {
     method: "POST",
     headers: { "content-type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
+  });
+}
+
+/** GET /dispatches/{id}/candidates — ranked compatible tow units for a dispatch. */
+export async function fetchCandidates(dispatchId: string): Promise<CandidateResponse[]> {
+  return req<CandidateResponse[]>(`/dispatches/${dispatchId}/candidates`, {
+    method: "GET",
+    headers: { ...authHeaders() },
   });
 }

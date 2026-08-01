@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Vite config for the Remo PWA. See docs/ANALISIS.md §9.
+// Vite config for the Remo PWA. See docs/ANALISIS.md 9.
 export default defineConfig({
   plugins: [react()],
   server: {

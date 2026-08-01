@@ -90,7 +90,7 @@ Expected: FAIL (no compila: `VehicleClass` no existe).
 
 ```rust
 //! src/enums/vehicle_class_enum.rs
-//! Vehicle class: motorcycles and heavy vehicles need dedicated equipment. See docs/DOMINIO.md §2.
+//! Vehicle class: motorcycles and heavy vehicles need dedicated equipment. See docs/DOMINIO.md 2.
 
 use std::fmt;
 
@@ -154,7 +154,7 @@ pub struct UnknownVehicleClass(pub String);
 `Capability` es la excepción (no se persiste): solo `as_str` + `Display`, sin `parse`/`TryFrom`/error:
 ```rust
 //! src/enums/capability_enum.rs
-//! Unit capabilities, orthogonal to tow type (§2.2). Derived, not persisted here.
+//! Unit capabilities, orthogonal to tow type (2.2). Derived, not persisted here.
 
 use std::fmt;
 
@@ -246,7 +246,7 @@ mod tests {
     // ── required_tow_types ─────────────────────────────────────────────────────
 
     /// Scenario:
-    /// A car with attributes covering each row of the compatibility matrix (§2.3)
+    /// A car with attributes covering each row of the compatibility matrix (2.3)
     /// Expectation:
     /// The derived required_tow_types set matches the matrix exactly
     #[rstest]
@@ -269,7 +269,7 @@ mod tests {
     /// Scenario:
     /// Any vehicle
     /// Expectation:
-    /// required_tow_types is never empty (invariant §11.8)
+    /// required_tow_types is never empty (invariant 11.8)
     #[rstest]
     #[case(make_vehicle(VehicleClass::Car, FuelType::Combustion, Drivetrain::Fwd, Transmission::Manual, false))]
     #[case(make_vehicle(VehicleClass::Motorcycle, FuelType::Electric, Drivetrain::Awd, Transmission::Automatic, true))]
@@ -282,7 +282,7 @@ mod tests {
     /// Scenario:
     /// Attributes that each trigger one capability
     /// Expectation:
-    /// The derived capabilities_needed set matches §2.2
+    /// The derived capabilities_needed set matches 2.2
     #[test]
     fn when_deriving_capabilities_should_match_attributes() {
         let ev = make_vehicle(VehicleClass::Car, FuelType::Electric, Drivetrain::Fwd, Transmission::Automatic, false);
@@ -334,7 +334,7 @@ Expected: FAIL (no compila).
 
 ```rust
 //! src/models/vehicle_models.rs
-//! Vehicle row and the pure compatibility derivation (§2.3): which tow equipment fits.
+//! Vehicle row and the pure compatibility derivation (2.3): which tow equipment fits.
 
 use std::collections::BTreeSet;
 
@@ -392,7 +392,7 @@ pub struct NewVehicle {
 }
 
 impl Vehicle {
-    /// Tow equipment that fits this vehicle, derived from its attributes (§2.3). Never empty.
+    /// Tow equipment that fits this vehicle, derived from its attributes (2.3). Never empty.
     #[must_use]
     pub fn required_tow_types(&self) -> BTreeSet<TowType> {
         match self.class {
@@ -402,7 +402,7 @@ impl Vehicle {
         }
     }
 
-    /// Capabilities this vehicle demands from a unit/operator (§2.2), orthogonal to tow type.
+    /// Capabilities this vehicle demands from a unit/operator (2.2), orthogonal to tow type.
     #[must_use]
     pub fn capabilities_needed(&self) -> BTreeSet<Capability> {
         let ev = matches!(self.fuel, FuelType::Electric | FuelType::PluginHybrid);
@@ -422,7 +422,7 @@ impl Vehicle {
 impl Vehicle {
     /// Tow types for a passenger car: flatbed-only when the drivetrain/fuel/gearbox forbid rolling.
     fn car_tow_types(&self) -> BTreeSet<TowType> {
-        // Electric/plug-in, AWD, or automatic → flatbed only (conservative, §2.3 caveat).
+        // Electric/plug-in, AWD, or automatic → flatbed only (conservative, 2.3 caveat).
         let flatbed_only = matches!(self.fuel, FuelType::Electric | FuelType::PluginHybrid)
             || self.drivetrain == Drivetrain::Awd
             || self.transmission == Transmission::Automatic;
@@ -545,9 +545,9 @@ pub struct VehicleResponse {
     pub transmission: String,
     /// Low/sport clearance.
     pub low_clearance: bool,
-    /// Tow equipment that fits, derived (§2.3), canonical text, sorted.
+    /// Tow equipment that fits, derived (2.3), canonical text, sorted.
     pub required_tow_types: Vec<String>,
-    /// Capabilities the job needs, derived (§2.2), canonical text, sorted.
+    /// Capabilities the job needs, derived (2.2), canonical text, sorted.
     pub capabilities_needed: Vec<String>,
 }
 
@@ -609,7 +609,7 @@ Crea la tabla `vehicle`, limpia el dato de prueba y reapunta `service`. No tiene
 ```sql
 -- migrations/0002_create_vehicle.sql
 -- Vehicle table + wire `service` to reference it. required_tow_types/capabilities_needed are
--- NOT columns: they are derived (see src/models/vehicle_models.rs). See docs/DOMINIO.md §2.
+-- NOT columns: they are derived (see src/models/vehicle_models.rs). See docs/DOMINIO.md 2.
 
 CREATE TABLE IF NOT EXISTS vehicle (
     id            uuid        PRIMARY KEY,

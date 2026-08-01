@@ -1,5 +1,5 @@
 //! src/enums/unit_status_enum.rs
-//! Availability of a tow unit for dispatch matching. See docs/ANALISIS.md §5.1.
+//! Availability of a tow unit for dispatch matching. See docs/ANALISIS.md 5.1.
 
 use std::fmt;
 

@@ -1,6 +1,6 @@
 //! tests/auth_it.rs
 //! End-to-end auth test over an in-memory fake user store: register → login → me, plus a
-//! protected route rejecting an anonymous request. Real hashing and JWT, no database. See §4.2.
+//! protected route rejecting an anonymous request. Real hashing and JWT, no database. See 4.2.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -42,7 +42,7 @@ use remo::{
 
 const STUB_SECRET: &str = "test-secret-value";
 const STUB_EMAIL: &str = "a@b.com";
-const STUB_REGISTER_JSON: &str = r#"{"email":"a@b.com","password":"secret12","role":"dispatcher"}"#;
+const STUB_REGISTER_JSON: &str = r#"{"email":"a@b.com","password":"secret12"}"#;
 const STUB_LOGIN_JSON: &str = r#"{"email":"a@b.com","password":"secret12"}"#;
 const STUB_CONTENT_TYPE: &str = "content-type";
 const STUB_JSON_MIME: &str = "application/json";

@@ -1,6 +1,6 @@
 //! tests/dispatch_it.rs
 //! End-to-end test of the dispatch HTTP surface (authenticated) over in-memory fake
-//! repositories. Real JWT, no database. See docs/CONVENCIONES.md §4.2.
+//! repositories. Real JWT, no database. See docs/CONVENCIONES.md 4.2.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

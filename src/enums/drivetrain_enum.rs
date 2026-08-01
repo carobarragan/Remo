@@ -1,5 +1,5 @@
 //! src/enums/drivetrain_enum.rs
-//! Drivetrain: AWD/4x4 cannot leave an axle rolling, so it needs a flatbed. See docs/DOMINIO.md §2.3.
+//! Drivetrain: AWD/4x4 cannot leave an axle rolling, so it needs a flatbed. See docs/DOMINIO.md 2.3.
 
 use std::fmt;
 

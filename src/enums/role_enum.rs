@@ -1,5 +1,5 @@
 //! src/enums/role_enum.rs
-//! The four authorization roles (firm limit). See docs/ANALISIS.md §7.1.
+//! The four authorization roles (firm limit). See docs/ANALISIS.md 7.1.
 
 use std::fmt;
 

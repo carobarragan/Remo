@@ -5,7 +5,7 @@ Fecha: 2026-07-29 · Estado: aprobado, listo para plan de implementación.
 ## Contexto
 
 Sub-proyecto #2 (auth y roles) del roadmap. Se **decompone**: 2a = autenticación B2B (esta spec);
-2b = scoping por filas (los predicados WHERE de §7.1), que depende de datos aún inexistentes
+2b = scoping por filas (los predicados WHERE de 7.1), que depende de datos aún inexistentes
 (asignación de grúa, taller/destino, organización) y se hace por rol a medida que existan.
 
 ## Objetivo
@@ -15,7 +15,7 @@ Testeable en Postman (registrar → login → token → ruta protegida) y visibl
 
 ## Alcance
 
-**Dentro:** `Role` (4 de §7.1), `app_user` + `user_role`, hashing argon2, JWT HS256 auto-emitido,
+**Dentro:** `Role` (4 de 7.1), `app_user` + `user_role`, hashing argon2, JWT HS256 auto-emitido,
 `POST /auth/register` (MVP abierto), `POST /auth/login`, `GET /auth/me`, extractor `AuthUser`,
 protección (solo autenticación) de las rutas `/services`.
 
@@ -114,7 +114,7 @@ suma `JWT_SECRET=...`.
 
 Deps nuevas: `argon2`, `jsonwebtoken`.
 
-## Sección 4 — Testing (CONVENCIONES §4.2)
+## Sección 4 — Testing (CONVENCIONES 4.2)
 
 - **`Role`**: roundtrip `as_str`/`parse`.
 - **`password_util`**: hash ≠ texto; verify true/false.

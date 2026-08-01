@@ -3,7 +3,7 @@
 > Las capas se derivan de las amenazas, no al revés. Una lista de buenas prácticas
 > sin modelo de amenazas no protege nada: solo da la sensación de haber hecho algo.
 >
-> Complementa `ANALISIS.md` §6 (dominio), §7 y §7.1 (auth y autorización) y §8 (LLM).
+> Complementa `ANALISIS.md` 6 (dominio), 7 y 7.1 (auth y autorización) y 8 (LLM).
 
 ---
 
@@ -45,7 +45,7 @@ Rust.
 
 ### 2.1 La patente nunca autoriza
 
-Ver `ANALISIS.md` §6.1. Es identificador público y enumerable. Username, no password.
+Ver `ANALISIS.md` 6.1. Es identificador público y enumerable. Username, no password.
 
 ### 2.2 El OTP no puede ser un oráculo
 
@@ -84,7 +84,7 @@ side channel: si la rama "no existe" corta antes, se nota).
 
 ## 3. Capa 2 — Autorización
 
-Base en `ANALISIS.md` §7.1 (`AccessScope` obligatorio en el repositorio). Se agrega:
+Base en `ANALISIS.md` 7.1 (`AccessScope` obligatorio en el repositorio). Se agrega:
 
 ### 3.1 IDs opacos
 
@@ -146,7 +146,7 @@ curso**. No hay tracking en background, y se dice explícitamente en la UI.
 
 ### 5.1 La mitigación principal ya está en el diseño
 
-`ANALISIS.md` §8.3: el LLM solo extrae, nunca decide ni muta estado. Con eso, una
+`ANALISIS.md` 8.3: el LLM solo extrae, nunca decide ni muta estado. Con eso, una
 inyección de prompt exitosa logra **llenar mal un formulario que el usuario confirma
 con un tap**. El daño máximo está acotado por arquitectura, no por filtros de texto.
 
@@ -197,7 +197,7 @@ verificable.
 ### 7.2 Doble confirmación en la custodia
 
 `entregado` lo declara el grúero, `ingresado_taller` lo confirma el taller
-(`ANALISIS.md` §5.3). Dos actores independientes sobre el mismo hecho. Una
+(`ANALISIS.md` 5.3). Dos actores independientes sobre el mismo hecho. Una
 divergencia sostenida es una alerta, no un detalle.
 
 ### 7.3 Audit log
@@ -206,7 +206,7 @@ Append-only, inmutable. Registra actor, alcance, acción, IP y timestamp para:
 
 - Todo cambio de estado de un servicio
 - **Todo acceso a datos de contacto** (que están detrás de una acción explícita,
-  ver `ANALISIS.md` §7.1)
+  ver `ANALISIS.md` 7.1)
 - Todo login, exitoso o fallido
 
 ### 7.4 Idempotencia
@@ -226,7 +226,7 @@ Claves de idempotencia en las transiciones de estado. Existe por corrección
 - **Imagen mínima**, corriendo como usuario no root
 - **CI**: `cargo audit` y `cargo deny` bloqueantes, más actualización automática de
   dependencias
-- Ver `ANALISIS.md` §1: esto no es burocracia, **es el aprendizaje que justifica el
+- Ver `ANALISIS.md` 1: esto no es burocracia, **es el aprendizaje que justifica el
   proyecto**
 
 ---
@@ -243,7 +243,7 @@ Tener logs no es tener seguridad. Alertas concretas sobre el audit log:
 | Consultas de una misma patente desde dispositivos no asociados | Posible acoso |
 | Divergencia sostenida `entregado` vs `ingresado_taller` | Fraude o problema operativo |
 
-La última fila es la que más importa dado el modelo de amenazas de §1.1.
+La última fila es la que más importa dado el modelo de amenazas de 1.1.
 
 ---
 
@@ -262,12 +262,12 @@ Para no gastar esfuerzo donde no rinde en un proyecto de portfolio:
 
 | Fase | Qué entra |
 |---|---|
-| 0 | Secretos fuera del repo, TLS, base privada, least privilege (§8) |
-| 1 | `AccessScope` desde la primera consulta, IDs opacos (§3) |
-| 2 | Audit log, idempotencia, verificación de proximidad (§7) |
-| 3 | Retención y corte de tracking, precisión por rol (§4) |
-| 4 | Rate limiting, alertas sobre el audit log (§6, §9) |
-| 5 | Reglas del LLM (§5) |
+| 0 | Secretos fuera del repo, TLS, base privada, least privilege (8) |
+| 1 | `AccessScope` desde la primera consulta, IDs opacos (3) |
+| 2 | Audit log, idempotencia, verificación de proximidad (7) |
+| 3 | Retención y corte de tracking, precisión por rol (4) |
+| 4 | Rate limiting, alertas sobre el audit log (6, 9) |
+| 5 | Reglas del LLM (5) |
 
 La capa 3 (ubicación) es la que atiende la amenaza principal — **no debe quedar para
 el final**. Si el proyecto se detiene antes de la fase 3, el tracking no se publica.

@@ -3,6 +3,7 @@
 
 pub mod auth_service;
 pub mod dispatch_service;
+pub mod matching_service;
 pub mod route_engine;
 pub mod tow_unit_service;
 

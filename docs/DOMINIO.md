@@ -3,7 +3,7 @@
 > Entregable de la fase 0. Define tipos, estados, transiciones e invariantes antes
 > de escribir código: si esto queda mal, todo lo demás se pudre.
 >
-> Complementa `ANALISIS.md` (§5 arquitectura, §6 entidades, §7.1 roles) y
+> Complementa `ANALISIS.md` (5 arquitectura, 6 entidades, 7.1 roles) y
 > `SEGURIDAD.md`.
 
 ---
@@ -17,7 +17,7 @@
 | Operador de despacho | `dispatcher` | Supervisa, interviene, ve métricas |
 | Personal de taller | `shop_staff` | Recibe el vehículo, confirma ingreso y egreso |
 
-Alcance de datos de cada uno: `ANALISIS.md` §7.1.
+Alcance de datos de cada uno: `ANALISIS.md` 7.1.
 
 ---
 
@@ -68,7 +68,7 @@ Modelar esto por separado evita la explosión combinatoria de tipos.
 | Accidentado, ruedas no giran | `{Flatbed}` + `Winch` | Hay que arrastrarlo a la plataforma |
 
 > ⚠️ **A validar con un grúero real.** Estas reglas son práctica de industria, no
-> autoridad técnica. Ver §8.
+> autoridad técnica. Ver 8.
 
 ### 2.4 Restricciones del lugar, no del vehículo
 
@@ -112,7 +112,7 @@ pub enum ServiceType {
 | `Accident` | `Tow` | Grúa, posible `Winch` |
 
 **Consecuencia:** el despacho tiene dos tipos de recurso, no uno. Y es exactamente lo
-que el chat del intake tiene que discriminar (`ANALISIS.md` §8).
+que el chat del intake tiene que discriminar (`ANALISIS.md` 8).
 
 ### 3.2 Escalamiento a remolque
 
@@ -181,7 +181,7 @@ pub struct VehicleAssessment {
 #### Fuera de alcance: el diagnóstico mecánico
 
 El diagnóstico real post-inspección del taller **no va en Remo**. Ahí empieza la
-gestión de taller, excluida en `ANALISIS.md` §4. El `ShopIntake` registra estado de
+gestión de taller, excluida en `ANALISIS.md` 4. El `ShopIntake` registra estado de
 recepción (conforme / con observaciones / rechazado) y una nota corta. Nada de
 órdenes de reparación, repuestos ni presupuestos.
 
@@ -200,7 +200,7 @@ como subproducto de la operación, un **set de evaluación con ground truth expe
 
 No hay que fabricar casos de prueba para el chat: el sistema los genera solo. Es lo
 que separa "le puse un chatbot" de un sistema con feedback medible
-(`ANALISIS.md` §8).
+(`ANALISIS.md` 8).
 
 #### Cuando la evaluación de campo invalida la asignación
 
@@ -220,7 +220,7 @@ La protección práctica de la cadena de custodia son **fotos con timestamp en
 `FieldPickup` y en `ShopIntake`**. Es lo que resuelve "el auto llegó rayado".
 
 Pero una foto de un auto en la calle contiene ubicación, patente y a veces personas.
-Entra en el modelo de amenazas de `SEGURIDAD.md` §1.1: requiere retención definida,
+Entra en el modelo de amenazas de `SEGURIDAD.md` 1.1: requiere retención definida,
 alcance por rol y URLs firmadas de vida corta. Nunca un bucket público.
 
 ---
@@ -256,7 +256,7 @@ AuditLog        id · actor_id · scope · action · target · ip · occurred_at
 
 Sobre `Vehicle`: `required_tow_types` se **deriva** de `drivetrain`, `fuel_type`,
 `gvw_kg` y altura, no se carga a mano. La función de derivación es código puro y por
-lo tanto testeable con fixtures (`CONVENCIONES.md` §4.2).
+lo tanto testeable con fixtures (`CONVENCIONES.md` 4.2).
 
 ---
 
@@ -299,7 +299,7 @@ lo tanto testeable con fixtures (`CONVENCIONES.md` §4.2).
 
 ### 5.2 Transiciones y actor autorizado
 
-Esto engancha directo con el `AccessScope` (`ANALISIS.md` §7.1): la autorización de
+Esto engancha directo con el `AccessScope` (`ANALISIS.md` 7.1): la autorización de
 la transición se verifica en el service, con el mismo alcance que la lectura.
 
 | Desde | Hasta | Quién puede | Condición |
@@ -309,7 +309,7 @@ la transición se verifica en el service, con el mismo alcance que la lectura.
 | `offered` | `assigned` | `tow_operator` | Es el destinatario de la oferta y no expiró |
 | `offered` | `offered` | sistema | Rechazo o timeout → siguiente candidato |
 | `assigned` | `en_route` | `tow_operator` | Es el asignado |
-| `en_route` | `on_site` | `tow_operator` | **Proximidad verificada** (`SEGURIDAD.md` §7.1) |
+| `en_route` | `on_site` | `tow_operator` | **Proximidad verificada** (`SEGURIDAD.md` 7.1) |
 | `on_site` | `resolved` | `tow_operator` | `service_type == OnSite` |
 | `on_site` | `escalated` | `tow_operator` | `OnSite` que no se resolvió → genera hijo `Tow` |
 | `on_site` | `towing` | `tow_operator` | `service_type == Tow`, destino definido |
@@ -319,7 +319,7 @@ la transición se verifica en el service, con el mismo alcance que la lectura.
 | casi cualquiera | `cancelled` | `driver`, `dispatcher`, `tow_operator` | No desde estados terminales |
 
 **`delivered` y `shop_checked_in` son deliberadamente dos transiciones de dos actores
-distintos.** El hueco entre ambas es la cadena de custodia (`ANALISIS.md` §5.3).
+distintos.** El hueco entre ambas es la cadena de custodia (`ANALISIS.md` 5.3).
 
 ---
 
@@ -360,8 +360,8 @@ Cada una es un test.
 8. `required_tow_types` nunca es vacío — si lo fuera, el vehículo no es despachable
 9. La unidad asignada satisface `required_tow_types` **y** las `capabilities` y
    `access_constraints` del incidente
-10. No se persiste ubicación de un servicio en estado terminal (`SEGURIDAD.md` §4.2)
-11. Toda consulta de servicios lleva `AccessScope` (`CONVENCIONES.md` §3.5)
+10. No se persiste ubicación de un servicio en estado terminal (`SEGURIDAD.md` 4.2)
+11. Toda consulta de servicios lleva `AccessScope` (`CONVENCIONES.md` 3.5)
 12. Los estados terminales no tienen transición de salida
 
 ---
@@ -380,5 +380,5 @@ con alguien que maneje una grúa:
 - **Estacionamientos subterráneos:** ¿cómo se resuelve hoy? ¿Se empuja a la rampa?
 - **Fin de turno:** ¿cómo se maneja un servicio que empieza cerca del cierre?
 
-Las respuestas ajustan §2.3, §3.2 y los tiempos del ciclo de ofertas
-(`ANALISIS.md` §5.2). Ninguna bloquea empezar a construir.
+Las respuestas ajustan 2.3, 3.2 y los tiempos del ciclo de ofertas
+(`ANALISIS.md` 5.2). Ninguna bloquea empezar a construir.

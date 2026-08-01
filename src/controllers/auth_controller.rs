@@ -111,7 +111,6 @@ mod tests {
 
     const STUB_EMAIL: &str = "a@b.com";
     const STUB_PASSWORD: &str = "secret12";
-    const STUB_ROLE: &str = "dispatcher";
     const STUB_TOKEN: &str = "a.b.c";
 
     // ── register ────────────────────────────────────────────────────────────────
@@ -197,7 +196,6 @@ mod tests {
         RegisterRequest {
             email: STUB_EMAIL.to_string(),
             password: STUB_PASSWORD.to_string(),
-            role: STUB_ROLE.to_string(),
         }
     }
 
@@ -214,7 +212,7 @@ mod tests {
         UserResponse {
             id: Uuid::new_v4(),
             email: STUB_EMAIL.to_string(),
-            roles: vec![STUB_ROLE.to_string()],
+            roles: vec!["driver".to_string()],
         }
     }
 }

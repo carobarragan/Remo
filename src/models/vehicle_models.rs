@@ -1,5 +1,5 @@
 //! src/models/vehicle_models.rs
-//! Vehicle row and the pure compatibility derivation (§2.3): which tow equipment fits.
+//! Vehicle row and the pure compatibility derivation (2.3): which tow equipment fits.
 
 use std::collections::BTreeSet;
 
@@ -57,7 +57,7 @@ pub struct NewVehicle {
 }
 
 impl Vehicle {
-    /// Tow equipment that fits this vehicle, derived from its attributes (§2.3). Never empty.
+    /// Tow equipment that fits this vehicle, derived from its attributes (2.3). Never empty.
     #[must_use]
     pub fn required_tow_types(&self) -> BTreeSet<TowType> {
         match self.class {
@@ -67,7 +67,7 @@ impl Vehicle {
         }
     }
 
-    /// Capabilities this vehicle demands from a unit/operator (§2.2), orthogonal to tow type.
+    /// Capabilities this vehicle demands from a unit/operator (2.2), orthogonal to tow type.
     #[must_use]
     pub fn capabilities_needed(&self) -> BTreeSet<Capability> {
         let ev = matches!(self.fuel, FuelType::Electric | FuelType::PluginHybrid);
@@ -87,7 +87,7 @@ impl Vehicle {
 impl Vehicle {
     /// Tow types for a passenger car: flatbed-only when the drivetrain/fuel/gearbox forbid rolling.
     fn car_tow_types(&self) -> BTreeSet<TowType> {
-        // Electric/plug-in, AWD, or automatic → flatbed only (conservative, §2.3 caveat).
+        // Electric/plug-in, AWD, or automatic → flatbed only (conservative, 2.3 caveat).
         let flatbed_only = matches!(self.fuel, FuelType::Electric | FuelType::PluginHybrid)
             || self.drivetrain == Drivetrain::Awd
             || self.transmission == Transmission::Automatic;
@@ -110,7 +110,7 @@ mod tests {
     // ── required_tow_types ─────────────────────────────────────────────────────
 
     /// Scenario:
-    /// A vehicle with attributes covering each row of the compatibility matrix (§2.3)
+    /// A vehicle with attributes covering each row of the compatibility matrix (2.3)
     /// Expectation:
     /// The derived required_tow_types set matches the matrix exactly
     #[rstest]
@@ -132,7 +132,7 @@ mod tests {
     /// Scenario:
     /// Any vehicle
     /// Expectation:
-    /// required_tow_types is never empty (invariant §11.8)
+    /// required_tow_types is never empty (invariant 11.8)
     #[rstest]
     #[case(make_vehicle(
         VehicleClass::Car,
@@ -157,7 +157,7 @@ mod tests {
     /// Scenario:
     /// Attributes that each trigger one capability
     /// Expectation:
-    /// The derived capabilities_needed set matches §2.2
+    /// The derived capabilities_needed set matches 2.2
     #[test]
     fn when_deriving_capabilities_should_match_attributes() {
         let ev = make_vehicle(

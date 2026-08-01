@@ -84,7 +84,7 @@ grilla firme. Ambos temas claro/oscuro. Cargar la skill `artifact-design` antes 
 
 **Sobre el front en el roadmap:** no tiene fase propia; el front "real" cobra sentido en Fase 3
 (simulador + tracking SSE, cuando hay algo en vivo que mirar). Lo de ahora es un adelanto visual.
-El costo/contable de la consola se modela como **dato** (el análisis §4 dejó "Pagos" fuera de alcance).
+El costo/contable de la consola se modela como **dato** (el análisis 4 dejó "Pagos" fuera de alcance).
 
 ## Al llegar a la otra máquina
 1. `cargo test` (confirmar que el backend sigue verde).

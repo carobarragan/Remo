@@ -1,6 +1,6 @@
 //! src/enums/dispatch_status_enum.rs
 //! Dispatch state machine (request → shop exit); every query derives from one transition
-//! table ([`DispatchStatus::next_states`]) so the rules cannot drift. See docs/ANALISIS.md §5.3.
+//! table ([`DispatchStatus::next_states`]) so the rules cannot drift. See docs/ANALISIS.md 5.3.
 
 use std::fmt;
 
@@ -9,10 +9,10 @@ use thiserror::Error;
 use crate::enums::role_enum::Role;
 
 /// Lifecycle state of a dispatch (one tow/assistance job). Happy path runs
-/// `Requested → … → ExitedShop`; cancellation only from active dispatch states. §5.3.
-// Chain of custody (§5.3): `Delivered` is declared by the tow operator and `EnteredShop`
+/// `Requested → … → ExitedShop`; cancellation only from active dispatch states. 5.3.
+// Chain of custody (5.3): `Delivered` is declared by the tow operator and `EnteredShop`
 // confirmed by the shop — two separate actors on purpose. That actor check is authorization,
-// enforced in the dispatch layer (§7.1), not here: this type only decides legal state shapes.
+// enforced in the dispatch layer (7.1), not here: this type only decides legal state shapes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DispatchStatus {
     /// The incident was reported; no tow has been assigned yet.
@@ -29,7 +29,7 @@ pub enum DispatchStatus {
     Delivered,
     /// The shop confirms it received the vehicle into custody.
     EnteredShop,
-    /// Terminal: the vehicle left the shop. Remo tracks custody, not repair (§4).
+    /// Terminal: the vehicle left the shop. Remo tracks custody, not repair (4).
     ExitedShop,
     /// Terminal: the dispatch was cancelled before delivery.
     Cancelled,
@@ -132,7 +132,7 @@ impl DispatchStatus {
         }
     }
 
-    /// Roles allowed to move a dispatch INTO this state (the transition's actor). See §5.2.
+    /// Roles allowed to move a dispatch INTO this state (the transition's actor). See 5.2.
     #[must_use]
     pub fn authorized_roles(self) -> &'static [Role] {
         use DispatchStatus::{

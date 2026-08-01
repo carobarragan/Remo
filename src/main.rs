@@ -5,17 +5,20 @@ use std::sync::Arc;
 
 use axum::{Extension, Router, routing::get};
 use tokio::net::TcpListener;
+use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
+use axum::http::HeaderValue;
+use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use tracing::{debug, error, info};
 
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
-    controllers::{auth_controller, dispatch_controller, tow_unit_controller},
+    controllers::{auth_controller, dispatch_controller, matching_controller, tow_unit_controller},
     core::{
         auth_user::AuthState,
         config::Config,
         wiring::{
-            build_auth_service, build_dispatch_service, build_pool, build_tow_unit_service,
-            init_tracing,
+            build_auth_service, build_dispatch_service, build_matching_service, build_pool,
+            build_tow_unit_service, init_tracing,
         },
     },
 };
@@ -53,20 +56,52 @@ async fn main() {
     };
     info!("connected to database");
 
+    // ── CORS ─────────────────────────────────────────────────────────────────
+    let allowed_origin: HeaderValue = match config.allowed_origin.parse() {
+        Ok(origin) => origin,
+        Err(e) => {
+            error!("invalid ALLOWED_ORIGIN: {e}");
+            std::process::exit(1);
+        }
+    };
+    let cors = CorsLayer::new()
+        .allow_origin(allowed_origin)
+        .allow_methods(AllowMethods::any())
+        .allow_headers(AllowHeaders::any());
+
+    // ── Rate limiting on auth endpoints (10 req/min per IP) ──────────────────
+    let governor_config = Arc::new(
+        GovernorConfigBuilder::default()
+            .per_second(6)
+            .burst_size(10)
+            .finish()
+            .expect("valid governor config"),
+    );
+
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
+    let matching = build_matching_service(pool.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
-    // dispatch and tow-unit share the `/api/v1` prefix, so merge their (stated) routers
+    // dispatch, tow-unit and matching share the `/api/v1` prefix, so merge their routers
     let api = dispatch_controller::router()
         .with_state(dispatch)
-        .merge(tow_unit_controller::router().with_state(tow_unit));
+        .merge(tow_unit_controller::router().with_state(tow_unit))
+        .merge(matching_controller::router().with_state(matching));
     let app = Router::new()
         .route("/health", get(health))
         .nest(PATH_API_V1, api)
-        .nest(PATH_API_V1_AUTH, auth_controller::router().with_state(auth))
+        .nest(
+            PATH_API_V1_AUTH,
+            auth_controller::router()
+                .with_state(auth)
+                .layer(GovernorLayer {
+                    config: governor_config,
+                }),
+        )
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: config.jwt_secret.clone(),
-        })));
+        })))
+        .layer(cors);
 
     let listener = match TcpListener::bind(&config.bind_addr).await {
         Ok(listener) => listener,

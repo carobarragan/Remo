@@ -1,5 +1,5 @@
 //! src/models/dispatch_models.rs
-//! Row of the `dispatch` table: one dispatch job (tow/assistance). See docs/DOMINIO.md §5.
+//! Row of the `dispatch` table: one dispatch job (tow/assistance). See docs/DOMINIO.md 5.
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -27,7 +27,7 @@ pub struct Dispatch {
     pub dttm_updated: DateTime<Utc>,
 }
 
-/// A recorded state transition — the dispatch event log (outbox record half). See §5-6.
+/// A recorded state transition — the dispatch event log (outbox record half). See 5-6.
 #[derive(Debug, Clone, FromRow)]
 pub struct DispatchEvent {
     /// Primary key.

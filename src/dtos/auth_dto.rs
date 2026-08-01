@@ -5,15 +5,14 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-/// Payload to register a new user.
+/// Payload to register a new user. Public registration always creates a `driver`.
+/// Privileged roles (`dispatcher`, `tow_operator`, `shop_staff`) are granted by an admin.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RegisterRequest {
     /// Login email.
     pub email: String,
     /// Plaintext password (validated and hashed server-side; never stored).
     pub password: String,
-    /// Role to grant (`driver` · `tow_operator` · `shop_staff` · `dispatcher`).
-    pub role: String,
 }
 
 /// Payload to log in.
@@ -56,17 +55,16 @@ mod tests {
 
     const STUB_EMAIL: &str = "a@b.com";
     const STUB_REGISTER_JSON: &str =
-        r#"{"email":"a@b.com","password":"secret12","role":"dispatcher"}"#;
+        r#"{"email":"a@b.com","password":"secret12"}"#;
 
     /// Scenario:
     /// A register payload is deserialized from JSON
     /// Expectation:
-    /// The email and role fields are read as sent
+    /// The email field is read as sent
     #[test]
     fn when_deserializing_register_request_should_read_fields() {
         let req: RegisterRequest = serde_json::from_str(STUB_REGISTER_JSON).expect("valid json");
         assert_eq!(STUB_EMAIL, req.email);
-        assert_eq!("dispatcher", req.role);
     }
 }
 

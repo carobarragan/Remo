@@ -1,5 +1,5 @@
 //! src/core/jwt.rs
-//! JWT issuing/verification (HS256). Claims carry the user id and roles. See docs/ANALISIS.md §7.
+//! JWT issuing/verification (HS256). Claims carry the user id and roles. See docs/ANALISIS.md 7.
 
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};

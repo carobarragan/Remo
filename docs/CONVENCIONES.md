@@ -129,7 +129,7 @@ Mismo patrón: trait + `DynXRepository`.
 
 **Toda consulta recibe un `AccessScope`. No existe `find_all_*` sin scope.**
 Si la función insegura no existe, no se puede llamar por accidente.
-Ver `ANALISIS.md` §7.1.
+Ver `ANALISIS.md` 7.1.
 
 ### 3.6 Logging y observabilidad
 
@@ -174,7 +174,7 @@ Tests unitarios inline (`#[cfg(test)] mod tests`); integración en `tests/`.
 `stub/` para test doubles y builders compartidos.
 
 Los tests de ETA son **golden tests**: fallan si el ruteo cambia de comportamiento.
-Por eso el motor de ruteo tiene que ser determinista (ver `ANALISIS.md` §5.6).
+Por eso el motor de ruteo tiene que ser determinista (ver `ANALISIS.md` 5.6).
 
 ## 5. Estructura del frontend
 
@@ -189,7 +189,7 @@ web/src/
 │   └── constants.ts
 ├── components/          # Foo.tsx + Foo.test.tsx colocados
 ├── lib/                 # helpers puros (+ .test.ts)
-├── pages/               # una por rol (ver ANALISIS.md §7.1)
+├── pages/               # una por rol (ver ANALISIS.md 7.1)
 │   ├── Chat.tsx         # driver
 │   ├── Tow.tsx          # tow_operator
 │   ├── Shop.tsx         # shop_staff

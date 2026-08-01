@@ -7,6 +7,7 @@ use crate::{
     constant::constants::{PATH_API_V1_TOW_UNITS, PATH_TOW_UNITS},
     core::{auth_user::AuthUser, errors::AppError},
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse},
+    enums::role_enum::Role,
     services::tow_unit_service::DynTowUnitService,
 };
 
@@ -32,9 +33,21 @@ pub fn router() -> Router<DynTowUnitService> {
 )]
 pub async fn register_tow_unit(
     State(service): State<DynTowUnitService>,
-    _auth: AuthUser,
+    auth: AuthUser,
     Json(request): Json<CreateTowUnitRequest>,
 ) -> Result<(StatusCode, Json<TowUnitResponse>), AppError> {
+    let allowed = auth
+        .roles
+        .iter()
+        .any(|r| matches!(r, Role::TowOperator | Role::Dispatcher));
+    match allowed {
+        true => {}
+        false => {
+            return Err(AppError::Forbidden(
+                "only tow_operator or dispatcher may register tow units".to_string(),
+            ));
+        }
+    }
     match service.register(&request).await {
         Ok(response) => Ok((StatusCode::CREATED, Json(response))),
         Err(e) => Err(e),
@@ -49,6 +62,7 @@ mod tests {
     use super::*;
     use crate::core::auth_user::AuthUser;
     use crate::dtos::tow_unit_dto::TowUnitResponse;
+    use crate::enums::role_enum::Role;
     use crate::services::tow_unit_service::MockTowUnitServiceTrait;
     use axum::response::IntoResponse;
     use std::sync::Arc;
@@ -57,7 +71,7 @@ mod tests {
     const STUB_PLATE: &str = "AB123CD";
 
     /// Scenario:
-    /// A register the service accepts
+    /// A tow operator registers a unit
     /// Expectation:
     /// The handler responds 201 Created
     #[tokio::test]
@@ -65,9 +79,13 @@ mod tests {
         let mut mock = MockTowUnitServiceTrait::new();
         mock.expect_register().return_once(|_| Ok(stub_response()));
 
-        let response = register_tow_unit(State(Arc::new(mock)), stub_auth(), Json(stub_request()))
-            .await
-            .into_response();
+        let response = register_tow_unit(
+            State(Arc::new(mock)),
+            stub_auth(Role::TowOperator),
+            Json(stub_request()),
+        )
+        .await
+        .into_response();
 
         assert_eq!(StatusCode::CREATED, response.status());
     }
@@ -82,20 +100,43 @@ mod tests {
         mock.expect_register()
             .return_once(|_| Err(AppError::BadRequest("invalid".to_string())));
 
-        let response = register_tow_unit(State(Arc::new(mock)), stub_auth(), Json(stub_request()))
-            .await
-            .into_response();
+        let response = register_tow_unit(
+            State(Arc::new(mock)),
+            stub_auth(Role::Dispatcher),
+            Json(stub_request()),
+        )
+        .await
+        .into_response();
 
         assert_eq!(StatusCode::BAD_REQUEST, response.status());
     }
 
+    /// Scenario:
+    /// A driver tries to register a tow unit
+    /// Expectation:
+    /// The handler responds 403 Forbidden
+    #[tokio::test]
+    async fn when_driver_registers_unit_should_return_forbidden() {
+        let mock = MockTowUnitServiceTrait::new();
+
+        let response = register_tow_unit(
+            State(Arc::new(mock)),
+            stub_auth(Role::Driver),
+            Json(stub_request()),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::FORBIDDEN, response.status());
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds an [`AuthUser`] stub (identity is irrelevant to this handler test).
-    fn stub_auth() -> AuthUser {
+    /// Builds an [`AuthUser`] stub with the given role.
+    fn stub_auth(role: Role) -> AuthUser {
         AuthUser {
             user_id: Uuid::new_v4(),
-            roles: vec![],
+            roles: vec![role],
         }
     }
 

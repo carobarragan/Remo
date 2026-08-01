@@ -64,18 +64,19 @@ impl AuthServiceTrait for AuthService {
     /// # Errors
     /// [`AppError::BadRequest`] on invalid input; [`AppError::Conflict`] on duplicate email.
     async fn register(&self, request: &RegisterRequest) -> Result<UserResponse, AppError> {
-        info!("register - start email={}", request.email);
-        // validate the payload into a role
-        let role = match validate_registration(request) {
-            Ok(role) => {
+        info!("register - start email=<redacted>");
+        // validate the payload
+        match validate_registration(request) {
+            Ok(()) => {
                 debug!("register - payload valid, proceeding");
-                role
             }
             Err(e) => {
                 warn!("register - bad request while validating payload: {e:?}");
                 return Err(e);
             }
-        };
+        }
+        // public registration always creates a driver — privileged roles are admin-granted
+        let role = Role::Driver;
         // reject a duplicate email, then persist the user with its role
         match self.ensure_email_available(&request.email).await {
             Ok(()) => {}
@@ -100,7 +101,7 @@ impl AuthServiceTrait for AuthService {
     /// # Errors
     /// [`AppError::Unauthorized`] on bad credentials.
     async fn login(&self, request: &LoginRequest) -> Result<TokenResponse, AppError> {
-        info!("login - start email={}", request.email);
+        info!("login - start email=<redacted>");
         // authenticate, then issue a token for the user
         let user = match self.authenticate(&request.email, &request.password).await {
             Ok(user) => user,
@@ -277,10 +278,21 @@ impl AuthService {
     }
 }
 
-/// Validates the registration payload into a [`Role`].
+/// Maximum password length to prevent Argon2 DoS via enormous payloads.
+const MAX_PASSWORD_LEN: usize = 128;
+
+/// Validates the registration payload (email format, password length).
 /// # Errors
-/// [`AppError::BadRequest`] if the password is too short or the role is invalid.
-fn validate_registration(request: &RegisterRequest) -> Result<Role, AppError> {
+/// [`AppError::BadRequest`] if the email is invalid, password too short, or password too long.
+fn validate_registration(request: &RegisterRequest) -> Result<(), AppError> {
+    match validate_email(&request.email) {
+        true => {}
+        false => {
+            return Err(AppError::BadRequest(
+                "invalid email format".to_string(),
+            ));
+        }
+    }
     match request.password.len() >= 8 {
         true => {}
         false => {
@@ -289,10 +301,24 @@ fn validate_registration(request: &RegisterRequest) -> Result<Role, AppError> {
             ));
         }
     }
-    match Role::parse(&request.role) {
-        Ok(role) => Ok(role),
-        Err(e) => Err(AppError::BadRequest(format!("invalid role: {e}"))),
+    match request.password.len() <= MAX_PASSWORD_LEN {
+        true => {}
+        false => {
+            return Err(AppError::BadRequest(
+                format!("password must be at most {MAX_PASSWORD_LEN} characters"),
+            ));
+        }
     }
+    Ok(())
+}
+
+/// Basic email format validation: must have exactly one `@` with non-empty local and domain parts,
+/// and the domain must contain at least one `.`.
+fn validate_email(email: &str) -> bool {
+    let Some((local, domain)) = email.split_once('@') else {
+        return false;
+    };
+    !local.is_empty() && !domain.is_empty() && domain.contains('.')
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -309,32 +335,31 @@ mod tests {
     const STUB_EMAIL: &str = "a@b.com";
     const STUB_PASSWORD: &str = "secret12";
     const STUB_SHORT_PASSWORD: &str = "short";
-    const STUB_ROLE: &str = "dispatcher";
-
     // ── register ────────────────────────────────────────────────────────────────
 
     /// Scenario:
     /// A valid registration for a free email
     /// Expectation:
-    /// The user is created with a hashed password and the role is returned
+    /// The user is created with a hashed password and always assigned the driver role
     #[tokio::test]
-    async fn when_register_with_valid_payload_should_create_hashed_user() {
+    async fn when_register_with_valid_payload_should_create_hashed_user_as_driver() {
         let mut repo = MockUserRepository::new();
         repo.expect_find_by_email().return_once(|_| Ok(None));
         repo.expect_create_user()
             .withf(|user| user.password_hash != STUB_PASSWORD)
             .return_once(|user| Ok(make_user(&user.email)));
         repo.expect_add_role()
+            .withf(|_, role, _| *role == Role::Driver)
             .return_once(|user_id, role, _| Ok(make_role(user_id, role)));
         let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
 
         let response = service
-            .register(&make_register(STUB_PASSWORD, STUB_ROLE))
+            .register(&make_register(STUB_PASSWORD))
             .await
             .unwrap();
 
         assert_eq!(STUB_EMAIL, response.email);
-        assert_eq!(vec![STUB_ROLE.to_string()], response.roles);
+        assert_eq!(vec!["driver".to_string()], response.roles);
     }
 
     /// Scenario:
@@ -350,14 +375,14 @@ mod tests {
         let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
 
         let result = service
-            .register(&make_register(STUB_PASSWORD, STUB_ROLE))
+            .register(&make_register(STUB_PASSWORD))
             .await;
 
         assert!(matches!(result, Err(AppError::Conflict(_))));
     }
 
     /// Scenario:
-    /// Registration with a too-short password or an invalid role
+    /// Registration with a too-short password, a too-long password, or an invalid email
     /// Expectation:
     /// BadRequest, and the repository is never touched
     #[tokio::test]
@@ -367,14 +392,22 @@ mod tests {
         let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
 
         let short = service
-            .register(&make_register(STUB_SHORT_PASSWORD, STUB_ROLE))
+            .register(&make_register(STUB_SHORT_PASSWORD))
             .await;
         assert!(matches!(short, Err(AppError::BadRequest(_))));
 
-        let bad_role = service
-            .register(&make_register(STUB_PASSWORD, "boss"))
+        let too_long = service
+            .register(&make_register(&"a".repeat(129)))
             .await;
-        assert!(matches!(bad_role, Err(AppError::BadRequest(_))));
+        assert!(matches!(too_long, Err(AppError::BadRequest(_))));
+
+        let bad_email = service
+            .register(&RegisterRequest {
+                email: "not-an-email".to_string(),
+                password: STUB_PASSWORD.to_string(),
+            })
+            .await;
+        assert!(matches!(bad_email, Err(AppError::BadRequest(_))));
     }
 
     // ── login ───────────────────────────────────────────────────────────────────
@@ -425,12 +458,11 @@ mod tests {
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds a [`RegisterRequest`] with the given password and role.
-    fn make_register(password: &str, role: &str) -> RegisterRequest {
+    /// Builds a [`RegisterRequest`] with the given password.
+    fn make_register(password: &str) -> RegisterRequest {
         RegisterRequest {
             email: STUB_EMAIL.to_string(),
             password: password.to_string(),
-            role: role.to_string(),
         }
     }
 

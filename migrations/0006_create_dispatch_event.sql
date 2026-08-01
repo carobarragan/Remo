@@ -1,6 +1,6 @@
 -- migrations/0006_create_dispatch_event.sql
 -- Append-only event log of dispatch state transitions (the outbox record half). Each row is one
--- transition, with the actor who performed it. See docs/DOMINIO.md §5-6.
+-- transition, with the actor who performed it. See docs/DOMINIO.md 5-6.
 
 CREATE TABLE IF NOT EXISTS dispatch_event (
     id           uuid        PRIMARY KEY,

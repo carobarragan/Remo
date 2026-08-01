@@ -1,5 +1,5 @@
 //! src/core/auth_user.rs
-//! Extractor that authenticates a request from its `Authorization: Bearer` JWT. See §7.1.
+//! Extractor that authenticates a request from its `Authorization: Bearer` JWT. See 7.1.
 
 use std::sync::Arc;
 
@@ -29,11 +29,11 @@ pub struct AuthUser {
 
 impl AuthUser {
     /// Derives the caller's data-access scope: a dispatcher sees everything, anyone else is
-    /// scoped to the vehicles they own (§7.1). Real operator/shop/org scopes land in 2b+.
+    /// scoped to the vehicles they own (7.1). Real operator/shop/org scopes land in 2b+.
     #[must_use]
     pub fn access_scope(&self) -> AccessScope {
         // Operational roles (dispatcher/operator/shop) see dispatches broadly for now; their
-        // finer scoping (assignment, shop) lands with §7.1 2b+. A pure driver is row-scoped.
+        // finer scoping (assignment, shop) lands with 7.1 2b+. A pure driver is row-scoped.
         let operational = self
             .roles
             .iter()

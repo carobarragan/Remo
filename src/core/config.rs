@@ -12,8 +12,10 @@ pub struct Config {
     pub bind_addr: String,
     /// HS256 secret used to sign/verify JWTs.
     pub jwt_secret: String,
-    /// JWT lifetime in seconds. Defaults to 86400 (24 h).
+    /// JWT lifetime in seconds. Defaults to 900 (15 min).
     pub jwt_ttl_secs: i64,
+    /// Allowed CORS origin. Defaults to `http://localhost:5173` (Vite dev server).
+    pub allowed_origin: String,
 }
 
 impl Config {
@@ -41,12 +43,15 @@ impl Config {
         let jwt_ttl_secs = std::env::var("JWT_TTL_SECONDS")
             .ok()
             .and_then(|value| value.parse().ok())
-            .unwrap_or(86_400);
+            .unwrap_or(900);
+        let allowed_origin = std::env::var("ALLOWED_ORIGIN")
+            .unwrap_or_else(|_| "http://localhost:5173".to_string());
         Ok(Self {
             database_url,
             bind_addr,
             jwt_secret,
             jwt_ttl_secs,
+            allowed_origin,
         })
     }
 }

@@ -45,9 +45,11 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.demoNote": "Conectado al backend real · POST /dispatches",
     "rq.title": "Pedir una grúa", "rq.subtitle": "Describí el vehículo; el motor deriva qué grúa sirve.",
     "rq.plate": "Patente", "rq.class": "Clase", "rq.fuel": "Combustible", "rq.drivetrain": "Tracción", "rq.transmission": "Transmisión", "rq.low": "Baja altura (low clearance)", "rq.lat": "Latitud", "rq.lon": "Longitud",
+    "rq.loc": "Ubicación del incidente", "rq.gps": "Usar mi ubicación", "rq.gpsLoading": "Obteniendo…", "rq.gpsError": "No se pudo obtener la ubicación", "rq.mapHint": "O tocá el mapa para marcar dónde estás",
     "rq.submit": "Pedir grúa", "rq.sending": "Enviando…",
     "rq.needLogin": "Necesitás iniciar sesión para pedir una grúa.", "rq.needLoginLink": "Ir a ingresar →",
     "rq.resultTitle": "Despacho creado", "rq.status": "Estado", "rq.reqTow": "Grúas que sirven", "rq.caps": "Capacidades necesarias",
+    "rq.candTitle": "Grúas disponibles", "rq.candLoading": "Buscando grúas compatibles…", "rq.candNone": "No hay grúas compatibles disponibles en este momento.", "rq.candError": "No se pudieron cargar las grúas disponibles.", "rq.candPlate": "Patente", "rq.candType": "Tipo", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "seg",
 
     // Console
     "co.title": "Operaciones y balance", "co.subtitle": "Todos los despachos, su cumplimiento de SLA y el costo por aseguradora.",
@@ -114,9 +116,11 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.demoNote": "Connected to the real backend · POST /dispatches",
     "rq.title": "Request a tow", "rq.subtitle": "Describe the vehicle; the engine derives which tow fits.",
     "rq.plate": "Plate", "rq.class": "Class", "rq.fuel": "Fuel", "rq.drivetrain": "Drivetrain", "rq.transmission": "Transmission", "rq.low": "Low clearance", "rq.lat": "Latitude", "rq.lon": "Longitude",
+    "rq.loc": "Incident location", "rq.gps": "Use my location", "rq.gpsLoading": "Getting location…", "rq.gpsError": "Could not get your location", "rq.mapHint": "Or tap the map to mark where you are",
     "rq.submit": "Request tow", "rq.sending": "Sending…",
     "rq.needLogin": "You need to sign in to request a tow.", "rq.needLoginLink": "Go to sign in →",
     "rq.resultTitle": "Dispatch created", "rq.status": "Status", "rq.reqTow": "Compatible tows", "rq.caps": "Capabilities needed",
+    "rq.candTitle": "Available tow units", "rq.candLoading": "Searching compatible units…", "rq.candNone": "No compatible tow units available right now.", "rq.candError": "Could not load available tow units.", "rq.candPlate": "Plate", "rq.candType": "Type", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "sec",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
     "co.period": "Last 30 days", "co.orgLabel": "Organization",

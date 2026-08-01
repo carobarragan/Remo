@@ -1,5 +1,5 @@
 //! src/models/plate_models.rs
-//! Argentine license plate as a newtype: constructible only through [`Plate::parse`]. See §6.4.
+//! Argentine license plate as a newtype: constructible only through [`Plate::parse`]. See 6.4.
 
 use std::fmt;
 
@@ -97,7 +97,7 @@ impl fmt::Display for Plate {
 }
 
 /// Uppercases and strips the separators people commonly type.
-/// Ambiguous characters (`O`/`0`, `I`/`1`) are NOT collapsed — open decision in §13.
+/// Ambiguous characters (`O`/`0`, `I`/`1`) are NOT collapsed — open decision in 13.
 fn normalize(raw: &str) -> String {
     raw.chars()
         .filter(|c| !c.is_whitespace() && *c != '-' && *c != '.')
