@@ -15,7 +15,7 @@ use crate::{
         PATH_API_V1_DISPATCHES, PATH_DISPATCH_BY_ID, PATH_DISPATCH_EVENTS,
         PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES,
     },
-    core::{auth_user::AuthUser, errors::AppError},
+    core::{errors::AppError, require_role::{DriverOrDispatcher, RequireRole}},
     dtos::dispatch_dto::{
         CreateDispatchRequest, DispatchEventResponse, DispatchResponse, TransitionRequest,
     },
@@ -47,10 +47,10 @@ pub fn router() -> Router<DynDispatchService> {
 )]
 pub async fn create_dispatch(
     State(dispatch): State<DynDispatchService>,
-    auth: AuthUser,
+    guard: RequireRole<DriverOrDispatcher>,
     Json(request): Json<CreateDispatchRequest>,
 ) -> Result<(StatusCode, Json<DispatchResponse>), AppError> {
-    let scope = auth.access_scope();
+    let scope = guard.access_scope();
     match dispatch.create_dispatch(&request, &scope).await {
         Ok(response) => Ok((StatusCode::CREATED, Json(response))),
         Err(e) => Err(e),
@@ -72,10 +72,10 @@ pub async fn create_dispatch(
 )]
 pub async fn get_dispatch(
     State(dispatch): State<DynDispatchService>,
-    auth: AuthUser,
+    guard: RequireRole<DriverOrDispatcher>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<DispatchResponse>, AppError> {
-    let scope = auth.access_scope();
+    let scope = guard.access_scope();
     match dispatch.get_dispatch(&scope, id).await {
         Ok(response) => Ok(Json(response)),
         Err(e) => Err(e),
@@ -100,10 +100,11 @@ pub async fn get_dispatch(
 )]
 pub async fn transition_dispatch(
     State(dispatch): State<DynDispatchService>,
-    auth: AuthUser,
+    guard: RequireRole<DriverOrDispatcher>,
     Path(id): Path<Uuid>,
     Json(request): Json<TransitionRequest>,
 ) -> Result<Json<DispatchResponse>, AppError> {
+    let auth = guard.as_auth_user();
     match dispatch.transition(&auth, id, &request).await {
         Ok(response) => Ok(Json(response)),
         Err(e) => Err(e),
@@ -125,10 +126,10 @@ pub async fn transition_dispatch(
 )]
 pub async fn list_dispatch_events(
     State(dispatch): State<DynDispatchService>,
-    auth: AuthUser,
+    guard: RequireRole<DriverOrDispatcher>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<DispatchEventResponse>>, AppError> {
-    let scope = auth.access_scope();
+    let scope = guard.access_scope();
     match dispatch.list_events(&scope, id).await {
         Ok(events) => Ok(Json(events)),
         Err(e) => Err(e),

@@ -5,9 +5,8 @@ use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
 
 use crate::{
     constant::constants::{PATH_API_V1_TOW_UNITS, PATH_TOW_UNITS},
-    core::{auth_user::AuthUser, errors::AppError},
+    core::{errors::AppError, require_role::{RequireRole, TowOperatorOrDispatcher}},
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse},
-    enums::role_enum::Role,
     services::tow_unit_service::DynTowUnitService,
 };
 
@@ -33,21 +32,9 @@ pub fn router() -> Router<DynTowUnitService> {
 )]
 pub async fn register_tow_unit(
     State(service): State<DynTowUnitService>,
-    auth: AuthUser,
+    _guard: RequireRole<TowOperatorOrDispatcher>,
     Json(request): Json<CreateTowUnitRequest>,
 ) -> Result<(StatusCode, Json<TowUnitResponse>), AppError> {
-    let allowed = auth
-        .roles
-        .iter()
-        .any(|r| matches!(r, Role::TowOperator | Role::Dispatcher));
-    match allowed {
-        true => {}
-        false => {
-            return Err(AppError::Forbidden(
-                "only tow_operator or dispatcher may register tow units".to_string(),
-            ));
-        }
-    }
     match service.register(&request).await {
         Ok(response) => Ok((StatusCode::CREATED, Json(response))),
         Err(e) => Err(e),

@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     constant::constants::{PATH_API_V1_DISPATCH_CANDIDATES, PATH_DISPATCH_CANDIDATES},
-    core::{auth_user::AuthUser, errors::AppError},
+    core::{errors::AppError, require_role::{OnlyDispatcher, RequireRole}},
     dtos::matching_dto::CandidateResponse,
     services::matching_service::DynMatchingService,
 };
@@ -35,10 +35,10 @@ pub fn router() -> Router<DynMatchingService> {
 )]
 pub async fn list_candidates(
     State(matching): State<DynMatchingService>,
-    auth: AuthUser,
+    guard: RequireRole<OnlyDispatcher>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<CandidateResponse>>, AppError> {
-    let scope = auth.access_scope();
+    let scope = guard.access_scope();
     match matching.candidates(&scope, id).await {
         Ok(candidates) => Ok(Json(candidates)),
         Err(e) => Err(e),
