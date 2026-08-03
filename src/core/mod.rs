@@ -4,6 +4,7 @@
 pub mod access_scope;
 pub mod auth_user;
 pub mod config;
+pub mod require_role;
 pub mod errors;
 pub mod jwt;
 pub mod wiring;
