@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     constant::constants::{PATH_API_V1_DISPATCH_CANDIDATES, PATH_DISPATCH_CANDIDATES},
-    core::{auth_user::AuthUser, errors::AppError},
+    core::{errors::AppError, require_role::{OnlyDispatcher, RequireRole}},
     dtos::matching_dto::CandidateResponse,
     services::matching_service::DynMatchingService,
 };
@@ -35,10 +35,10 @@ pub fn router() -> Router<DynMatchingService> {
 )]
 pub async fn list_candidates(
     State(matching): State<DynMatchingService>,
-    auth: AuthUser,
+    guard: RequireRole<OnlyDispatcher>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<CandidateResponse>>, AppError> {
-    let scope = auth.access_scope();
+    let scope = guard.access_scope();
     match matching.candidates(&scope, id).await {
         Ok(candidates) => Ok(Json(candidates)),
         Err(e) => Err(e),
@@ -51,6 +51,8 @@ pub async fn list_candidates(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::require_role::{OnlyDispatcher, RequireRole};
+    use crate::enums::role_enum::Role;
     use crate::services::matching_service::MockMatchingServiceTrait;
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
@@ -91,12 +93,9 @@ mod tests {
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds an [`AuthUser`] stub (identity is irrelevant to these handler tests).
-    fn stub_auth() -> AuthUser {
-        AuthUser {
-            user_id: Uuid::new_v4(),
-            roles: vec![],
-        }
+    /// Builds a [`RequireRole<OnlyDispatcher>`] stub (identity is irrelevant to these handler tests).
+    fn stub_auth() -> RequireRole<OnlyDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
     }
 }
 

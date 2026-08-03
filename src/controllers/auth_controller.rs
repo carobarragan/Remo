@@ -13,7 +13,7 @@ use crate::{
         PATH_API_V1_AUTH_LOGIN, PATH_API_V1_AUTH_ME, PATH_API_V1_AUTH_REGISTER, PATH_LOGIN,
         PATH_ME, PATH_REGISTER,
     },
-    core::{auth_user::AuthUser, errors::AppError},
+    core::{errors::AppError, require_role::{AnyAuthenticated, RequireRole}},
     dtos::auth_dto::{LoginRequest, RegisterRequest, TokenResponse, UserResponse},
     services::auth_service::DynAuthService,
 };
@@ -90,9 +90,9 @@ pub async fn login(
 )]
 pub async fn me(
     State(auth): State<DynAuthService>,
-    user: AuthUser,
+    guard: RequireRole<AnyAuthenticated>,
 ) -> Result<Json<UserResponse>, AppError> {
-    match auth.me(user.user_id).await {
+    match auth.me(guard.user_id).await {
         Ok(response) => Ok(Json(response)),
         Err(e) => Err(e),
     }

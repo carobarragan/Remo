@@ -22,6 +22,7 @@ use remo::{
             build_tow_unit_service, init_tracing,
         },
     },
+    repositories::user_repository::{DynUserRepository, PgUserRepository},
 };
 
 /// Liveness probe: returns `200 OK` without touching the database.
@@ -83,6 +84,7 @@ async fn main() {
         },
     );
 
+    let user_repo: DynUserRepository = Arc::new(PgUserRepository::new(pool.clone()));
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
     let matching = build_matching_service(pool.clone());
@@ -106,6 +108,7 @@ async fn main() {
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: config.jwt_secret.clone(),
         })))
+        .layer(Extension(user_repo))
         .layer(cors);
 
     let listener = match TcpListener::bind(&config.bind_addr).await {
