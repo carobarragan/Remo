@@ -75,8 +75,17 @@ impl AuthServiceTrait for AuthService {
                 return Err(e);
             }
         }
-        // public registration always creates a driver — privileged roles are admin-granted
-        let role = Role::Driver;
+        // parse the requested role from canonical text
+        let role = match Role::parse(&request.role) {
+            Ok(role) => role,
+            Err(_) => {
+                warn!("register - bad request: unknown role `{}`", request.role);
+                return Err(AppError::BadRequest(format!(
+                    "unknown role `{}`",
+                    request.role
+                )));
+            }
+        };
         // reject a duplicate email, then persist the user with its role
         match self.ensure_email_available(&request.email).await {
             Ok(()) => {}
@@ -288,9 +297,7 @@ fn validate_registration(request: &RegisterRequest) -> Result<(), AppError> {
     match validate_email(&request.email) {
         true => {}
         false => {
-            return Err(AppError::BadRequest(
-                "invalid email format".to_string(),
-            ));
+            return Err(AppError::BadRequest("invalid email format".to_string()));
         }
     }
     match request.password.len() >= 8 {
@@ -304,9 +311,9 @@ fn validate_registration(request: &RegisterRequest) -> Result<(), AppError> {
     match request.password.len() <= MAX_PASSWORD_LEN {
         true => {}
         false => {
-            return Err(AppError::BadRequest(
-                format!("password must be at most {MAX_PASSWORD_LEN} characters"),
-            ));
+            return Err(AppError::BadRequest(format!(
+                "password must be at most {MAX_PASSWORD_LEN} characters"
+            )));
         }
     }
     Ok(())
@@ -374,9 +381,7 @@ mod tests {
         repo.expect_create_user().never();
         let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
 
-        let result = service
-            .register(&make_register(STUB_PASSWORD))
-            .await;
+        let result = service.register(&make_register(STUB_PASSWORD)).await;
 
         assert!(matches!(result, Err(AppError::Conflict(_))));
     }
@@ -391,23 +396,36 @@ mod tests {
         repo.expect_find_by_email().never();
         let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
 
-        let short = service
-            .register(&make_register(STUB_SHORT_PASSWORD))
-            .await;
+        let short = service.register(&make_register(STUB_SHORT_PASSWORD)).await;
         assert!(matches!(short, Err(AppError::BadRequest(_))));
 
-        let too_long = service
-            .register(&make_register(&"a".repeat(129)))
-            .await;
+        let too_long = service.register(&make_register(&"a".repeat(129))).await;
         assert!(matches!(too_long, Err(AppError::BadRequest(_))));
 
         let bad_email = service
             .register(&RegisterRequest {
                 email: "not-an-email".to_string(),
                 password: STUB_PASSWORD.to_string(),
+                role: "driver".to_string(),
             })
             .await;
         assert!(matches!(bad_email, Err(AppError::BadRequest(_))));
+    }
+
+    /// Scenario:
+    /// Registration with an unknown role
+    /// Expectation:
+    /// BadRequest is returned
+    #[tokio::test]
+    async fn when_register_with_unknown_role_should_bad_request() {
+        let repo = MockUserRepository::new();
+        let service = AuthService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let mut req = make_register(STUB_PASSWORD);
+        req.role = "boss".to_string();
+
+        let result = service.register(&req).await;
+
+        assert!(matches!(result, Err(AppError::BadRequest(_))));
     }
 
     // ── login ───────────────────────────────────────────────────────────────────
@@ -458,11 +476,12 @@ mod tests {
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds a [`RegisterRequest`] with the given password.
+    /// Builds a [`RegisterRequest`] with the given password and the `driver` role.
     fn make_register(password: &str) -> RegisterRequest {
         RegisterRequest {
             email: STUB_EMAIL.to_string(),
             password: password.to_string(),
+            role: "driver".to_string(),
         }
     }
 

@@ -2,13 +2,16 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
-import { login, register } from "../api";
+import { register } from "../api";
+import { useAuth, roleHome } from "../auth";
 
 export default function Login() {
   const { t } = useLang();
   const nav = useNavigate();
+  const auth = useAuth();
   const [email, setEmail] = useState("admin@remo.test");
   const [password, setPassword] = useState("secret12");
+  const [demoRole, setDemoRole] = useState("driver");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
@@ -16,9 +19,9 @@ export default function Login() {
     setBusy(true);
     setMsg(null);
     try {
-      await login(email, password);
+      const user = await auth.login(email, password);
       setMsg({ kind: "ok", text: t("lg.msgOk") });
-      nav("/request");
+      nav(roleHome(user));
     } catch (e) {
       setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -30,10 +33,10 @@ export default function Login() {
     setBusy(true);
     setMsg(null);
     try {
-      await register(email, password, "dispatcher");
-      await login(email, password);
+      await register(email, password, demoRole);
+      const user = await auth.login(email, password);
       setMsg({ kind: "ok", text: t("lg.msgOk") });
-      nav("/request");
+      nav(roleHome(user));
     } catch (e) {
       setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -84,6 +87,15 @@ export default function Login() {
             </form>
 
             <div className="sep">{t("lg.sep")}</div>
+
+            <div className="field">
+              <label className="lbl" htmlFor="demo-role">{t("lg.roleLabel")}</label>
+              <select id="demo-role" value={demoRole} onChange={(e) => setDemoRole(e.target.value)}>
+                <option value="driver">{t("lg.roleDriver")}</option>
+                <option value="tow_operator">{t("lg.roleTowOp")}</option>
+                <option value="dispatcher">{t("lg.roleDispatcher")}</option>
+              </select>
+            </div>
             <button type="button" className="btn btn-ghost" onClick={doRegister} disabled={busy}>{t("lg.createDemo")}</button>
 
             {msg && <p className={`msg ${msg.kind}`}>{msg.text}</p>}

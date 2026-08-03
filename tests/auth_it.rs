@@ -42,7 +42,7 @@ use remo::{
 
 const STUB_SECRET: &str = "test-secret-value";
 const STUB_EMAIL: &str = "a@b.com";
-const STUB_REGISTER_JSON: &str = r#"{"email":"a@b.com","password":"secret12"}"#;
+const STUB_REGISTER_JSON: &str = r#"{"email":"a@b.com","password":"secret12","role":"driver"}"#;
 const STUB_LOGIN_JSON: &str = r#"{"email":"a@b.com","password":"secret12"}"#;
 const STUB_CONTENT_TYPE: &str = "content-type";
 const STUB_JSON_MIME: &str = "application/json";

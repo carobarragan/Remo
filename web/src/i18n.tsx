@@ -50,6 +50,9 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.needLogin": "Necesitás iniciar sesión para pedir una grúa.", "rq.needLoginLink": "Ir a ingresar →",
     "rq.resultTitle": "Despacho creado", "rq.status": "Estado", "rq.reqTow": "Grúas que sirven", "rq.caps": "Capacidades necesarias",
     "rq.candTitle": "Grúas disponibles", "rq.candLoading": "Buscando grúas compatibles…", "rq.candNone": "No hay grúas compatibles disponibles en este momento.", "rq.candError": "No se pudieron cargar las grúas disponibles.", "rq.candPlate": "Patente", "rq.candType": "Tipo", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "seg",
+    "nav.request": "Pedir grúa", "nav.myServices": "Mis servicios", "nav.logout": "Salir",
+    "ms.title": "Mis servicios", "ms.subtitle": "Próximamente: tus despachos asignados.",
+    "lg.roleLabel": "Rol de demo", "lg.roleDriver": "Conductor", "lg.roleTowOp": "Grúero", "lg.roleDispatcher": "Despachante",
 
     // Console
     "co.title": "Operaciones y balance", "co.subtitle": "Todos los despachos, su cumplimiento de SLA y el costo por aseguradora.",
@@ -121,6 +124,9 @@ const STRINGS: Record<Lang, Dict> = {
     "rq.needLogin": "You need to sign in to request a tow.", "rq.needLoginLink": "Go to sign in →",
     "rq.resultTitle": "Dispatch created", "rq.status": "Status", "rq.reqTow": "Compatible tows", "rq.caps": "Capabilities needed",
     "rq.candTitle": "Available tow units", "rq.candLoading": "Searching compatible units…", "rq.candNone": "No compatible tow units available right now.", "rq.candError": "Could not load available tow units.", "rq.candPlate": "Plate", "rq.candType": "Type", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "sec",
+    "nav.request": "Request tow", "nav.myServices": "My services", "nav.logout": "Sign out",
+    "ms.title": "My services", "ms.subtitle": "Coming soon: your assigned dispatches.",
+    "lg.roleLabel": "Demo role", "lg.roleDriver": "Driver", "lg.roleTowOp": "Tow operator", "lg.roleDispatcher": "Dispatcher",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
     "co.period": "Last 30 days", "co.orgLabel": "Organization",

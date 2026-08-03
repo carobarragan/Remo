@@ -1,12 +1,13 @@
 //! src/main.rs
 //! Server entry point. A thin orchestrator: load config, wire the graph, serve the router.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
+use axum::http::HeaderValue;
 use axum::{Extension, Router, routing::get};
 use tokio::net::TcpListener;
-use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
-use axum::http::HeaderValue;
+use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder, key_extractor::SmartIpKeyExtractor};
 use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use tracing::{debug, error, info};
 
@@ -71,11 +72,15 @@ async fn main() {
 
     // ── Rate limiting on auth endpoints (10 req/min per IP) ──────────────────
     let governor_config = Arc::new(
-        GovernorConfigBuilder::default()
+        match GovernorConfigBuilder::default()
             .per_second(6)
             .burst_size(10)
+            .key_extractor(SmartIpKeyExtractor)
             .finish()
-            .expect("valid governor config"),
+        {
+            Some(config) => config,
+            None => panic!("failed to build governor config with valid settings"),
+        },
     );
 
     let dispatch = build_dispatch_service(pool.clone());
@@ -112,7 +117,7 @@ async fn main() {
     };
     info!("listening on http://{}", config.bind_addr);
 
-    match axum::serve(listener, app).await {
+    match axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await {
         Ok(()) => {}
         Err(e) => {
             error!("server error: {e}");

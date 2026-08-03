@@ -1,19 +1,21 @@
 import { Routes, Route } from "react-router-dom";
+import { RoleGuard } from "./auth";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Console from "./pages/Console";
 import Tracking from "./pages/Tracking";
 import RequestTow from "./pages/RequestTow";
+import MyServices from "./pages/MyServices";
 
-// Route table. See web/README.md.
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/console" element={<Console />} />
-      <Route path="/tracking" element={<Tracking />} />
-      <Route path="/request" element={<RequestTow />} />
+      <Route path="/console" element={<RoleGuard roles={["dispatcher"]}><Console /></RoleGuard>} />
+      <Route path="/tracking" element={<RoleGuard roles={["driver", "dispatcher"]}><Tracking /></RoleGuard>} />
+      <Route path="/request" element={<RoleGuard roles={["driver", "dispatcher"]}><RequestTow /></RoleGuard>} />
+      <Route path="/my-services" element={<RoleGuard roles={["tow_operator"]}><MyServices /></RoleGuard>} />
     </Routes>
   );
 }

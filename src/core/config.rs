@@ -44,8 +44,8 @@ impl Config {
             .ok()
             .and_then(|value| value.parse().ok())
             .unwrap_or(900);
-        let allowed_origin = std::env::var("ALLOWED_ORIGIN")
-            .unwrap_or_else(|_| "http://localhost:5173".to_string());
+        let allowed_origin =
+            std::env::var("ALLOWED_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".to_string());
         Ok(Self {
             database_url,
             bind_addr,

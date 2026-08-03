@@ -1,11 +1,10 @@
 import { useState, useEffect, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
-import { createDispatch, fetchCandidates, getToken, type CandidateResponse, type DispatchResponse } from "../api";
+import { createDispatch, fetchCandidates, type CandidateResponse, type DispatchResponse } from "../api";
 
 // Fix default marker icon (leaflet + bundlers issue)
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
@@ -60,7 +59,6 @@ export default function RequestTow() {
   const [candErr, setCandErr] = useState("");
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsErr, setGpsErr] = useState("");
-  const hasToken = !!getToken();
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -119,11 +117,6 @@ export default function RequestTow() {
             <h1>{t("rq.title")}</h1>
             <p className="sub">{t("rq.subtitle")}</p>
           </div>
-          {!hasToken && (
-            <p className="rq-banner">
-              {t("rq.needLogin")} <Link to="/login">{t("rq.needLoginLink")}</Link>
-            </p>
-          )}
         </div>
 
         <div className="rq-body wrap">

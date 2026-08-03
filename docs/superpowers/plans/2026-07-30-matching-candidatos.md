@@ -1298,4 +1298,30 @@ git commit -m "test(matching): cover filter and ranking end-to-end"
 - **Placeholders:** ninguno — cada step lleva su código real. Los "(tests from Step 1 go here)" indican dónde pegar bloques ya escritos en el mismo task, no contenido faltante.
 - **Consistencia de tipos:** `candidates(scope, dispatch_id) -> Vec<CandidateResponse>` coincide entre trait (Task 2), controller (Task 3) y mock. `CandidateResponse::from_parts(TowUnit, f64)` coincide entre Task 1 y su uso en `rank_candidates` (Task 2). `MatchingService::new(dispatch, vehicle, tow_unit, route_engine)` coincide entre Task 2, `build_matching_service` (Task 4) y el test de integración (Task 5). Las firmas de los fakes en Task 5 (`create(vehicle_id, f64, f64)`, `find_available`, `upsert`/`find_by_id`/`link_owner`) coinciden con los traits actuales.
 
+## GSTACK REVIEW REPORT
+
+| Run | Reviewer | Status | Findings |
+|-----|----------|--------|----------|
+| CEO Review | /plan-ceo-review (SELECTIVE EXPANSION) | DONE | 7 expansiones aceptadas, 3 diferidas |
+| Outside Voice | Subagente Claude | DONE | 3 tensiones resueltas (D5-D7) |
+| Spec Review | Subagente adversarial | DONE | 4 issues menores corregidos (8/10) |
+
+**Expansiones aceptadas (D3.1-D3.6, D6):**
+- D3.1: Fix bug mismatch ETAs (zip silencioso -> AppError::Internal)
+- D3.2: Test del mismatch
+- D3.3: Metricas estructuradas en logs
+- D3.4: Validar dispatch.status == Requested (409 si no)
+- D3.5: Rate limiting global con tower
+- D3.6: distance_km en CandidateResponse
+- D6: Documentar y testear cap 86_400
+
+**Diferidos a TODOS.md:**
+- D4: Paginacion (cuando Redis GEOSEARCH)
+- D5: AccessScope en vehicle_repo (cambio transversal)
+- D7: location_updated_at (Fase 3, tracking SSE)
+
+**VERDICT:** PASS — plan solido con 7 mejoras concretas de bajo esfuerzo que endurecen el slice sin cambiar su naturaleza read-only. Listo para /plan-eng-review.
+
+NO UNRESOLVED DECISIONS
+
 <!-- End of File -->

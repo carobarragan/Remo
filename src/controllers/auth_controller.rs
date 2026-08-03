@@ -196,6 +196,7 @@ mod tests {
         RegisterRequest {
             email: STUB_EMAIL.to_string(),
             password: STUB_PASSWORD.to_string(),
+            role: "driver".to_string(),
         }
     }
 
