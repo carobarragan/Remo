@@ -6,6 +6,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use tracing::{debug, error, info, warn};
 
+use uuid::Uuid;
+
 use crate::{
     core::errors::AppError,
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse},
@@ -21,7 +23,11 @@ pub trait TowUnitServiceTrait: Send + Sync {
     /// Validates and registers a new tow unit.
     /// # Errors
     /// [`AppError::BadRequest`] on invalid input; [`AppError::Database`] on failure.
-    async fn register(&self, request: &CreateTowUnitRequest) -> Result<TowUnitResponse, AppError>;
+    async fn register(
+        &self,
+        request: &CreateTowUnitRequest,
+        operator_user_id: Option<Uuid>,
+    ) -> Result<TowUnitResponse, AppError>;
 }
 
 /// [`TowUnitServiceTrait`] implementation over an injected repository.
@@ -44,10 +50,14 @@ pub type DynTowUnitService = Arc<dyn TowUnitServiceTrait + Send + Sync>;
 
 #[async_trait]
 impl TowUnitServiceTrait for TowUnitService {
-    async fn register(&self, request: &CreateTowUnitRequest) -> Result<TowUnitResponse, AppError> {
+    async fn register(
+        &self,
+        request: &CreateTowUnitRequest,
+        operator_user_id: Option<Uuid>,
+    ) -> Result<TowUnitResponse, AppError> {
         info!("register_unit - start plate={}", request.plate);
         // validate the payload into a unit to persist
-        let new_unit = match build_new_unit(request) {
+        let new_unit = match build_new_unit(request, operator_user_id) {
             Ok(new_unit) => {
                 debug!("register_unit - attributes valid, proceeding");
                 new_unit
@@ -74,7 +84,10 @@ impl TowUnitServiceTrait for TowUnitService {
 /// Validates the request into a [`NewTowUnit`].
 /// # Errors
 /// [`AppError::BadRequest`] if the plate, tow type, a capability, or the coordinates are invalid.
-fn build_new_unit(request: &CreateTowUnitRequest) -> Result<NewTowUnit, AppError> {
+fn build_new_unit(
+    request: &CreateTowUnitRequest,
+    operator_user_id: Option<Uuid>,
+) -> Result<NewTowUnit, AppError> {
     let plate = match Plate::parse(&request.plate) {
         Ok(plate) => plate,
         Err(e) => return Err(AppError::BadRequest(format!("invalid plate: {e}"))),
@@ -107,6 +120,7 @@ fn build_new_unit(request: &CreateTowUnitRequest) -> Result<NewTowUnit, AppError
         capabilities,
         lat: request.lat,
         lon: request.lon,
+        operator_user_id,
     })
 }
 
@@ -138,7 +152,7 @@ mod tests {
         let service = TowUnitService::new(Arc::new(mock));
 
         let response = service
-            .register(&make_request("flatbed", vec![]))
+            .register(&make_request("flatbed", vec![]), None)
             .await
             .unwrap();
 
@@ -156,11 +170,13 @@ mod tests {
         mock.expect_create().never();
         let service = TowUnitService::new(Arc::new(mock));
 
-        let bad_type = service.register(&make_request("spaceship", vec![])).await;
+        let bad_type = service
+            .register(&make_request("spaceship", vec![]), None)
+            .await;
         assert!(matches!(bad_type, Err(AppError::BadRequest(_))));
 
         let bad_cap = service
-            .register(&make_request("flatbed", vec!["teleport".to_string()]))
+            .register(&make_request("flatbed", vec!["teleport".to_string()]), None)
             .await;
         assert!(matches!(bad_cap, Err(AppError::BadRequest(_))));
     }
@@ -189,6 +205,7 @@ mod tests {
             lat: -34.6,
             lon: -58.4,
             status: UnitStatus::Available,
+            operator_user_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

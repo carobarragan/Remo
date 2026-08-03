@@ -26,6 +26,8 @@ pub struct TowUnit {
     /// Availability status.
     #[sqlx(try_from = "String")]
     pub status: UnitStatus,
+    /// The operator who registered this unit (nullable; set on creation).
+    pub operator_user_id: Option<Uuid>,
     /// Creation timestamp.
     pub dttm_created: DateTime<Utc>,
     /// Last update timestamp.
@@ -45,6 +47,8 @@ pub struct NewTowUnit {
     pub lat: f64,
     /// Longitude.
     pub lon: f64,
+    /// The operator who is registering this unit (from auth token).
+    pub operator_user_id: Option<Uuid>,
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -72,6 +76,7 @@ mod tests {
             lat: -34.6,
             lon: -58.4,
             status: UnitStatus::Available,
+            operator_user_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         };
