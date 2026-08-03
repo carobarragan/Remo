@@ -27,10 +27,13 @@ use remo::{
     enums::{dispatch_status_enum::DispatchStatus, role_enum::Role},
     models::{
         dispatch_models::{Dispatch, DispatchEvent},
+        user_models::{NewUser, User, UserRole},
         vehicle_models::{NewVehicle, Vehicle},
     },
     repositories::{
-        dispatch_repository::DispatchRepository, vehicle_repository::VehicleRepository,
+        dispatch_repository::DispatchRepository,
+        user_repository::{DynUserRepository, UserRepository},
+        vehicle_repository::VehicleRepository,
     },
     services::dispatch_service::{DispatchService, DynDispatchService},
 };
@@ -170,13 +173,62 @@ impl DispatchRepository for FakeDispatchRepository {
     }
 }
 
+/// User repository stub that grants all four roles to every user_id it's asked about.
+/// This lets integration tests bypass DB-based role verification without a real database.
+#[derive(Default)]
+struct PermissiveUserRepository;
+
+#[async_trait]
+impl UserRepository for PermissiveUserRepository {
+    async fn find_by_email(&self, _email: &str) -> Result<Option<User>, AppError> {
+        Ok(None)
+    }
+    async fn find_by_id(&self, _id: Uuid) -> Result<Option<User>, AppError> {
+        Ok(None)
+    }
+    async fn create_user(&self, _user: &NewUser) -> Result<User, AppError> {
+        Err(AppError::Internal("not used".to_string()))
+    }
+    async fn add_role(
+        &self,
+        _user_id: Uuid,
+        _role: Role,
+        _scope_id: Option<Uuid>,
+    ) -> Result<UserRole, AppError> {
+        Err(AppError::Internal("not used".to_string()))
+    }
+    async fn find_roles(&self, user_id: Uuid) -> Result<Vec<UserRole>, AppError> {
+        // Return all roles so any token's claims pass the DB-verification step.
+        let now = chrono::Utc::now();
+        let all_roles = [
+            Role::Driver,
+            Role::Dispatcher,
+            Role::TowOperator,
+            Role::ShopStaff,
+        ];
+        Ok(all_roles
+            .iter()
+            .map(|&role| UserRole {
+                id: Uuid::new_v4(),
+                user_id,
+                role,
+                scope_id: None,
+                valid_from: now,
+                valid_to: None,
+            })
+            .collect())
+    }
+}
+
 /// Builds the router wired to the real dispatch service over the fakes, with the auth extension.
 fn app() -> Router {
     let dispatches = Arc::new(FakeDispatchRepository::default());
     let vehicles = Arc::new(FakeVehicleRepository::default());
     let dispatch: DynDispatchService = Arc::new(DispatchService::new(dispatches, vehicles));
+    let user_repo: DynUserRepository = Arc::new(PermissiveUserRepository);
     dispatch_controller::router()
         .with_state(dispatch)
+        .layer(Extension(user_repo))
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: STUB_SECRET.to_string(),
         })))

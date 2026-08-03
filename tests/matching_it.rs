@@ -29,10 +29,13 @@ use remo::{
     models::{
         dispatch_models::{Dispatch, DispatchEvent},
         tow_unit_models::{NewTowUnit, TowUnit},
+        user_models::{NewUser, User, UserRole},
         vehicle_models::{NewVehicle, Vehicle},
     },
     repositories::{
-        dispatch_repository::DispatchRepository, tow_unit_repository::TowUnitRepository,
+        dispatch_repository::DispatchRepository,
+        tow_unit_repository::TowUnitRepository,
+        user_repository::{DynUserRepository, UserRepository},
         vehicle_repository::VehicleRepository,
     },
     services::{
@@ -133,6 +136,51 @@ fn unit(tow_type: TowType, capabilities: Vec<String>, lat: f64, lon: f64) -> Tow
     }
 }
 
+/// User repository stub that grants all roles to every user so DB-verification always passes.
+#[derive(Default)]
+struct PermissiveUserRepository;
+
+#[async_trait]
+impl UserRepository for PermissiveUserRepository {
+    async fn find_by_email(&self, _email: &str) -> Result<Option<User>, AppError> {
+        Ok(None)
+    }
+    async fn find_by_id(&self, _id: Uuid) -> Result<Option<User>, AppError> {
+        Ok(None)
+    }
+    async fn create_user(&self, _user: &NewUser) -> Result<User, AppError> {
+        Err(AppError::Internal("not used".to_string()))
+    }
+    async fn add_role(
+        &self,
+        _user_id: Uuid,
+        _role: Role,
+        _scope_id: Option<Uuid>,
+    ) -> Result<UserRole, AppError> {
+        Err(AppError::Internal("not used".to_string()))
+    }
+    async fn find_roles(&self, user_id: Uuid) -> Result<Vec<UserRole>, AppError> {
+        let now = chrono::Utc::now();
+        let all_roles = [
+            Role::Driver,
+            Role::Dispatcher,
+            Role::TowOperator,
+            Role::ShopStaff,
+        ];
+        Ok(all_roles
+            .iter()
+            .map(|&role| UserRole {
+                id: Uuid::new_v4(),
+                user_id,
+                role,
+                scope_id: None,
+                valid_from: now,
+                valid_to: None,
+            })
+            .collect())
+    }
+}
+
 /// Builds the router wired to the real matching service over the seeded fakes, with auth.
 fn app(dispatch: Dispatch, vehicle: Vehicle, units: Vec<TowUnit>) -> Router {
     let dispatches = Arc::new(SeededDispatchRepository { dispatch });
@@ -142,8 +190,10 @@ fn app(dispatch: Dispatch, vehicle: Vehicle, units: Vec<TowUnit>) -> Router {
     let matching: DynMatchingService = Arc::new(MatchingService::new(
         dispatches, vehicles, tow_units, engine,
     ));
+    let user_repo: DynUserRepository = Arc::new(PermissiveUserRepository);
     matching_controller::router()
         .with_state(matching)
+        .layer(Extension(user_repo))
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: STUB_SECRET.to_string(),
         })))

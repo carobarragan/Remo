@@ -32,6 +32,17 @@ pub struct RequireRole<P: RolePolicy> {
 }
 
 impl<P: RolePolicy> RequireRole<P> {
+    /// Creates a `RequireRole` directly for unit testing (no JWT/DB).
+    #[cfg(test)]
+    #[must_use]
+    pub fn stub(user_id: Uuid, roles: Vec<Role>) -> Self {
+        Self {
+            user_id,
+            roles,
+            _policy: PhantomData,
+        }
+    }
+
     /// Derives the caller's data-access scope from DB-verified roles.
     #[must_use]
     pub fn access_scope(&self) -> AccessScope {
@@ -153,6 +164,12 @@ impl RolePolicy for OperationalStaff {
 pub struct TowOperatorOrDispatcher;
 impl RolePolicy for TowOperatorOrDispatcher {
     const ALLOWED_ROLES: &'static [Role] = &[Role::TowOperator, Role::Dispatcher];
+}
+
+/// Drivers, dispatchers, or tow operators. Used for dispatch transitions (all three may act).
+pub struct DriverDispatcherOrTowOperator;
+impl RolePolicy for DriverDispatcherOrTowOperator {
+    const ALLOWED_ROLES: &'static [Role] = &[Role::Driver, Role::Dispatcher, Role::TowOperator];
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

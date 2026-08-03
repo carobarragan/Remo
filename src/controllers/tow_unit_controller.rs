@@ -47,7 +47,7 @@ pub async fn register_tow_unit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::auth_user::AuthUser;
+    use crate::core::require_role::{RequireRole, TowOperatorOrDispatcher};
     use crate::dtos::tow_unit_dto::TowUnitResponse;
     use crate::enums::role_enum::Role;
     use crate::services::tow_unit_service::MockTowUnitServiceTrait;
@@ -98,33 +98,11 @@ mod tests {
         assert_eq!(StatusCode::BAD_REQUEST, response.status());
     }
 
-    /// Scenario:
-    /// A driver tries to register a tow unit
-    /// Expectation:
-    /// The handler responds 403 Forbidden
-    #[tokio::test]
-    async fn when_driver_registers_unit_should_return_forbidden() {
-        let mock = MockTowUnitServiceTrait::new();
-
-        let response = register_tow_unit(
-            State(Arc::new(mock)),
-            stub_auth(Role::Driver),
-            Json(stub_request()),
-        )
-        .await
-        .into_response();
-
-        assert_eq!(StatusCode::FORBIDDEN, response.status());
-    }
-
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds an [`AuthUser`] stub with the given role.
-    fn stub_auth(role: Role) -> AuthUser {
-        AuthUser {
-            user_id: Uuid::new_v4(),
-            roles: vec![role],
-        }
+    /// Builds a [`RequireRole<TowOperatorOrDispatcher>`] stub with the given role.
+    fn stub_auth(role: Role) -> RequireRole<TowOperatorOrDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![role])
     }
 
     /// Builds a [`CreateTowUnitRequest`] stub.

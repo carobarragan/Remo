@@ -22,8 +22,9 @@ use remo::{
         PATH_API_V1, PATH_API_V1_AUTH, PATH_API_V1_AUTH_LOGIN, PATH_API_V1_AUTH_ME,
         PATH_API_V1_AUTH_REGISTER, PATH_API_V1_DISPATCHES,
     },
-    controllers::{auth_controller, dispatch_controller},
+    controllers::{auth_controller, dispatch_controller, matching_controller},
     core::{access_scope::AccessScope, auth_user::AuthState, errors::AppError},
+    dtos::matching_dto::CandidateResponse,
     enums::{dispatch_status_enum::DispatchStatus, role_enum::Role},
     models::{
         dispatch_models::{Dispatch, DispatchEvent},
@@ -31,12 +32,14 @@ use remo::{
         vehicle_models::{NewVehicle, Vehicle},
     },
     repositories::{
-        dispatch_repository::DispatchRepository, user_repository::UserRepository,
+        dispatch_repository::DispatchRepository,
+        user_repository::{DynUserRepository, UserRepository},
         vehicle_repository::VehicleRepository,
     },
     services::{
         auth_service::{AuthService, DynAuthService},
         dispatch_service::{DispatchService, DynDispatchService},
+        matching_service::{DynMatchingService, MatchingServiceTrait},
     },
 };
 
@@ -173,11 +176,27 @@ impl VehicleRepository for UnusedVehicleRepository {
     }
 }
 
+/// Matching service stub — never reached in these tests (auth is checked before handler runs).
+#[derive(Default)]
+struct UnusedMatchingService;
+
+#[async_trait]
+impl MatchingServiceTrait for UnusedMatchingService {
+    async fn candidates(
+        &self,
+        _scope: &AccessScope,
+        _dispatch_id: Uuid,
+    ) -> Result<Vec<CandidateResponse>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
+}
+
 /// Builds the full router: real auth service over the fake user store, plus the protected
 /// dispatch routes and the shared auth-state extension.
 fn app() -> Router {
+    let user_repo: DynUserRepository = Arc::new(FakeUserRepository::default());
     let auth: DynAuthService = Arc::new(AuthService::new(
-        Arc::new(FakeUserRepository::default()),
+        user_repo.clone(),
         STUB_SECRET.to_string(),
         3600,
     ));
@@ -185,12 +204,14 @@ fn app() -> Router {
         Arc::new(UnusedDispatchRepository),
         Arc::new(UnusedVehicleRepository),
     ));
+    let matching: DynMatchingService = Arc::new(UnusedMatchingService);
+    let api = dispatch_controller::router()
+        .with_state(dispatch)
+        .merge(matching_controller::router().with_state(matching));
     Router::new()
-        .nest(
-            PATH_API_V1,
-            dispatch_controller::router().with_state(dispatch),
-        )
+        .nest(PATH_API_V1, api)
         .nest(PATH_API_V1_AUTH, auth_controller::router().with_state(auth))
+        .layer(Extension(user_repo))
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: STUB_SECRET.to_string(),
         })))
@@ -284,6 +305,67 @@ async fn when_calling_protected_route_without_token_should_return_unauthorized()
         .unwrap();
 
     assert_eq!(StatusCode::UNAUTHORIZED, response.status());
+}
+
+/// Scenario:
+/// A driver token hits the candidates endpoint (dispatcher-only)
+/// Expectation:
+/// The response is 403 Forbidden
+#[tokio::test]
+async fn when_driver_calls_dispatcher_endpoint_should_return_forbidden() {
+    let app = app();
+    post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
+    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
+    let token = json_body(logged_in).await["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(format!("{}/dispatches/{}/candidates", PATH_API_V1, Uuid::new_v4()))
+                .header(STUB_AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(StatusCode::FORBIDDEN, response.status());
+}
+
+/// Scenario:
+/// A driver token hits a dispatch endpoint (driver is allowed)
+/// Expectation:
+/// The response is NOT 401 or 403 (the role check passes; a 500 from the stub repo is expected)
+#[tokio::test]
+async fn when_driver_calls_dispatch_endpoint_should_pass_role_check() {
+    let app = app();
+    post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
+    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
+    let token = json_body(logged_in).await["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(format!("{}/dispatches/{}", PATH_API_V1, Uuid::new_v4()))
+                .header(STUB_AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    // Should NOT be 401 or 403 — the role check passed.
+    // The stub dispatch repo returns 500, which is fine — we're testing auth, not dispatch.
+    assert_ne!(StatusCode::UNAUTHORIZED, response.status());
+    assert_ne!(StatusCode::FORBIDDEN, response.status());
 }
 
 // End of File

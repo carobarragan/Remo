@@ -15,7 +15,7 @@ use crate::{
         PATH_API_V1_DISPATCHES, PATH_DISPATCH_BY_ID, PATH_DISPATCH_EVENTS,
         PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES,
     },
-    core::{errors::AppError, require_role::{DriverOrDispatcher, RequireRole}},
+    core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, RequireRole}},
     dtos::dispatch_dto::{
         CreateDispatchRequest, DispatchEventResponse, DispatchResponse, TransitionRequest,
     },
@@ -100,7 +100,7 @@ pub async fn get_dispatch(
 )]
 pub async fn transition_dispatch(
     State(dispatch): State<DynDispatchService>,
-    guard: RequireRole<DriverOrDispatcher>,
+    guard: RequireRole<DriverDispatcherOrTowOperator>,
     Path(id): Path<Uuid>,
     Json(request): Json<TransitionRequest>,
 ) -> Result<Json<DispatchResponse>, AppError> {
@@ -126,7 +126,7 @@ pub async fn transition_dispatch(
 )]
 pub async fn list_dispatch_events(
     State(dispatch): State<DynDispatchService>,
-    guard: RequireRole<DriverOrDispatcher>,
+    guard: RequireRole<DriverDispatcherOrTowOperator>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<DispatchEventResponse>>, AppError> {
     let scope = guard.access_scope();
@@ -142,7 +142,9 @@ pub async fn list_dispatch_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, RequireRole};
     use crate::dtos::vehicle_dto::VehicleResponse;
+    use crate::enums::role_enum::Role;
     use crate::services::dispatch_service::MockDispatchServiceTrait;
     use axum::response::IntoResponse;
     use chrono::Utc;
@@ -230,7 +232,7 @@ mod tests {
 
         let response = transition_dispatch(
             State(Arc::new(mock)),
-            stub_auth(),
+            stub_transition_auth(),
             Path(Uuid::new_v4()),
             Json(TransitionRequest {
                 to: STUB_STATUS.to_string(),
@@ -254,7 +256,7 @@ mod tests {
 
         let response = transition_dispatch(
             State(Arc::new(mock)),
-            stub_auth(),
+            stub_transition_auth(),
             Path(Uuid::new_v4()),
             Json(TransitionRequest {
                 to: STUB_STATUS.to_string(),
@@ -278,7 +280,7 @@ mod tests {
         mock.expect_list_events().return_once(|_, _| Ok(vec![]));
 
         let response =
-            list_dispatch_events(State(Arc::new(mock)), stub_auth(), Path(Uuid::new_v4()))
+            list_dispatch_events(State(Arc::new(mock)), stub_transition_auth(), Path(Uuid::new_v4()))
                 .await
                 .into_response();
 
@@ -287,12 +289,14 @@ mod tests {
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds an [`AuthUser`] stub (identity is irrelevant to these handler tests).
-    fn stub_auth() -> AuthUser {
-        AuthUser {
-            user_id: Uuid::new_v4(),
-            roles: vec![],
-        }
+    /// Builds a [`RequireRole<DriverOrDispatcher>`] stub for create/get handler tests.
+    fn stub_auth() -> RequireRole<DriverOrDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
+    }
+
+    /// Builds a [`RequireRole<DriverDispatcherOrTowOperator>`] stub for transition/event handler tests.
+    fn stub_transition_auth() -> RequireRole<DriverDispatcherOrTowOperator> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
     }
 
     /// Builds a valid [`CreateDispatchRequest`] for the given plate.

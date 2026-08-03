@@ -51,6 +51,8 @@ pub async fn list_candidates(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::require_role::{OnlyDispatcher, RequireRole};
+    use crate::enums::role_enum::Role;
     use crate::services::matching_service::MockMatchingServiceTrait;
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
@@ -91,12 +93,9 @@ mod tests {
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /// Builds an [`AuthUser`] stub (identity is irrelevant to these handler tests).
-    fn stub_auth() -> AuthUser {
-        AuthUser {
-            user_id: Uuid::new_v4(),
-            roles: vec![],
-        }
+    /// Builds a [`RequireRole<OnlyDispatcher>`] stub (identity is irrelevant to these handler tests).
+    fn stub_auth() -> RequireRole<OnlyDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
     }
 }
 
