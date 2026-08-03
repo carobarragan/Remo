@@ -1,16 +1,35 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
+import { useAuth } from "../auth";
 
-// Cross-navigation between the four views. NavLink sets aria-current="page" when active.
 export default function ViewSwitcher() {
   const { t } = useLang();
+  const { user, hasRole, logout } = useAuth();
+  const nav = useNavigate();
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "active" : undefined);
+
+  function doLogout() {
+    logout();
+    nav("/login");
+  }
+
+  if (!user) {
+    return (
+      <nav className="views" aria-label="views">
+        <NavLink to="/" end className={cls}>{t("nav.home")}</NavLink>
+        <NavLink to="/login" className={cls}>{t("nav.login")}</NavLink>
+      </nav>
+    );
+  }
+
   return (
     <nav className="views" aria-label="views">
       <NavLink to="/" end className={cls}>{t("nav.home")}</NavLink>
-      <NavLink to="/login" className={cls}>{t("nav.login")}</NavLink>
-      <NavLink to="/console" className={cls}>{t("nav.console")}</NavLink>
-      <NavLink to="/tracking" className={cls}>{t("nav.track")}</NavLink>
+      {hasRole("dispatcher") && <NavLink to="/console" className={cls}>{t("nav.console")}</NavLink>}
+      {(hasRole("driver") || hasRole("dispatcher")) && <NavLink to="/request" className={cls}>{t("nav.request")}</NavLink>}
+      {(hasRole("driver") || hasRole("dispatcher")) && <NavLink to="/tracking" className={cls}>{t("nav.track")}</NavLink>}
+      {hasRole("tow_operator") && <NavLink to="/my-services" className={cls}>{t("nav.myServices")}</NavLink>}
+      <button type="button" className="nav-logout" onClick={doLogout}>{t("nav.logout")}</button>
     </nav>
   );
 }

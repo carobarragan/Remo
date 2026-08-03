@@ -33,3 +33,4 @@ data/osrm/
 # Sistema
 .DS_Store
 Thumbs.db
+.gstack/
