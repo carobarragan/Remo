@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use std::time::Instant;
 
 use async_trait::async_trait;
 use tracing::{debug, error, info, warn};
@@ -11,13 +12,17 @@ use uuid::Uuid;
 use crate::{
     core::{access_scope::AccessScope, errors::AppError},
     dtos::matching_dto::CandidateResponse,
-    enums::{capability_enum::Capability, tow_type_enum::TowType},
+    enums::{
+        capability_enum::Capability,
+        dispatch_status_enum::DispatchStatus,
+        tow_type_enum::TowType,
+    },
     models::{dispatch_models::Dispatch, geo_models::Coord, tow_unit_models::TowUnit},
     repositories::{
         dispatch_repository::DynDispatchRepository, tow_unit_repository::DynTowUnitRepository,
         vehicle_repository::DynVehicleRepository,
     },
-    services::route_engine::DynRouteEngine,
+    services::route_engine::{DynRouteEngine, haversine_km},
 };
 
 /// Matching logic for the `dispatch` resource.
@@ -70,7 +75,8 @@ impl MatchingServiceTrait for MatchingService {
         scope: &AccessScope,
         dispatch_id: Uuid,
     ) -> Result<Vec<CandidateResponse>, AppError> {
-        info!("candidates - start dispatch_id={dispatch_id}");
+        let started = Instant::now();
+        info!(%dispatch_id, "candidates - start");
         // load the dispatch within the caller's scope
         let dispatch = match self
             .dispatch_repository
@@ -90,6 +96,17 @@ impl MatchingServiceTrait for MatchingService {
                 return Err(e);
             }
         };
+        // matching only makes sense for dispatches still awaiting assignment
+        if dispatch.status != DispatchStatus::Requested {
+            warn!(
+                "candidates - dispatch {dispatch_id} has status `{}`, expected `requested`",
+                dispatch.status
+            );
+            return Err(AppError::Conflict(format!(
+                "dispatch `{dispatch_id}` is `{}`, candidates require `requested`",
+                dispatch.status
+            )));
+        }
         // the incident location is required to rank by ETA
         let incident = match incident_coord(&dispatch) {
             Ok(incident) => incident,
@@ -134,7 +151,7 @@ impl MatchingServiceTrait for MatchingService {
         // no compatible unit is a valid answer, not an error
         match compatible.is_empty() {
             true => {
-                info!("candidates - completed dispatch_id={dispatch_id} count=0");
+                info!(%dispatch_id, count = 0, duration_ms = started.elapsed().as_millis() as u64, "candidates - completed");
                 return Ok(Vec::new());
             }
             false => {}
@@ -151,20 +168,24 @@ impl MatchingServiceTrait for MatchingService {
                 return Err(e);
             }
         };
-        match compatible.len() == etas.len() {
-            true => {}
-            false => {
-                warn!(
-                    "candidates - length mismatch: {} units vs {} ETAs",
-                    compatible.len(),
-                    etas.len()
-                );
-            }
+        if compatible.len() != etas.len() {
+            error!(
+                "candidates - length mismatch: {} units vs {} ETAs",
+                compatible.len(),
+                etas.len()
+            );
+            return Err(AppError::Internal(format!(
+                "route engine returned {} ETAs for {} units",
+                etas.len(),
+                compatible.len()
+            )));
         }
-        let ranked = rank_candidates(compatible, etas);
+        let ranked = rank_candidates(compatible, etas, &origins, incident);
         info!(
-            "candidates - completed dispatch_id={dispatch_id} count={}",
-            ranked.len()
+            %dispatch_id,
+            count = ranked.len(),
+            duration_ms = started.elapsed().as_millis() as u64,
+            "candidates - completed"
         );
         Ok(ranked)
     }
@@ -196,13 +217,26 @@ fn is_compatible(
     type_ok && caps_ok
 }
 
-/// Pairs each unit with its ETA (aligned by index) and returns them sorted by ETA ascending.
-fn rank_candidates(units: Vec<TowUnit>, etas: Vec<f64>) -> Vec<CandidateResponse> {
-    let mut paired: Vec<(TowUnit, f64)> = units.into_iter().zip(etas).collect();
+/// Pairs each unit with its ETA and distance, then returns them sorted by ETA ascending.
+fn rank_candidates(
+    units: Vec<TowUnit>,
+    etas: Vec<f64>,
+    origins: &[Coord],
+    destination: Coord,
+) -> Vec<CandidateResponse> {
+    let mut paired: Vec<(TowUnit, f64, f64)> = units
+        .into_iter()
+        .zip(etas)
+        .enumerate()
+        .map(|(i, (unit, eta))| {
+            let dist = haversine_km(origins[i], destination);
+            (unit, eta, dist)
+        })
+        .collect();
     paired.sort_by(|a, b| a.1.total_cmp(&b.1));
     paired
         .into_iter()
-        .map(|(unit, eta)| CandidateResponse::from_parts(unit, eta))
+        .map(|(unit, eta, dist)| CandidateResponse::from_parts(unit, eta, dist))
         .collect()
 }
 
@@ -400,6 +434,38 @@ mod tests {
     }
 
     /// Scenario:
+    /// The dispatch has a status other than Requested
+    /// Expectation:
+    /// A Conflict error is returned
+    #[tokio::test]
+    async fn when_dispatch_not_requested_should_return_conflict() {
+        let mut dispatches = MockDispatchRepository::new();
+        dispatches.expect_find_by_id().return_once(|_, _| {
+            let mut d = make_dispatch(Uuid::new_v4());
+            d.status = crate::enums::dispatch_status_enum::DispatchStatus::Assigned;
+            Ok(d)
+        });
+        let mut vehicles = MockVehicleRepository::new();
+        vehicles.expect_find_by_id().never();
+        let mut units = MockTowUnitRepository::new();
+        units.expect_find_available().never();
+        let mut engine = MockRouteEngine::new();
+        engine.expect_etas().never();
+        let service = MatchingService::new(
+            Arc::new(dispatches),
+            Arc::new(vehicles),
+            Arc::new(units),
+            Arc::new(engine),
+        );
+
+        let result = service
+            .candidates(&AccessScope::Unrestricted, Uuid::new_v4())
+            .await;
+
+        assert!(matches!(result, Err(AppError::Conflict(_))));
+    }
+
+    /// Scenario:
     /// The dispatch is not visible to the caller
     /// Expectation:
     /// NotFound is propagated and nothing else is loaded
@@ -459,6 +525,48 @@ mod tests {
         assert!(matches!(result, Err(AppError::Internal(_))));
     }
 
+    /// Scenario:
+    /// The route engine returns fewer ETAs than compatible units
+    /// Expectation:
+    /// An Internal error is returned instead of silently dropping units
+    #[tokio::test]
+    async fn when_eta_count_mismatches_units_should_be_internal_error() {
+        let mut dispatches = MockDispatchRepository::new();
+        dispatches
+            .expect_find_by_id()
+            .return_once(|_, _| Ok(make_dispatch(Uuid::new_v4())));
+        let mut vehicles = MockVehicleRepository::new();
+        vehicles.expect_find_by_id().return_once(|_| {
+            Ok(make_vehicle(
+                FuelType::Combustion,
+                Drivetrain::Fwd,
+                Transmission::Manual,
+            ))
+        });
+        let mut units = MockTowUnitRepository::new();
+        units.expect_find_available().return_once(|| {
+            Ok(vec![
+                make_unit(TowType::Flatbed, vec![]),
+                make_unit(TowType::Flatbed, vec![]),
+            ])
+        });
+        let mut engine = MockRouteEngine::new();
+        // Return only 1 ETA for 2 units
+        engine.expect_etas().return_once(|_, _| Ok(vec![100.0]));
+        let service = MatchingService::new(
+            Arc::new(dispatches),
+            Arc::new(vehicles),
+            Arc::new(units),
+            Arc::new(engine),
+        );
+
+        let result = service
+            .candidates(&AccessScope::Unrestricted, Uuid::new_v4())
+            .await;
+
+        assert!(matches!(result, Err(AppError::Internal(_))));
+    }
+
     // ── pure helpers ───────────────────────────────────────────────────────────
 
     /// Scenario:
@@ -489,12 +597,15 @@ mod tests {
         let a = make_unit(TowType::Flatbed, vec![]);
         let b = make_unit(TowType::Flatbed, vec![]);
         let (id_a, id_b) = (a.id, b.id);
+        let origins = vec![Coord::new(-34.6, -58.4), Coord::new(-34.61, -58.4)];
+        let destination = Coord::new(-34.6037, -58.3816);
 
-        let ranked = rank_candidates(vec![a, b], vec![300.0, 100.0]);
+        let ranked = rank_candidates(vec![a, b], vec![300.0, 100.0], &origins, destination);
 
         assert_eq!(2, ranked.len());
         assert_eq!(id_b, ranked[0].unit_id);
         assert_eq!(100, ranked[0].eta_seconds);
+        assert!(ranked[0].distance_km > 0.0);
         assert_eq!(id_a, ranked[1].unit_id);
     }
 

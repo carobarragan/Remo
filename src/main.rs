@@ -84,6 +84,19 @@ async fn main() {
         },
     );
 
+    // ── Rate limiting on matching endpoint (30 req/min per IP) ─────────────
+    let matching_governor = Arc::new(
+        match GovernorConfigBuilder::default()
+            .per_second(2)
+            .burst_size(30)
+            .key_extractor(SmartIpKeyExtractor)
+            .finish()
+        {
+            Some(config) => config,
+            None => panic!("failed to build matching governor config with valid settings"),
+        },
+    );
+
     let user_repo: DynUserRepository = Arc::new(PgUserRepository::new(pool.clone()));
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
@@ -93,7 +106,13 @@ async fn main() {
     let api = dispatch_controller::router()
         .with_state(dispatch)
         .merge(tow_unit_controller::router().with_state(tow_unit))
-        .merge(matching_controller::router().with_state(matching));
+        .merge(
+            matching_controller::router()
+                .with_state(matching)
+                .layer(GovernorLayer {
+                    config: matching_governor,
+                }),
+        );
     let app = Router::new()
         .route("/health", get(health))
         .nest(PATH_API_V1, api)
