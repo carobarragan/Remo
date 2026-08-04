@@ -850,6 +850,12 @@ footer { border-top: 1px solid var(--line); }
 .ms-btn--accept { background: var(--accent, #6c63ff); color: #fff; }
 .ms-btn--reject { background: transparent; color: var(--fg2); border: 1px solid var(--border, #444); }
 
+/* Empty state */
+.ms-empty-state { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 3rem 1rem; }
+.ms-empty-state__icon { color: var(--fg2, #888); opacity: 0.4; }
+.ms-empty-state__text { font-size: 1.1rem; font-weight: 600; color: var(--fg); }
+.ms-empty-state__hint { font-size: 0.85rem; color: var(--fg2, #888); }
+
 /* Toast */
 .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 9999; pointer-events: none; }
 .toast { padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500; color: #fff; pointer-events: auto; animation: toast-in 0.25s ease-out, toast-out 0.3s ease-in 2.7s forwards; }

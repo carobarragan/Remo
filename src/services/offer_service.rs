@@ -243,9 +243,12 @@ impl OfferServiceTrait for OfferService {
         match action {
             OfferAction::Accept => {
                 self.dispatch_repository
+                    .set_assigned_unit(offer.dispatch_id, offer.unit_id)
+                    .await?;
+                self.dispatch_repository
                     .set_status(offer.dispatch_id, DispatchStatus::Assigned)
                     .await?;
-                info!("respond - accepted, dispatch {} assigned", offer.dispatch_id);
+                info!("respond - accepted, dispatch {} assigned to unit {}", offer.dispatch_id, offer.unit_id);
             }
             OfferAction::Reject => {
                 self.advance_to_next(offer.dispatch_id).await?;
@@ -433,6 +436,10 @@ mod tests {
             });
 
         let mut dispatch_repo = MockDispatchRepository::new();
+        dispatch_repo
+            .expect_set_assigned_unit()
+            .withf(move |did, uid| *did == dispatch_id && *uid == unit_id)
+            .return_once(|_, _| Ok(()));
         dispatch_repo
             .expect_set_status()
             .withf(move |did, to| *did == dispatch_id && *to == DispatchStatus::Assigned)
@@ -745,6 +752,7 @@ mod tests {
             status,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

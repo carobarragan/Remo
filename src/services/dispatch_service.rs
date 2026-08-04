@@ -772,6 +772,7 @@ mod tests {
             status: DispatchStatus::Requested,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -786,6 +787,7 @@ mod tests {
             status,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

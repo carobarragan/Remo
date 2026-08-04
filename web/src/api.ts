@@ -138,6 +138,34 @@ export async function fetchPendingOffers(): Promise<PendingOffer[]> {
   });
 }
 
+export interface OfferHistoryEntry {
+  offer_id: string;
+  unit_id: string;
+  outcome: string;
+  offered_at: string;
+  responded_at: string | null;
+}
+
+/** GET /dispatches/{id}/offers — offer history for a dispatch (dispatcher view). */
+export async function fetchDispatchOffers(dispatchId: string): Promise<OfferHistoryEntry[]> {
+  return req<OfferHistoryEntry[]>(`/dispatches/${dispatchId}/offers`, {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+/** POST /dispatches/{id}/transitions — transition a dispatch to a new status. */
+export async function transitionDispatch(
+  dispatchId: string,
+  to: string
+): Promise<DispatchResponse> {
+  return req<DispatchResponse>(`/dispatches/${dispatchId}/transitions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ to }),
+  });
+}
+
 /** POST /offers/{id}/respond — accept or reject an offer. */
 export async function respondToOffer(
   offerId: string,

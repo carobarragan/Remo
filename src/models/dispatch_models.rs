@@ -21,6 +21,8 @@ pub struct Dispatch {
     pub incident_lat: Option<f64>,
     /// Longitude where the vehicle is stranded.
     pub incident_lon: Option<f64>,
+    /// The tow unit assigned after an offer is accepted.
+    pub assigned_unit_id: Option<Uuid>,
     /// Creation timestamp.
     pub dttm_created: DateTime<Utc>,
     /// Last update timestamp.
@@ -83,6 +85,7 @@ mod tests {
             status: DispatchStatus::Requested,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

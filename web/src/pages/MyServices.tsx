@@ -14,10 +14,16 @@ export default function MyServices() {
   const [error, setError] = useState("");
   const [responding, setResponding] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval>>();
+  const knownIds = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     try {
       const data = await fetchPendingOffers();
+      const hasNew = data.some((o) => !knownIds.current.has(o.offer_id));
+      if (hasNew && knownIds.current.size > 0) {
+        notify();
+      }
+      knownIds.current = new Set(data.map((o) => o.offer_id));
       setOffers(data);
       setError("");
     } catch (e: unknown) {
@@ -57,7 +63,16 @@ export default function MyServices() {
           {error && <p className="ms-error">{error}</p>}
 
           {offers.length === 0 && !error && (
-            <p className="ms-empty">{t("ms.empty")}</p>
+            <div className="ms-empty-state">
+              <svg className="ms-empty-state__icon" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="8" y="20" width="48" height="32" rx="4" />
+                <path d="M8 28h48" />
+                <circle cx="32" cy="40" r="4" />
+                <path d="M24 20l8-10 8 10" />
+              </svg>
+              <p className="ms-empty-state__text">{t("ms.empty")}</p>
+              <p className="ms-empty-state__hint">{t("ms.emptyHint")}</p>
+            </div>
           )}
 
           <div className="ms-cards">
@@ -155,4 +170,21 @@ function OfferCard({
 function secondsLeft(expiresAt: string): number {
   const diff = new Date(expiresAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(diff / 1_000));
+}
+
+function notify() {
+  // vibrate if supported (mobile)
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  // short beep via Web Audio API
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.15;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+    setTimeout(() => ctx.close(), 300);
+  } catch { /* audio not available */ }
 }

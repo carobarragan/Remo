@@ -51,6 +51,11 @@ pub trait DispatchRepository: Send + Sync {
         actor_role: Role,
     ) -> Result<(), AppError>;
 
+    /// Sets the assigned tow unit on a dispatch.
+    /// # Errors
+    /// [`AppError::Database`] if the update fails.
+    async fn set_assigned_unit(&self, dispatch_id: Uuid, unit_id: Uuid) -> Result<(), AppError>;
+
     /// Returns a dispatch's transition events, oldest first.
     /// # Errors
     /// [`AppError::Database`] on query failure.
@@ -59,10 +64,10 @@ pub trait DispatchRepository: Send + Sync {
 
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
 const SELECT_FIELDS: &str =
-    "id, vehicle_id, status, incident_lat, incident_lon, dttm_created, dttm_updated";
+    "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, dttm_created, dttm_updated";
 /// Same columns qualified with the `d` alias, for the scoped JOIN read.
 const SELECT_FIELDS_D: &str =
-    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.dttm_created, d.dttm_updated";
+    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.dttm_created, d.dttm_updated";
 /// `dispatch_event` columns, listed once.
 const EVENT_FIELDS: &str =
     "id, dispatch_id, from_status, to_status, actor_id, actor_role, dttm_created";
@@ -195,6 +200,20 @@ impl DispatchRepository for PgDispatchRepository {
         }
     }
 
+    /// Sets the assigned tow unit on a dispatch.
+    #[instrument(skip(self))]
+    async fn set_assigned_unit(&self, dispatch_id: Uuid, unit_id: Uuid) -> Result<(), AppError> {
+        let sql = "UPDATE dispatch SET assigned_unit_id = $2, dttm_updated = now() WHERE id = $1";
+        let args = match Args::new().push(dispatch_id).push(unit_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        match self.executor.execute(sql, args).await {
+            Ok(_) => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Returns a dispatch's transition events, oldest first.
     /// # Errors
     /// [`AppError::Database`] on query failure.
@@ -252,6 +271,7 @@ mod tests {
             status: DispatchStatus::Requested,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
