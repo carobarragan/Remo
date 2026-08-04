@@ -4,6 +4,7 @@ import { useLang } from "../i18n";
 import { fetchPendingOffers, respondToOffer, type PendingOffer } from "../api";
 
 const POLL_MS = 3_000;
+const OFFER_TTL = 45;
 
 export default function MyServices() {
   const { t } = useLang();
@@ -95,9 +96,11 @@ function OfferCard({
   }, [offer.expires_at]);
 
   const expired = remaining <= 0;
+  const pct = Math.min(100, (remaining / OFFER_TTL) * 100);
+  const urgent = remaining <= 10 && !expired;
 
   return (
-    <div className={`ms-card${expired ? " ms-card--expired" : ""}`}>
+    <div className={`ms-card${expired ? " ms-card--expired" : ""}${urgent ? " ms-card--urgent" : ""}`}>
       <div className="ms-card__header">
         <span className="ms-card__label">{t("ms.dispatch")}</span>
         <code className="ms-card__id">{offer.dispatch_id.slice(0, 8)}</code>
@@ -113,9 +116,15 @@ function OfferCard({
       </div>
 
       <div className="ms-card__timer">
-        <span className={`ms-card__countdown${remaining <= 10 ? " ms-card__countdown--warn" : ""}`}>
+        <span className={`ms-card__countdown${urgent ? " ms-card__countdown--warn" : ""}`}>
           {expired ? t("ms.expired") : `${remaining}s`}
         </span>
+        <div className="ms-bar">
+          <div
+            className={`ms-bar__fill${urgent ? " ms-bar__fill--warn" : ""}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
       </div>
 
       <div className="ms-card__actions">

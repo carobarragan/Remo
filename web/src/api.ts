@@ -46,6 +46,11 @@ export interface CreateDispatchBody {
 
 async function req<T>(path: string, init: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, init);
+  if (res.status === 401) {
+    clearToken();
+    window.location.href = "/login";
+    throw new Error("session expired");
+  }
   const text = await res.text();
   if (!res.ok) {
     let msg = text;
