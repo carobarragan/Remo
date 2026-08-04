@@ -54,7 +54,7 @@ impl RouteEngine for HaversineRouteEngine {
 }
 
 /// Great-circle distance in kilometers between two coordinates.
-fn haversine_km(a: Coord, b: Coord) -> f64 {
+pub fn haversine_km(a: Coord, b: Coord) -> f64 {
     const EARTH_KM: f64 = 6371.0;
     let to_rad = |degrees: f64| degrees * PI / 180.0;
     let dlat = to_rad(b.lat - a.lat);

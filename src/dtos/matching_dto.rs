@@ -18,17 +18,20 @@ pub struct CandidateResponse {
     pub tow_type: String,
     /// Estimated time of arrival in seconds (placeholder haversine engine for now, 5.5).
     pub eta_seconds: i64,
+    /// Great-circle distance from the unit to the incident in kilometers, rounded to 1 decimal.
+    pub distance_km: f64,
 }
 
 impl CandidateResponse {
-    /// Builds a candidate from a unit and its ETA in seconds, rounded to whole seconds.
+    /// Builds a candidate from a unit, its ETA in seconds, and straight-line distance in km.
     #[must_use]
-    pub fn from_parts(unit: TowUnit, eta_seconds: f64) -> Self {
+    pub fn from_parts(unit: TowUnit, eta_seconds: f64, distance_km: f64) -> Self {
         Self {
             unit_id: unit.id,
             plate: unit.plate,
             tow_type: unit.tow_type.as_str().to_string(),
             eta_seconds: eta_seconds.round().min(86_400.0) as i64,
+            distance_km: (distance_km * 10.0).round() / 10.0,
         }
     }
 }
@@ -50,10 +53,21 @@ mod tests {
     /// The plate and type are carried over and the ETA is rounded to whole seconds
     #[test]
     fn when_building_from_parts_should_round_eta() {
-        let candidate = CandidateResponse::from_parts(make_unit(), 129.6);
+        let candidate = CandidateResponse::from_parts(make_unit(), 129.6, 3.33);
         assert_eq!(STUB_PLATE, candidate.plate);
         assert_eq!("flatbed", candidate.tow_type);
         assert_eq!(130, candidate.eta_seconds);
+        assert!((candidate.distance_km - 3.3).abs() < 0.01);
+    }
+
+    /// Scenario:
+    /// An ETA exceeding 24 hours (86,400 seconds) is passed to from_parts
+    /// Expectation:
+    /// The value is capped at 86,400
+    #[test]
+    fn when_eta_exceeds_cap_should_clamp_to_86400() {
+        let candidate = CandidateResponse::from_parts(make_unit(), 100_000.0, 5.0);
+        assert_eq!(86_400, candidate.eta_seconds);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
