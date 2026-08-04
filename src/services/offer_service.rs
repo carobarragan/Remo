@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     core::{access_scope::AccessScope, errors::AppError},
+    dtos::offer_dto::PendingOfferResponse,
     enums::{
         dispatch_status_enum::DispatchStatus,
         offer_outcome_enum::OfferOutcome,
@@ -18,6 +19,7 @@ use crate::{
     repositories::{
         dispatch_repository::DynDispatchRepository,
         offer_repository::DynOfferRepository,
+        vehicle_repository::DynVehicleRepository,
     },
     services::matching_service::DynMatchingService,
 };
@@ -62,8 +64,8 @@ pub trait OfferServiceTrait: Send + Sync {
     /// Finds and expires overdue offers, advancing each to the next candidate.
     async fn expire_stale(&self) -> Result<u64, AppError>;
 
-    /// Returns pending offers for an operator.
-    async fn pending_for_operator(&self, user_id: Uuid) -> Result<Vec<Offer>, AppError>;
+    /// Returns pending offers for an operator, enriched with dispatch details.
+    async fn pending_for_operator(&self, user_id: Uuid) -> Result<Vec<PendingOfferResponse>, AppError>;
 
     /// Returns all offers for a dispatch (any outcome), ordered by offered_at.
     async fn history_for_dispatch(&self, dispatch_id: Uuid) -> Result<Vec<Offer>, AppError>;
@@ -76,6 +78,7 @@ pub type DynOfferService = Arc<dyn OfferServiceTrait + Send + Sync>;
 pub struct OfferService {
     offer_repository: DynOfferRepository,
     dispatch_repository: DynDispatchRepository,
+    vehicle_repository: DynVehicleRepository,
     matching_service: DynMatchingService,
 }
 
@@ -84,11 +87,13 @@ impl OfferService {
     pub fn new(
         offer_repository: DynOfferRepository,
         dispatch_repository: DynDispatchRepository,
+        vehicle_repository: DynVehicleRepository,
         matching_service: DynMatchingService,
     ) -> Self {
         Self {
             offer_repository,
             dispatch_repository,
+            vehicle_repository,
             matching_service,
         }
     }
@@ -270,10 +275,23 @@ impl OfferServiceTrait for OfferService {
         Ok(count)
     }
 
-    async fn pending_for_operator(&self, user_id: Uuid) -> Result<Vec<Offer>, AppError> {
-        self.offer_repository
-            .find_pending_by_operator(user_id)
-            .await
+    async fn pending_for_operator(&self, user_id: Uuid) -> Result<Vec<PendingOfferResponse>, AppError> {
+        let offers = self.offer_repository.find_pending_by_operator(user_id).await?;
+        let mut results = Vec::with_capacity(offers.len());
+        for offer in &offers {
+            let dispatch = self
+                .dispatch_repository
+                .find_by_id(&AccessScope::Unrestricted, offer.dispatch_id)
+                .await?;
+            let vehicle = self.vehicle_repository.find_by_id(dispatch.vehicle_id).await?;
+            results.push(PendingOfferResponse::from_parts(
+                offer,
+                dispatch.incident_lat,
+                dispatch.incident_lon,
+                &vehicle.plate,
+            ));
+        }
+        Ok(results)
     }
 
     async fn history_for_dispatch(&self, dispatch_id: Uuid) -> Result<Vec<Offer>, AppError> {
@@ -295,6 +313,7 @@ mod tests {
         repositories::{
             dispatch_repository::MockDispatchRepository,
             offer_repository::MockOfferRepository,
+            vehicle_repository::MockVehicleRepository,
         },
         services::matching_service::MockMatchingServiceTrait,
     };
@@ -342,9 +361,11 @@ mod tests {
             .withf(move |did, to| *did == dispatch_id && *to == DispatchStatus::Offered)
             .return_once(|_, _| Ok(make_dispatch(DispatchStatus::Offered)));
 
+        let vehicle_repo = MockVehicleRepository::new();
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -372,9 +393,11 @@ mod tests {
             .withf(move |did, to| *did == dispatch_id && *to == DispatchStatus::Unserviceable)
             .return_once(|_, _| Ok(make_dispatch(DispatchStatus::Unserviceable)));
 
+        let vehicle_repo = MockVehicleRepository::new();
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -416,10 +439,12 @@ mod tests {
             .return_once(|_, _| Ok(make_dispatch(DispatchStatus::Assigned)));
 
         let matching = MockMatchingServiceTrait::new();
+        let vehicle_repo = MockVehicleRepository::new();
 
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -470,10 +495,12 @@ mod tests {
 
         let dispatch_repo = MockDispatchRepository::new();
         let matching = MockMatchingServiceTrait::new();
+        let vehicle_repo = MockVehicleRepository::new();
 
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -521,10 +548,12 @@ mod tests {
             .return_once(|_, _| Ok(make_dispatch(DispatchStatus::Unserviceable)));
 
         let matching = MockMatchingServiceTrait::new();
+        let vehicle_repo = MockVehicleRepository::new();
 
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -586,10 +615,12 @@ mod tests {
 
         let dispatch_repo = MockDispatchRepository::new();
         let matching = MockMatchingServiceTrait::new();
+        let vehicle_repo = MockVehicleRepository::new();
 
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 
@@ -622,10 +653,12 @@ mod tests {
 
         let dispatch_repo = MockDispatchRepository::new();
         let matching = MockMatchingServiceTrait::new();
+        let vehicle_repo = MockVehicleRepository::new();
 
         let service = OfferService::new(
             Arc::new(offer_repo),
             Arc::new(dispatch_repo),
+            Arc::new(vehicle_repo),
             Arc::new(matching),
         );
 

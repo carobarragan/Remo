@@ -15,7 +15,8 @@ use crate::{
         require_role::{OnlyDispatcher, OnlyTowOperator, RequireRole},
     },
     dtos::offer_dto::{
-        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse, PendingOfferResponse,
+        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse,
+        PendingOfferResponse,
     },
     services::offer_service::DynOfferService,
 };
@@ -46,9 +47,7 @@ async fn list_pending(
     guard: RequireRole<OnlyTowOperator>,
     State(service): State<DynOfferService>,
 ) -> Result<Json<Vec<PendingOfferResponse>>, AppError> {
-    let offers = service.pending_for_operator(guard.user_id).await?;
-    let response: Vec<PendingOfferResponse> =
-        offers.iter().map(PendingOfferResponse::from_offer).collect();
+    let response = service.pending_for_operator(guard.user_id).await?;
     Ok(Json(response))
 }
 

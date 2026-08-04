@@ -829,6 +829,9 @@ footer { border-top: 1px solid var(--line); }
 .ms-card__header { display: flex; align-items: center; gap: 0.5rem; }
 .ms-card__label { font-size: 0.85rem; color: var(--fg2); }
 .ms-card__id { font-size: 0.85rem; color: var(--accent); }
+.ms-card__details { display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: var(--fg2); }
+.ms-card__plate { font-weight: 600; color: var(--fg); }
+.ms-card__location { font-variant-numeric: tabular-nums; }
 .ms-card__timer { text-align: center; }
 .ms-card__countdown { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
 .ms-card__countdown--warn { color: var(--err, #e53e3e); }

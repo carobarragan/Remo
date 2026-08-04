@@ -87,8 +87,9 @@ pub fn build_tow_unit_service(pool: PgPool) -> DynTowUnitService {
 pub fn build_offer_service(pool: PgPool) -> DynOfferService {
     let offer_repo = Arc::new(PgOfferRepository::new(pool.clone()));
     let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
+    let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
     let matching = build_matching_service(pool);
-    Arc::new(OfferService::new(offer_repo, dispatch_repo, matching))
+    Arc::new(OfferService::new(offer_repo, dispatch_repo, vehicle_repo, matching))
 }
 
 /// Builds the matching graph (repositories + route engine → matching service) from the pool.

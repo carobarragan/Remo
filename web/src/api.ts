@@ -97,6 +97,9 @@ export interface PendingOffer {
   dispatch_id: string;
   offered_at: string;
   expires_at: string;
+  incident_lat: number | null;
+  incident_lon: number | null;
+  vehicle_plate: string;
 }
 
 export interface OfferRespondResult {

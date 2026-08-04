@@ -149,11 +149,19 @@ impl DispatchServiceTrait for DispatchService {
         };
         info!("create_dispatch - completed id={}", dispatch.id);
         // auto-start the offer cycle (best-effort: don't fail the dispatch)
+        let mut cycle_started = false;
         if let Some(ref offer_service) = self.offer_service {
-            if let Err(e) = offer_service.start_cycle(dispatch.id).await {
-                warn!("create_dispatch - offer cycle failed to start: {e:?}");
+            match offer_service.start_cycle(dispatch.id).await {
+                Ok(()) => cycle_started = true,
+                Err(e) => warn!("create_dispatch - offer cycle failed to start: {e:?}"),
             }
         }
+        // reload the dispatch so the response reflects the status change from start_cycle
+        let dispatch = if cycle_started {
+            self.load_dispatch(scope, dispatch.id).await.unwrap_or(dispatch)
+        } else {
+            dispatch
+        };
         Ok(DispatchResponse::from_parts(dispatch, vehicle))
     }
 

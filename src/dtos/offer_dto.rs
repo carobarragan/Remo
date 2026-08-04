@@ -21,23 +21,34 @@ pub struct OfferRespondResponse {
     pub dispatch_id: Uuid,
 }
 
-/// A pending offer visible to the operator.
+/// A pending offer visible to the operator, enriched with dispatch details.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PendingOfferResponse {
     pub offer_id: Uuid,
     pub dispatch_id: Uuid,
     pub offered_at: String,
     pub expires_at: String,
+    pub incident_lat: Option<f64>,
+    pub incident_lon: Option<f64>,
+    pub vehicle_plate: String,
 }
 
 impl PendingOfferResponse {
     #[must_use]
-    pub fn from_offer(offer: &Offer) -> Self {
+    pub fn from_parts(
+        offer: &Offer,
+        incident_lat: Option<f64>,
+        incident_lon: Option<f64>,
+        vehicle_plate: &str,
+    ) -> Self {
         Self {
             offer_id: offer.id,
             dispatch_id: offer.dispatch_id,
             offered_at: offer.offered_at.to_rfc3339(),
             expires_at: offer.expires_at.to_rfc3339(),
+            incident_lat,
+            incident_lon,
+            vehicle_plate: vehicle_plate.to_string(),
         }
     }
 }

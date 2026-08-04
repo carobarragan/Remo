@@ -103,6 +103,15 @@ function OfferCard({
         <code className="ms-card__id">{offer.dispatch_id.slice(0, 8)}</code>
       </div>
 
+      <div className="ms-card__details">
+        <span className="ms-card__plate">{offer.vehicle_plate}</span>
+        {offer.incident_lat != null && offer.incident_lon != null && (
+          <span className="ms-card__location">
+            {offer.incident_lat.toFixed(4)}, {offer.incident_lon.toFixed(4)}
+          </span>
+        )}
+      </div>
+
       <div className="ms-card__timer">
         <span className={`ms-card__countdown${remaining <= 10 ? " ms-card__countdown--warn" : ""}`}>
           {expired ? t("ms.expired") : `${remaining}s`}
