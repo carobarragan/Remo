@@ -13,13 +13,16 @@ use tracing::{debug, error, info};
 
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
-    controllers::{auth_controller, dispatch_controller, matching_controller, tow_unit_controller},
+    controllers::{
+        auth_controller, dispatch_controller, matching_controller, offer_controller,
+        tow_unit_controller,
+    },
     core::{
         auth_user::AuthState,
         config::Config,
         wiring::{
-            build_auth_service, build_dispatch_service, build_matching_service, build_pool,
-            build_tow_unit_service, init_tracing,
+            build_auth_service, build_dispatch_service, build_matching_service,
+            build_offer_service, build_pool, build_tow_unit_service, init_tracing,
         },
     },
     repositories::user_repository::{DynUserRepository, PgUserRepository},
@@ -101,8 +104,22 @@ async fn main() {
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
     let matching = build_matching_service(pool.clone());
+    let offer = build_offer_service(pool.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
-    // dispatch, tow-unit and matching share the `/api/v1` prefix, so merge their routers
+
+    // spawn the periodic offer expiration task (every 5 seconds)
+    let expiry_service = offer.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(5));
+        loop {
+            interval.tick().await;
+            if let Err(e) = expiry_service.expire_stale().await {
+                tracing::error!("offer expiration error: {e:?}");
+            }
+        }
+    });
+
+    // dispatch, tow-unit, matching and offer share the `/api/v1` prefix
     let api = dispatch_controller::router()
         .with_state(dispatch)
         .merge(tow_unit_controller::router().with_state(tow_unit))
@@ -112,7 +129,8 @@ async fn main() {
                 .layer(GovernorLayer {
                     config: matching_governor,
                 }),
-        );
+        )
+        .merge(offer_controller::router().with_state(offer));
     let app = Router::new()
         .route("/health", get(health))
         .nest(PATH_API_V1, api)

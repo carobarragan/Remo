@@ -9,13 +9,17 @@ use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 use crate::{
     core::errors::AppError,
     repositories::{
-        dispatch_repository::PgDispatchRepository, tow_unit_repository::PgTowUnitRepository,
-        user_repository::PgUserRepository, vehicle_repository::PgVehicleRepository,
+        dispatch_repository::PgDispatchRepository,
+        offer_repository::PgOfferRepository,
+        tow_unit_repository::PgTowUnitRepository,
+        user_repository::PgUserRepository,
+        vehicle_repository::PgVehicleRepository,
     },
     services::{
         auth_service::{AuthService, DynAuthService},
         dispatch_service::{DispatchService, DynDispatchService},
         matching_service::{DynMatchingService, MatchingService},
+        offer_service::{DynOfferService, OfferService},
         route_engine::HaversineRouteEngine,
         tow_unit_service::{DynTowUnitService, TowUnitService},
     },
@@ -49,11 +53,15 @@ pub async fn build_pool(database_url: &str) -> Result<PgPool, AppError> {
 }
 
 /// Builds the dispatch graph (repositories → dispatch service) from the pool.
+/// Injects the offer service so that `create_dispatch` auto-starts the offer cycle.
 #[must_use]
 pub fn build_dispatch_service(pool: PgPool) -> DynDispatchService {
     let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
-    let vehicle_repo = Arc::new(PgVehicleRepository::new(pool));
-    Arc::new(DispatchService::new(dispatch_repo, vehicle_repo))
+    let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
+    let offer_service = build_offer_service(pool);
+    Arc::new(
+        DispatchService::new(dispatch_repo, vehicle_repo).with_offer_service(offer_service),
+    )
 }
 
 /// Builds the auth service from the pool and JWT settings.
@@ -72,6 +80,15 @@ pub fn build_tow_unit_service(pool: PgPool) -> DynTowUnitService {
     Arc::new(TowUnitService::new(Arc::new(PgTowUnitRepository::new(
         pool,
     ))))
+}
+
+/// Builds the offer service from the pool (depends on matching + offer repo + dispatch repo).
+#[must_use]
+pub fn build_offer_service(pool: PgPool) -> DynOfferService {
+    let offer_repo = Arc::new(PgOfferRepository::new(pool.clone()));
+    let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
+    let matching = build_matching_service(pool);
+    Arc::new(OfferService::new(offer_repo, dispatch_repo, matching))
 }
 
 /// Builds the matching graph (repositories + route engine → matching service) from the pool.

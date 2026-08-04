@@ -92,6 +92,19 @@ export interface CandidateResponse {
   eta_seconds: number;
 }
 
+export interface PendingOffer {
+  offer_id: string;
+  dispatch_id: string;
+  offered_at: string;
+  expires_at: string;
+}
+
+export interface OfferRespondResult {
+  offer_id: string;
+  outcome: string;
+  dispatch_id: string;
+}
+
 /** POST /dispatches — opens a dispatch; the backend derives the vehicle's compatibility. */
 export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
   return req<DispatchResponse>("/dispatches", {
@@ -106,5 +119,25 @@ export async function fetchCandidates(dispatchId: string): Promise<CandidateResp
   return req<CandidateResponse[]>(`/dispatches/${dispatchId}/candidates`, {
     method: "GET",
     headers: { ...authHeaders() },
+  });
+}
+
+/** GET /offers/pending — pending offers for the current tow operator. */
+export async function fetchPendingOffers(): Promise<PendingOffer[]> {
+  return req<PendingOffer[]>("/offers/pending", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+/** POST /offers/{id}/respond — accept or reject an offer. */
+export async function respondToOffer(
+  offerId: string,
+  action: "accept" | "reject"
+): Promise<OfferRespondResult> {
+  return req<OfferRespondResult>(`/offers/${offerId}/respond`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ action }),
   });
 }

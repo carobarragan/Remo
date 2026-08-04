@@ -1,17 +1,135 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
+import { fetchPendingOffers, respondToOffer, type PendingOffer } from "../api";
+
+const POLL_MS = 3_000;
 
 export default function MyServices() {
   const { t } = useLang();
+  const [offers, setOffers] = useState<PendingOffer[]>([]);
+  const [error, setError] = useState("");
+  const [responding, setResponding] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchPendingOffers();
+      setOffers(data);
+      setError("");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    timer.current = setInterval(load, POLL_MS);
+    return () => clearInterval(timer.current);
+  }, [load]);
+
+  const handle = async (offerId: string, action: "accept" | "reject") => {
+    setResponding(offerId);
+    try {
+      await respondToOffer(offerId, action);
+      setOffers((prev) => prev.filter((o) => o.offer_id !== offerId));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setResponding(null);
+    }
+  };
+
   return (
     <div className="page-myservices">
       <Header tag="SERVICES" />
       <main>
-        <div className="wrap" style={{ paddingTop: "4rem", textAlign: "center" }}>
+        <div className="wrap" style={{ paddingTop: "4rem" }}>
           <h1>{t("ms.title")}</h1>
           <p className="sub">{t("ms.subtitle")}</p>
+
+          {error && <p className="ms-error">{error}</p>}
+
+          {offers.length === 0 && !error && (
+            <p className="ms-empty">{t("ms.empty")}</p>
+          )}
+
+          <div className="ms-cards">
+            {offers.map((o) => (
+              <OfferCard
+                key={o.offer_id}
+                offer={o}
+                responding={responding === o.offer_id}
+                onAccept={() => handle(o.offer_id, "accept")}
+                onReject={() => handle(o.offer_id, "reject")}
+                t={t}
+              />
+            ))}
+          </div>
         </div>
       </main>
     </div>
   );
+}
+
+function OfferCard({
+  offer,
+  responding,
+  onAccept,
+  onReject,
+  t,
+}: {
+  offer: PendingOffer;
+  responding: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+  t: (k: string) => string;
+}) {
+  const [remaining, setRemaining] = useState(() => secondsLeft(offer.expires_at));
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setRemaining(secondsLeft(offer.expires_at));
+    }, 1_000);
+    return () => clearInterval(id);
+  }, [offer.expires_at]);
+
+  const expired = remaining <= 0;
+
+  return (
+    <div className={`ms-card${expired ? " ms-card--expired" : ""}`}>
+      <div className="ms-card__header">
+        <span className="ms-card__label">{t("ms.dispatch")}</span>
+        <code className="ms-card__id">{offer.dispatch_id.slice(0, 8)}</code>
+      </div>
+
+      <div className="ms-card__timer">
+        <span className={`ms-card__countdown${remaining <= 10 ? " ms-card__countdown--warn" : ""}`}>
+          {expired ? t("ms.expired") : `${remaining}s`}
+        </span>
+      </div>
+
+      <div className="ms-card__actions">
+        <button
+          className="ms-btn ms-btn--accept"
+          disabled={responding || expired}
+          onClick={onAccept}
+        >
+          {t("ms.accept")}
+        </button>
+        <button
+          className="ms-btn ms-btn--reject"
+          disabled={responding || expired}
+          onClick={onReject}
+        >
+          {t("ms.reject")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function secondsLeft(expiresAt: string): number {
+  const diff = new Date(expiresAt).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / 1_000));
 }

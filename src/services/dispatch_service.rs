@@ -70,6 +70,7 @@ pub trait DispatchServiceTrait: Send + Sync {
 pub struct DispatchService {
     dispatch_repository: DynDispatchRepository,
     vehicle_repository: DynVehicleRepository,
+    offer_service: Option<crate::services::offer_service::DynOfferService>,
 }
 
 impl DispatchService {
@@ -82,7 +83,18 @@ impl DispatchService {
         Self {
             dispatch_repository,
             vehicle_repository,
+            offer_service: None,
         }
+    }
+
+    /// Injects the offer service so that `create_dispatch` auto-starts the offer cycle.
+    #[must_use]
+    pub fn with_offer_service(
+        mut self,
+        offer_service: crate::services::offer_service::DynOfferService,
+    ) -> Self {
+        self.offer_service = Some(offer_service);
+        self
     }
 }
 
@@ -136,6 +148,12 @@ impl DispatchServiceTrait for DispatchService {
             Err(e) => return Err(e),
         };
         info!("create_dispatch - completed id={}", dispatch.id);
+        // auto-start the offer cycle (best-effort: don't fail the dispatch)
+        if let Some(ref offer_service) = self.offer_service {
+            if let Err(e) = offer_service.start_cycle(dispatch.id).await {
+                warn!("create_dispatch - offer cycle failed to start: {e:?}");
+            }
+        }
         Ok(DispatchResponse::from_parts(dispatch, vehicle))
     }
 
