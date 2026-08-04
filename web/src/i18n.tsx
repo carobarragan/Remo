@@ -54,6 +54,7 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.title": "Mis servicios", "ms.subtitle": "Ofertas pendientes de despacho.",
     "ms.empty": "No hay ofertas pendientes.", "ms.dispatch": "Despacho", "ms.expired": "Vencida",
     "ms.accept": "Aceptar", "ms.reject": "Rechazar",
+    "ms.accepted": "Oferta aceptada", "ms.rejected": "Oferta rechazada",
     "lg.roleLabel": "Rol de demo", "lg.roleDriver": "Conductor", "lg.roleTowOp": "Grúero", "lg.roleDispatcher": "Despachante",
 
     // Console
@@ -130,6 +131,7 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.title": "My services", "ms.subtitle": "Pending dispatch offers.",
     "ms.empty": "No pending offers.", "ms.dispatch": "Dispatch", "ms.expired": "Expired",
     "ms.accept": "Accept", "ms.reject": "Reject",
+    "ms.accepted": "Offer accepted", "ms.rejected": "Offer rejected",
     "lg.roleLabel": "Demo role", "lg.roleDriver": "Driver", "lg.roleTowOp": "Tow operator", "lg.roleDispatcher": "Dispatcher",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",

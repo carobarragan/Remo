@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
 import { fetchPendingOffers, respondToOffer, type PendingOffer } from "../api";
+import { useToast } from "../components/Toast";
 
 const POLL_MS = 3_000;
 const OFFER_TTL = 45;
 
 export default function MyServices() {
   const { t } = useLang();
+  const { toast } = useToast();
   const [offers, setOffers] = useState<PendingOffer[]>([]);
   const [error, setError] = useState("");
   const [responding, setResponding] = useState<string | null>(null);
@@ -34,8 +36,11 @@ export default function MyServices() {
     try {
       await respondToOffer(offerId, action);
       setOffers((prev) => prev.filter((o) => o.offer_id !== offerId));
+      toast(t(action === "accept" ? "ms.accepted" : "ms.rejected"));
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(msg);
+      toast(msg, "error");
     } finally {
       setResponding(null);
     }
