@@ -44,3 +44,15 @@ variable "redis_port" {
   type        = number
   default     = 6379
 }
+
+variable "prometheus_port" {
+  description = "Puerto local donde se expone Prometheus."
+  type        = number
+  default     = 9090
+}
+
+variable "grafana_port" {
+  description = "Puerto local donde se expone Grafana (3001 para no chocar con Vite)."
+  type        = number
+  default     = 3001
+}

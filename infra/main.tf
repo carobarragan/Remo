@@ -110,10 +110,76 @@ resource "docker_container" "redis" {
 }
 
 // ---------------------------------------------------------------------------
-// Pendiente: OSRM
+// Prometheus
 // ---------------------------------------------------------------------------
-// El motor de ruteo entra en la fase 1, cuando haya matching que probar.
-// Necesita un paso previo: bajar el extract de OSM y construir el grafo
-// (osrm-extract → osrm-partition → osrm-customize). Ver docs/ANALISIS.md 5.5.
-//
-// No se declara todavía porque no se declara infraestructura que no se usa.
+
+resource "docker_image" "prometheus" {
+  name         = "prom/prometheus:latest"
+  keep_locally = true
+}
+
+resource "docker_container" "prometheus" {
+  name  = "${var.project_name}-prometheus"
+  image = docker_image.prometheus.image_id
+
+  ports {
+    internal = 9090
+    external = var.prometheus_port
+  }
+
+  volumes {
+    host_path      = abspath("${path.module}/prometheus.yml")
+    container_path = "/etc/prometheus/prometheus.yml"
+    read_only      = true
+  }
+
+  networks_advanced {
+    name = docker_network.remo.name
+  }
+
+  restart = "unless-stopped"
+}
+
+// ---------------------------------------------------------------------------
+// Grafana
+// ---------------------------------------------------------------------------
+
+resource "docker_image" "grafana" {
+  name         = "grafana/grafana:latest"
+  keep_locally = true
+}
+
+resource "docker_container" "grafana" {
+  name  = "${var.project_name}-grafana"
+  image = docker_image.grafana.image_id
+
+  env = [
+    "GF_SECURITY_ADMIN_USER=admin",
+    "GF_SECURITY_ADMIN_PASSWORD=admin",
+    "GF_AUTH_ANONYMOUS_ENABLED=true",
+    "GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer",
+  ]
+
+  ports {
+    internal = 3000
+    external = var.grafana_port
+  }
+
+  volumes {
+    host_path      = abspath("${path.module}/grafana/provisioning")
+    container_path = "/etc/grafana/provisioning"
+    read_only      = true
+  }
+
+  volumes {
+    host_path      = abspath("${path.module}/grafana/dashboards")
+    container_path = "/var/lib/grafana/dashboards"
+    read_only      = true
+  }
+
+  networks_advanced {
+    name = docker_network.remo.name
+  }
+
+  restart = "unless-stopped"
+}
