@@ -13,6 +13,8 @@ use tracing::{debug, error, info};
 
 use tokio::sync::broadcast;
 
+use metrics_exporter_prometheus::PrometheusBuilder;
+use remo::core::metrics_layer::MetricsLayer;
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
     controllers::{
@@ -37,6 +39,13 @@ use remo::{
 /// Liveness probe: returns `200 OK` without touching the database.
 async fn health() -> &'static str {
     "ok"
+}
+
+/// Prometheus metrics endpoint: renders all collected metrics in text format.
+async fn metrics_handler(
+    axum::Extension(handle): axum::Extension<metrics_exporter_prometheus::PrometheusHandle>,
+) -> String {
+    handle.render()
 }
 
 #[tokio::main]
@@ -106,6 +115,11 @@ async fn main() {
         },
     );
 
+    // ── Prometheus metrics ──────────────────────────────────────────────────
+    let metrics_handle = PrometheusBuilder::new()
+        .install_recorder()
+        .expect("failed to install Prometheus recorder");
+
     let user_repo: DynUserRepository = Arc::new(PgUserRepository::new(pool.clone()));
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
@@ -150,6 +164,7 @@ async fn main() {
         .merge(tracking_controller::router().with_state(tracking_state));
     let app = Router::new()
         .route("/health", get(health))
+        .route("/metrics", get(metrics_handler))
         .nest(PATH_API_V1, api)
         .nest(
             PATH_API_V1_AUTH,
@@ -163,6 +178,8 @@ async fn main() {
             jwt_secret: config.jwt_secret.clone(),
         })))
         .layer(Extension(user_repo))
+        .layer(Extension(metrics_handle))
+        .layer(MetricsLayer)
         .layer(cors);
 
     let listener = match TcpListener::bind(&config.bind_addr).await {
