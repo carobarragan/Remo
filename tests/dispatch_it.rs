@@ -113,6 +113,7 @@ impl DispatchRepository for FakeDispatchRepository {
             status: DispatchStatus::Requested,
             incident_lat: Some(incident_lat),
             incident_lon: Some(incident_lon),
+            assigned_unit_id: None,
             dttm_created: now,
             dttm_updated: now,
         };
@@ -159,6 +160,18 @@ impl DispatchRepository for FakeDispatchRepository {
             dttm_created: Utc::now(),
         });
         Ok(())
+    }
+
+    async fn set_assigned_unit(&self, dispatch_id: Uuid, unit_id: Uuid) -> Result<(), AppError> {
+        let mut rows = self.rows.lock().unwrap();
+        match rows.get_mut(&dispatch_id) {
+            Some(d) => { d.assigned_unit_id = Some(unit_id); Ok(()) }
+            None => Err(AppError::NotFound(format!("dispatch `{dispatch_id}` not found"))),
+        }
+    }
+
+    async fn find_all(&self) -> Result<Vec<Dispatch>, AppError> {
+        Ok(self.rows.lock().unwrap().values().cloned().collect())
     }
 
     async fn find_events(&self, dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {

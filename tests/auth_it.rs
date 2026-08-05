@@ -154,6 +154,12 @@ impl DispatchRepository for UnusedDispatchRepository {
     ) -> Result<(), AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn set_assigned_unit(&self, _id: Uuid, _unit_id: Uuid) -> Result<(), AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
+    async fn find_all(&self) -> Result<Vec<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
     async fn find_events(&self, _dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }

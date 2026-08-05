@@ -79,6 +79,12 @@ impl DispatchRepository for SeededDispatchRepository {
     ) -> Result<(), AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn set_assigned_unit(&self, _id: Uuid, _unit_id: Uuid) -> Result<(), AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
+    async fn find_all(&self) -> Result<Vec<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
     async fn find_events(&self, _dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
@@ -239,6 +245,7 @@ async fn when_listing_candidates_should_filter_and_rank() {
         status: DispatchStatus::Requested,
         incident_lat: Some(INCIDENT_LAT),
         incident_lon: Some(INCIDENT_LON),
+        assigned_unit_id: None,
         dttm_created: now,
         dttm_updated: now,
     };
@@ -312,6 +319,7 @@ async fn when_dispatch_is_unknown_should_return_not_found() {
         status: DispatchStatus::Requested,
         incident_lat: Some(INCIDENT_LAT),
         incident_lon: Some(INCIDENT_LON),
+        assigned_unit_id: None,
         dttm_created: now,
         dttm_updated: now,
     };
