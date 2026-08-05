@@ -5,6 +5,7 @@ pub mod dispatch_models;
 pub mod geo_models;
 pub mod offer_models;
 pub mod plate_models;
+pub mod position_models;
 pub mod tow_unit_models;
 pub mod user_models;
 pub mod vehicle_models;

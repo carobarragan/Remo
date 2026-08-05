@@ -11,11 +11,14 @@ use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder, key_extract
 use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use tracing::{debug, error, info};
 
+use tokio::sync::broadcast;
+
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
     controllers::{
         auth_controller, dispatch_controller, matching_controller, offer_controller,
         tow_unit_controller,
+        tow_unit_controller::TowUnitState,
     },
     core::{
         auth_user::AuthState,
@@ -25,6 +28,7 @@ use remo::{
             build_offer_service_with_osrm, build_pool, build_tow_unit_service, init_tracing,
         },
     },
+    models::position_models::PositionUpdate,
     repositories::user_repository::{DynUserRepository, PgUserRepository},
 };
 
@@ -107,6 +111,12 @@ async fn main() {
     let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
 
+    let (position_tx, _position_rx) = broadcast::channel::<PositionUpdate>(256);
+    let tow_unit_state = TowUnitState {
+        service: tow_unit,
+        position_tx: position_tx.clone(),
+    };
+
     // spawn the periodic offer expiration task (every 5 seconds)
     let expiry_service = offer.clone();
     tokio::spawn(async move {
@@ -122,7 +132,7 @@ async fn main() {
     // dispatch, tow-unit, matching and offer share the `/api/v1` prefix
     let api = dispatch_controller::router()
         .with_state(dispatch)
-        .merge(tow_unit_controller::router().with_state(tow_unit))
+        .merge(tow_unit_controller::router().with_state(tow_unit_state))
         .merge(
             matching_controller::router()
                 .with_state(matching)
