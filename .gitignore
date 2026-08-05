@@ -26,7 +26,8 @@ web/coverage
 
 # Datos pesados de OSM / OSRM (se regeneran)
 data/osm/
-data/osrm/
+data/osrm/*.osm.pbf
+data/osrm/*.osrm*
 *.osm.pbf
 *.osrm*
 

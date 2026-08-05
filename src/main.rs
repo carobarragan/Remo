@@ -21,8 +21,8 @@ use remo::{
         auth_user::AuthState,
         config::Config,
         wiring::{
-            build_auth_service, build_dispatch_service, build_matching_service,
-            build_offer_service, build_pool, build_tow_unit_service, init_tracing,
+            build_auth_service, build_dispatch_service, build_matching_service_with_osrm,
+            build_offer_service_with_osrm, build_pool, build_tow_unit_service, init_tracing,
         },
     },
     repositories::user_repository::{DynUserRepository, PgUserRepository},
@@ -103,8 +103,8 @@ async fn main() {
     let user_repo: DynUserRepository = Arc::new(PgUserRepository::new(pool.clone()));
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
-    let matching = build_matching_service(pool.clone());
-    let offer = build_offer_service(pool.clone());
+    let matching = build_matching_service_with_osrm(pool.clone(), config.osrm_url.clone());
+    let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
 
     // spawn the periodic offer expiration task (every 5 seconds)

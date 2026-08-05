@@ -20,7 +20,7 @@ use crate::{
         dispatch_service::{DispatchService, DynDispatchService},
         matching_service::{DynMatchingService, MatchingService},
         offer_service::{DynOfferService, OfferService},
-        route_engine::HaversineRouteEngine,
+        route_engine::{DynRouteEngine, HaversineRouteEngine, OsrmRouteEngine},
         tow_unit_service::{DynTowUnitService, TowUnitService},
     },
 };
@@ -85,20 +85,36 @@ pub fn build_tow_unit_service(pool: PgPool) -> DynTowUnitService {
 /// Builds the offer service from the pool (depends on matching + offer repo + dispatch repo).
 #[must_use]
 pub fn build_offer_service(pool: PgPool) -> DynOfferService {
+    build_offer_service_with_osrm(pool, None)
+}
+
+/// Builds the offer service with an optional OSRM URL for road routing.
+#[must_use]
+pub fn build_offer_service_with_osrm(pool: PgPool, osrm_url: Option<String>) -> DynOfferService {
     let offer_repo = Arc::new(PgOfferRepository::new(pool.clone()));
     let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
     let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
-    let matching = build_matching_service(pool);
+    let matching = build_matching_service_with_osrm(pool, osrm_url);
     Arc::new(OfferService::new(offer_repo, dispatch_repo, vehicle_repo, matching))
 }
 
 /// Builds the matching graph (repositories + route engine → matching service) from the pool.
 #[must_use]
 pub fn build_matching_service(pool: PgPool) -> DynMatchingService {
+    build_matching_service_with_osrm(pool, None)
+}
+
+/// Builds the matching graph with an optional OSRM URL. When `osrm_url` is `Some`, uses real
+/// road routing via OSRM; otherwise falls back to the haversine placeholder.
+#[must_use]
+pub fn build_matching_service_with_osrm(pool: PgPool, osrm_url: Option<String>) -> DynMatchingService {
     let dispatch_repo = Arc::new(PgDispatchRepository::new(pool.clone()));
     let vehicle_repo = Arc::new(PgVehicleRepository::new(pool.clone()));
     let tow_unit_repo = Arc::new(PgTowUnitRepository::new(pool));
-    let route_engine = Arc::new(HaversineRouteEngine::default());
+    let route_engine: DynRouteEngine = match osrm_url {
+        Some(url) => Arc::new(OsrmRouteEngine::new(url)),
+        None => Arc::new(HaversineRouteEngine::default()),
+    };
     Arc::new(MatchingService::new(
         dispatch_repo,
         vehicle_repo,

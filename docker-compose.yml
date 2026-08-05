@@ -1,0 +1,8 @@
+services:
+  osrm:
+    image: osrm/osrm-backend:latest
+    volumes:
+      - ./data/osrm:/data
+    ports:
+      - "5000:5000"
+    command: osrm-routed --algorithm mld /data/argentina-amba.osrm
