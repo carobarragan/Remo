@@ -56,6 +56,11 @@ pub trait DispatchServiceTrait: Send + Sync {
         request: &TransitionRequest,
     ) -> Result<DispatchResponse, AppError>;
 
+    /// Returns all dispatches, newest first, each enriched with its vehicle.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn list_dispatches(&self) -> Result<Vec<DispatchResponse>, AppError>;
+
     /// Lists a dispatch's transition events within the caller's scope.
     /// # Errors
     /// [`AppError::NotFound`] if not visible; [`AppError::Database`] on failure.
@@ -70,6 +75,7 @@ pub trait DispatchServiceTrait: Send + Sync {
 pub struct DispatchService {
     dispatch_repository: DynDispatchRepository,
     vehicle_repository: DynVehicleRepository,
+    offer_service: Option<crate::services::offer_service::DynOfferService>,
 }
 
 impl DispatchService {
@@ -82,7 +88,18 @@ impl DispatchService {
         Self {
             dispatch_repository,
             vehicle_repository,
+            offer_service: None,
         }
+    }
+
+    /// Injects the offer service so that `create_dispatch` auto-starts the offer cycle.
+    #[must_use]
+    pub fn with_offer_service(
+        mut self,
+        offer_service: crate::services::offer_service::DynOfferService,
+    ) -> Self {
+        self.offer_service = Some(offer_service);
+        self
     }
 }
 
@@ -136,6 +153,20 @@ impl DispatchServiceTrait for DispatchService {
             Err(e) => return Err(e),
         };
         info!("create_dispatch - completed id={}", dispatch.id);
+        // auto-start the offer cycle (best-effort: don't fail the dispatch)
+        let mut cycle_started = false;
+        if let Some(ref offer_service) = self.offer_service {
+            match offer_service.start_cycle(dispatch.id).await {
+                Ok(()) => cycle_started = true,
+                Err(e) => warn!("create_dispatch - offer cycle failed to start: {e:?}"),
+            }
+        }
+        // reload the dispatch so the response reflects the status change from start_cycle
+        let dispatch = if cycle_started {
+            self.load_dispatch(scope, dispatch.id).await.unwrap_or(dispatch)
+        } else {
+            dispatch
+        };
         Ok(DispatchResponse::from_parts(dispatch, vehicle))
     }
 
@@ -207,6 +238,21 @@ impl DispatchServiceTrait for DispatchService {
         };
         info!("transition - completed id={id} status={}", updated.status);
         Ok(DispatchResponse::from_parts(updated, vehicle))
+    }
+
+    async fn list_dispatches(&self) -> Result<Vec<DispatchResponse>, AppError> {
+        info!("list_dispatches - start");
+        let dispatches = self.dispatch_repository.find_all().await?;
+        let mut results = Vec::with_capacity(dispatches.len());
+        for dispatch in dispatches {
+            let vehicle = self
+                .vehicle_repository
+                .find_by_id(dispatch.vehicle_id)
+                .await?;
+            results.push(DispatchResponse::from_parts(dispatch, vehicle));
+        }
+        info!("list_dispatches - completed count={}", results.len());
+        Ok(results)
     }
 
     async fn list_events(
@@ -746,6 +792,7 @@ mod tests {
             status: DispatchStatus::Requested,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -760,6 +807,7 @@ mod tests {
             status,
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

@@ -1,12 +1,79 @@
+import { useCallback, useEffect, useState } from "react";
 import Header from "../components/Header";
+import { useToast } from "../components/Toast";
 import { useLang } from "../i18n";
-import { dispatchRows, accounting, balance } from "../data";
-import type { RowStatus } from "../types";
+import { accounting, balance } from "../data";
+import {
+  fetchDispatches,
+  fetchDispatchOffers,
+  transitionDispatch,
+  type DispatchResponse,
+  type OfferHistoryEntry,
+} from "../api";
+
+const STATUS_CLASS: Record<string, string> = {
+  requested: "live",
+  offered: "live",
+  assigned: "live",
+  on_route: "live",
+  on_site: "live",
+  towing: "live",
+  delivered: "ok",
+  entered_shop: "ok",
+  exited_shop: "ok",
+  cancelled: "off",
+  unserviceable: "off",
+};
+
+const CANCELLABLE = new Set([
+  "requested", "offered", "assigned", "on_route", "on_site", "towing",
+]);
 
 export default function Console() {
   const { t } = useLang();
-  const statusLabel = (s: RowStatus): string =>
-    ({ live: t("co.sLive"), ok: t("co.sDone"), late: t("co.sLate"), off: t("co.sCancel") }[s]);
+  const { toast } = useToast();
+  const [dispatches, setDispatches] = useState<DispatchResponse[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [offers, setOffers] = useState<OfferHistoryEntry[]>([]);
+  const [loadingOffers, setLoadingOffers] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setDispatches(await fetchDispatches());
+      setError("");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const toggleOffers = async (id: string) => {
+    if (expanded === id) {
+      setExpanded(null);
+      return;
+    }
+    setExpanded(id);
+    setLoadingOffers(true);
+    try {
+      setOffers(await fetchDispatchOffers(id));
+    } catch {
+      setOffers([]);
+    } finally {
+      setLoadingOffers(false);
+    }
+  };
+
+  const cancel = async (id: string) => {
+    try {
+      await transitionDispatch(id, "cancelled");
+      toast(t("co.cancelled"));
+      load();
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : String(e), "error");
+    }
+  };
 
   return (
     <div className="page-console">
@@ -29,65 +96,40 @@ export default function Console() {
           </div>
 
           <div className="kpis">
-            <div className="kpi"><span className="lbl">{t("co.kTotal")}</span><span className="n">342</span><span className="d"><span className="up">▲ 8%</span> {t("co.kVs")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kLive")}</span><span className="n live">5</span><span className="d">{t("co.kNow")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kEta")}</span><span className="n">27′</span><span className="d"><span className="up">▼ 3′</span> {t("co.kFaster")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kSla")}</span><span className="n">94%</span><span className="d">{t("co.kTarget")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kCost")}</span><span className="n">$8,64 M</span><span className="d">{t("co.kArs")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kBal")}</span><span className="n">$1,24 M</span><span className="d">{t("co.kPending")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kTotal")}</span><span className="n">{dispatches.length || "—"}</span><span className="d">{t("co.kNow")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kLive")}</span><span className="n live">{dispatches.filter((d) => STATUS_CLASS[d.status] === "live").length}</span><span className="d">{t("co.kNow")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kSla")}</span><span className="n">—</span><span className="d">{t("co.kTarget")}</span></div>
           </div>
+
+          {error && <p className="ms-error">{error}</p>}
 
           <div className="grid">
             <div className="col">
               <div className="panel">
-                <div className="panel-h"><h2>{t("co.volTitle")}</h2><span className="meta">{t("co.volMeta")}</span></div>
-                <div className="chart">
-                  <svg viewBox="0 0 620 132" preserveAspectRatio="none" role="img" aria-label="Daily dispatch volume, last 14 days">
-                    <line x1="0" y1="112" x2="620" y2="112" stroke="var(--line)" strokeWidth="1" />
-                    <line x1="0" y1="74" x2="620" y2="74" stroke="var(--line)" strokeWidth="1" />
-                    <line x1="0" y1="36" x2="620" y2="36" stroke="var(--line)" strokeWidth="1" />
-                    <path d="M0,86 L44,72 L89,90 L133,60 L177,66 L221,44 L266,52 L310,38 L354,58 L398,30 L442,46 L487,34 L531,50 L575,26 L620,40 L620,112 L0,112 Z" fill="var(--grid-fill)" />
-                    <polyline points="0,86 44,72 89,90 133,60 177,66 221,44 266,52 310,38 354,58 398,30 442,46 487,34 531,50 575,26 620,40" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                    <circle cx="575" cy="26" r="3.4" fill="var(--accent)" />
-                  </svg>
-                </div>
-                <div className="chart-foot"><span>{t("co.volFrom")}</span><span>{t("co.volPeak")}</span><span>{t("co.volToday")}</span></div>
-              </div>
-
-              <div className="panel">
-                <div className="panel-h"><h2>{t("co.dispTitle")}</h2><span className="meta">{t("co.dispMeta")}</span></div>
+                <div className="panel-h"><h2>{t("co.dispTitle")}</h2><span className="meta">{dispatches.length} {t("co.kTotal").toLowerCase()}</span></div>
                 <div className="tbl-scroll">
                   <table className="tbl">
                     <thead>
                       <tr>
                         <th>{t("co.colId")}</th>
                         <th>{t("co.colVeh")}</th>
-                        <th>{t("co.colIns")}</th>
-                        <th>{t("co.colEta")}</th>
                         <th>{t("co.colSt")}</th>
-                        <th className="num">{t("co.colCost")}</th>
+                        <th>{t("co.colDate")}</th>
+                        <th></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {dispatchRows.map((r) => (
-                        <tr key={r.id}>
-                          <td className="id">{r.id}</td>
-                          <td className="veh">{r.veh}<small>{r.sub}</small></td>
-                          <td>{r.insurer}</td>
-                          <td className="num">
-                            {r.status === "off" ? (
-                              "—"
-                            ) : r.act === null ? (
-                              `${r.est} / —`
-                            ) : (
-                              <span className={r.sla === "bad" ? "sla-bad" : "sla-ok"}>{r.est} / {r.act}</span>
-                            )}
-                          </td>
-                          <td>
-                            <span className={`st ${r.status}`}><span className="dot"></span>{statusLabel(r.status)}</span>
-                          </td>
-                          <td className="num">{r.cost}</td>
-                        </tr>
+                      {dispatches.map((d) => (
+                        <DispatchRow
+                          key={d.id}
+                          d={d}
+                          expanded={expanded === d.id}
+                          offers={expanded === d.id ? offers : []}
+                          loadingOffers={expanded === d.id && loadingOffers}
+                          onToggle={() => toggleOffers(d.id)}
+                          onCancel={() => cancel(d.id)}
+                          t={t}
+                        />
                       ))}
                     </tbody>
                   </table>
@@ -122,5 +164,85 @@ export default function Console() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function DispatchRow({
+  d,
+  expanded,
+  offers,
+  loadingOffers,
+  onToggle,
+  onCancel,
+  t,
+}: {
+  d: DispatchResponse;
+  expanded: boolean;
+  offers: OfferHistoryEntry[];
+  loadingOffers: boolean;
+  onToggle: () => void;
+  onCancel: () => void;
+  t: (k: string) => string;
+}) {
+  const cls = STATUS_CLASS[d.status] ?? "off";
+  const cancellable = CANCELLABLE.has(d.status);
+  const date = new Date(d.dttm_created).toLocaleDateString();
+
+  return (
+    <>
+      <tr className="co-row" onClick={onToggle} style={{ cursor: "pointer" }}>
+        <td className="id">{d.id.slice(0, 8)}</td>
+        <td className="veh">{d.vehicle.plate}</td>
+        <td>
+          <span className={`st ${cls}`}><span className="dot"></span>{d.status}</span>
+        </td>
+        <td>{date}</td>
+        <td className="co-actions">
+          {cancellable && (
+            <button
+              className="ms-btn ms-btn--reject co-cancel-btn"
+              onClick={(e) => { e.stopPropagation(); onCancel(); }}
+            >
+              {t("co.cancel")}
+            </button>
+          )}
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="co-offers-row">
+          <td colSpan={5}>
+            <div className="co-offers">
+              <strong>{t("co.offersTitle")}</strong>
+              {loadingOffers && <p className="co-offers__loading">{t("co.offersLoading")}</p>}
+              {!loadingOffers && offers.length === 0 && (
+                <p className="co-offers__empty">{t("co.offersNone")}</p>
+              )}
+              {!loadingOffers && offers.length > 0 && (
+                <table className="co-offers__tbl">
+                  <thead>
+                    <tr>
+                      <th>{t("co.offerUnit")}</th>
+                      <th>{t("co.offerOutcome")}</th>
+                      <th>{t("co.offerAt")}</th>
+                      <th>{t("co.offerResp")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {offers.map((o) => (
+                      <tr key={o.offer_id}>
+                        <td>{o.unit_id.slice(0, 8)}</td>
+                        <td><span className={`co-outcome co-outcome--${o.outcome}`}>{o.outcome}</span></td>
+                        <td>{new Date(o.offered_at).toLocaleTimeString()}</td>
+                        <td>{o.responded_at ? new Date(o.responded_at).toLocaleTimeString() : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

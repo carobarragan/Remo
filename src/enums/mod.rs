@@ -5,6 +5,7 @@ pub mod capability_enum;
 pub mod dispatch_status_enum;
 pub mod drivetrain_enum;
 pub mod fuel_type_enum;
+pub mod offer_outcome_enum;
 pub mod role_enum;
 pub mod tow_type_enum;
 pub mod transmission_enum;

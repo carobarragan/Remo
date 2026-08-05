@@ -118,6 +118,9 @@ impl TowUnitRepository for SeededTowUnitRepository {
     async fn find_available(&self) -> Result<Vec<TowUnit>, AppError> {
         Ok(self.units.clone())
     }
+    async fn find_by_operator(&self, _user_id: Uuid) -> Result<Vec<TowUnit>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Builds an available [`TowUnit`] at the given position with the given type and capabilities.
@@ -131,6 +134,7 @@ fn unit(tow_type: TowType, capabilities: Vec<String>, lat: f64, lon: f64) -> Tow
         lat,
         lon,
         status: UnitStatus::Available,
+        operator_user_id: None,
         dttm_created: now,
         dttm_updated: now,
     }

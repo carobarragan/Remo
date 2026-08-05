@@ -27,11 +27,16 @@ pub trait TowUnitRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure.
     async fn find_available(&self) -> Result<Vec<TowUnit>, AppError>;
+
+    /// Returns all tow units owned by the given operator.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_by_operator(&self, user_id: Uuid) -> Result<Vec<TowUnit>, AppError>;
 }
 
 /// `tow_unit` columns, listed once.
 const SELECT_FIELDS: &str =
-    "id, plate, tow_type, capabilities, lat, lon, status, dttm_created, dttm_updated";
+    "id, plate, tow_type, capabilities, lat, lon, status, operator_user_id, dttm_created, dttm_updated";
 
 /// [`TowUnitRepository`] over a PostgreSQL pool.
 pub struct PgTowUnitRepository {
@@ -56,8 +61,8 @@ impl TowUnitRepository for PgTowUnitRepository {
     #[instrument(skip(self))]
     async fn create(&self, unit: &NewTowUnit) -> Result<TowUnit, AppError> {
         let sql = format!(
-            "INSERT INTO tow_unit (id, plate, tow_type, capabilities, lat, lon) \
-             VALUES ($1, $2, $3, $4, $5, $6) RETURNING {SELECT_FIELDS}"
+            "INSERT INTO tow_unit (id, plate, tow_type, capabilities, lat, lon, operator_user_id) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING {SELECT_FIELDS}"
         );
         let args = match Args::new()
             .push(Uuid::new_v4())
@@ -66,6 +71,7 @@ impl TowUnitRepository for PgTowUnitRepository {
             .push(unit.capabilities.clone())
             .push(unit.lat)
             .push(unit.lon)
+            .push(unit.operator_user_id)
             .build()
         {
             Ok(args) => args,
@@ -81,6 +87,19 @@ impl TowUnitRepository for PgTowUnitRepository {
     async fn find_available(&self) -> Result<Vec<TowUnit>, AppError> {
         let sql = format!("SELECT {SELECT_FIELDS} FROM tow_unit WHERE status = 'available'");
         let args = match Args::new().build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
+    }
+
+    /// Returns all tow units owned by the given operator.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    #[instrument(skip(self))]
+    async fn find_by_operator(&self, user_id: Uuid) -> Result<Vec<TowUnit>, AppError> {
+        let sql = format!("SELECT {SELECT_FIELDS} FROM tow_unit WHERE operator_user_id = $1");
+        let args = match Args::new().push(user_id).build() {
             Ok(args) => args,
             Err(e) => return Err(e),
         };
@@ -128,6 +147,7 @@ mod tests {
             capabilities: vec![],
             lat: -34.6,
             lon: -58.4,
+            operator_user_id: None,
         }
     }
 
@@ -142,9 +162,25 @@ mod tests {
             lat: -34.6,
             lon: -58.4,
             status: UnitStatus::Available,
+            operator_user_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
+    }
+
+    /// Scenario:
+    /// The mocked repository is asked for units belonging to an operator
+    /// Expectation:
+    /// It returns the stubbed list
+    #[tokio::test]
+    async fn when_find_by_operator_should_return_units() {
+        let user_id = Uuid::new_v4();
+        let mut mock = MockTowUnitRepository::new();
+        mock.expect_find_by_operator()
+            .return_once(|_| Ok(vec![make_unit("TOW001")]));
+
+        let units = mock.find_by_operator(user_id).await.unwrap();
+        assert_eq!(1, units.len());
     }
 }
 

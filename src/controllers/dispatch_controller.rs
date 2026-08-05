@@ -25,10 +25,19 @@ use crate::{
 /// Mounts the dispatch routes onto a router carrying [`DynDispatchService`] state.
 pub fn router() -> Router<DynDispatchService> {
     Router::new()
-        .route(PATH_DISPATCHES, post(create_dispatch))
+        .route(PATH_DISPATCHES, get(list_dispatches).post(create_dispatch))
         .route(PATH_DISPATCH_BY_ID, get(get_dispatch))
         .route(PATH_DISPATCH_TRANSITIONS, post(transition_dispatch))
         .route(PATH_DISPATCH_EVENTS, get(list_dispatch_events))
+}
+
+/// Lists all dispatches, newest first. Dispatcher-only.
+async fn list_dispatches(
+    _guard: RequireRole<DriverOrDispatcher>,
+    State(dispatch): State<DynDispatchService>,
+) -> Result<Json<Vec<DispatchResponse>>, AppError> {
+    let dispatches = dispatch.list_dispatches().await?;
+    Ok(Json(dispatches))
 }
 
 /// Opens a new dispatch; `201 Created` on success.

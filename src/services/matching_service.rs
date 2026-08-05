@@ -620,6 +620,7 @@ mod tests {
             status: crate::enums::dispatch_status_enum::DispatchStatus::Requested,
             incident_lat: Some(-34.6037),
             incident_lon: Some(-58.3816),
+            assigned_unit_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -660,6 +661,7 @@ mod tests {
             lat: -34.6,
             lon: -58.4,
             status: UnitStatus::Available,
+            operator_user_id: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

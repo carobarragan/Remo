@@ -61,4 +61,13 @@ pub const PATH_DISPATCH_CANDIDATES: &str = "/dispatches/:id/candidates";
 /// Full candidates path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCH_CANDIDATES: &str = "/api/v1/dispatches/{id}/candidates";
 
+/// Respond to an offer (axum capture syntax).
+pub const PATH_OFFER_RESPOND: &str = "/offers/:id/respond";
+
+/// Pending offers for the current operator.
+pub const PATH_OFFERS_PENDING: &str = "/offers/pending";
+
+/// Offer history for a dispatch (axum capture syntax).
+pub const PATH_DISPATCH_OFFERS: &str = "/dispatches/:id/offers";
+
 // End of File

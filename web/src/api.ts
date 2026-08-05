@@ -46,6 +46,11 @@ export interface CreateDispatchBody {
 
 async function req<T>(path: string, init: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, init);
+  if (res.status === 401) {
+    clearToken();
+    window.location.href = "/login";
+    throw new Error("session expired");
+  }
   const text = await res.text();
   if (!res.ok) {
     let msg = text;
@@ -92,6 +97,30 @@ export interface CandidateResponse {
   eta_seconds: number;
 }
 
+export interface PendingOffer {
+  offer_id: string;
+  dispatch_id: string;
+  offered_at: string;
+  expires_at: string;
+  incident_lat: number | null;
+  incident_lon: number | null;
+  vehicle_plate: string;
+}
+
+export interface OfferRespondResult {
+  offer_id: string;
+  outcome: string;
+  dispatch_id: string;
+}
+
+/** GET /dispatches — all dispatches, newest first (dispatcher view). */
+export async function fetchDispatches(): Promise<DispatchResponse[]> {
+  return req<DispatchResponse[]>("/dispatches", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
 /** POST /dispatches — opens a dispatch; the backend derives the vehicle's compatibility. */
 export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
   return req<DispatchResponse>("/dispatches", {
@@ -106,5 +135,53 @@ export async function fetchCandidates(dispatchId: string): Promise<CandidateResp
   return req<CandidateResponse[]>(`/dispatches/${dispatchId}/candidates`, {
     method: "GET",
     headers: { ...authHeaders() },
+  });
+}
+
+/** GET /offers/pending — pending offers for the current tow operator. */
+export async function fetchPendingOffers(): Promise<PendingOffer[]> {
+  return req<PendingOffer[]>("/offers/pending", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export interface OfferHistoryEntry {
+  offer_id: string;
+  unit_id: string;
+  outcome: string;
+  offered_at: string;
+  responded_at: string | null;
+}
+
+/** GET /dispatches/{id}/offers — offer history for a dispatch (dispatcher view). */
+export async function fetchDispatchOffers(dispatchId: string): Promise<OfferHistoryEntry[]> {
+  return req<OfferHistoryEntry[]>(`/dispatches/${dispatchId}/offers`, {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+/** POST /dispatches/{id}/transitions — transition a dispatch to a new status. */
+export async function transitionDispatch(
+  dispatchId: string,
+  to: string
+): Promise<DispatchResponse> {
+  return req<DispatchResponse>(`/dispatches/${dispatchId}/transitions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ to }),
+  });
+}
+
+/** POST /offers/{id}/respond — accept or reject an offer. */
+export async function respondToOffer(
+  offerId: string,
+  action: "accept" | "reject"
+): Promise<OfferRespondResult> {
+  return req<OfferRespondResult>(`/offers/${offerId}/respond`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ action }),
   });
 }

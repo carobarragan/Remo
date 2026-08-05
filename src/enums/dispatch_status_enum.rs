@@ -17,6 +17,8 @@ use crate::enums::role_enum::Role;
 pub enum DispatchStatus {
     /// The incident was reported; no tow has been assigned yet.
     Requested,
+    /// An offer is pending to a tow operator.
+    Offered,
     /// A tow accepted the offer and is committed to the job.
     Assigned,
     /// The tow is driving to the incident site.
@@ -33,6 +35,8 @@ pub enum DispatchStatus {
     ExitedShop,
     /// Terminal: the dispatch was cancelled before delivery.
     Cancelled,
+    /// Terminal: all retry attempts exhausted, no operator available.
+    Unserviceable,
 }
 
 impl DispatchStatus {
@@ -41,11 +45,15 @@ impl DispatchStatus {
     #[must_use]
     pub fn next_states(self) -> &'static [DispatchStatus] {
         use DispatchStatus::{
-            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, OnRoute, OnSite, Requested,
-            Towing,
+            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, Offered, OnRoute, OnSite,
+            Requested, Towing, Unserviceable,
         };
         match self {
-            Requested => &[Assigned, Cancelled],
+            // A dispatcher may manually assign (bypassing offer cycle) or go through Offered.
+            Requested => &[Offered, Assigned, Cancelled],
+            // Offer cycle: retry (Offered), accept (Assigned), roll back (Requested),
+            // exhaust retries (Unserviceable), or cancel.
+            Offered => &[Assigned, Offered, Requested, Unserviceable, Cancelled],
             Assigned => &[OnRoute, Cancelled],
             OnRoute => &[OnSite, Cancelled],
             OnSite => &[Towing, Cancelled],
@@ -54,7 +62,7 @@ impl DispatchStatus {
             // cancellation is no longer meaningful, so it is not offered here.
             Delivered => &[EnteredShop],
             EnteredShop => &[ExitedShop],
-            ExitedShop | Cancelled => &[],
+            ExitedShop | Cancelled | Unserviceable => &[],
         }
     }
 
@@ -94,11 +102,12 @@ impl DispatchStatus {
     #[must_use]
     pub fn as_str(self) -> &'static str {
         use DispatchStatus::{
-            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, OnRoute, OnSite, Requested,
-            Towing,
+            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, Offered, OnRoute, OnSite,
+            Requested, Towing, Unserviceable,
         };
         match self {
             Requested => "requested",
+            Offered => "offered",
             Assigned => "assigned",
             OnRoute => "on_route",
             OnSite => "on_site",
@@ -107,6 +116,7 @@ impl DispatchStatus {
             EnteredShop => "entered_shop",
             ExitedShop => "exited_shop",
             Cancelled => "cancelled",
+            Unserviceable => "unserviceable",
         }
     }
 
@@ -115,11 +125,12 @@ impl DispatchStatus {
     /// [`UnknownStatus`](UnknownStatus) if the text matches no known status.
     pub fn parse(text: &str) -> Result<Self, UnknownStatus> {
         use DispatchStatus::{
-            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, OnRoute, OnSite, Requested,
-            Towing,
+            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, Offered, OnRoute, OnSite,
+            Requested, Towing, Unserviceable,
         };
         match text {
             "requested" => Ok(Requested),
+            "offered" => Ok(Offered),
             "assigned" => Ok(Assigned),
             "on_route" => Ok(OnRoute),
             "on_site" => Ok(OnSite),
@@ -128,6 +139,7 @@ impl DispatchStatus {
             "entered_shop" => Ok(EnteredShop),
             "exited_shop" => Ok(ExitedShop),
             "cancelled" => Ok(Cancelled),
+            "unserviceable" => Ok(Unserviceable),
             other => Err(UnknownStatus(other.to_string())),
         }
     }
@@ -136,8 +148,8 @@ impl DispatchStatus {
     #[must_use]
     pub fn authorized_roles(self) -> &'static [Role] {
         use DispatchStatus::{
-            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, OnRoute, OnSite, Requested,
-            Towing,
+            Assigned, Cancelled, Delivered, EnteredShop, ExitedShop, Offered, OnRoute, OnSite,
+            Requested, Towing, Unserviceable,
         };
         use Role::{Dispatcher, Driver, ShopStaff, TowOperator};
         match self {
@@ -145,6 +157,8 @@ impl DispatchStatus {
             EnteredShop | ExitedShop => &[ShopStaff],
             Cancelled => &[Driver, Dispatcher, TowOperator],
             Requested => &[Driver, Dispatcher],
+            // System-driven; Dispatcher is the fallback actor.
+            Offered | Unserviceable => &[Dispatcher],
         }
     }
 }
@@ -190,11 +204,12 @@ mod tests {
     use rstest::rstest;
 
     /// Scenario:
-    /// Each legal step of the happy path, from request to shop exit
+    /// Each legal step of the happy path, from request through offer cycle to shop exit
     /// Expectation:
     /// Every step is accepted and lands on the documented next state
     #[rstest]
-    #[case(DispatchStatus::Requested, DispatchStatus::Assigned)]
+    #[case(DispatchStatus::Requested, DispatchStatus::Offered)]
+    #[case(DispatchStatus::Offered, DispatchStatus::Assigned)]
     #[case(DispatchStatus::Assigned, DispatchStatus::OnRoute)]
     #[case(DispatchStatus::OnRoute, DispatchStatus::OnSite)]
     #[case(DispatchStatus::OnSite, DispatchStatus::Towing)]
@@ -209,11 +224,24 @@ mod tests {
     }
 
     /// Scenario:
+    /// Dispatcher manually assigns without going through the offer cycle
+    /// Expectation:
+    /// Requested → Assigned is accepted (manual assignment bypass)
+    #[test]
+    fn when_dispatcher_manually_assigns_should_bypass_offer_cycle() {
+        assert_eq!(
+            Ok(DispatchStatus::Assigned),
+            DispatchStatus::Requested.transition_to(DispatchStatus::Assigned)
+        );
+    }
+
+    /// Scenario:
     /// Cancellation requested from each active dispatch state
     /// Expectation:
     /// The state reports itself cancellable and the transition is accepted
     #[rstest]
     #[case(DispatchStatus::Requested)]
+    #[case(DispatchStatus::Offered)]
     #[case(DispatchStatus::Assigned)]
     #[case(DispatchStatus::OnRoute)]
     #[case(DispatchStatus::OnSite)]
@@ -249,6 +277,7 @@ mod tests {
     #[case(DispatchStatus::Requested, DispatchStatus::Towing)] // skips ahead
     #[case(DispatchStatus::OnSite, DispatchStatus::Requested)] // moves backwards
     #[case(DispatchStatus::Assigned, DispatchStatus::Delivered)] // skips ahead
+    #[case(DispatchStatus::Offered, DispatchStatus::Towing)] // skips ahead from offer
     fn when_transition_is_not_a_legal_successor_should_fail(
         #[case] from: DispatchStatus,
         #[case] to: DispatchStatus,
@@ -260,12 +289,13 @@ mod tests {
     }
 
     /// Scenario:
-    /// The two terminal states are asked to move anywhere
+    /// The terminal states are asked to move anywhere
     /// Expectation:
     /// They report terminal, expose no successors, and reject every transition
     #[rstest]
     #[case(DispatchStatus::ExitedShop)]
     #[case(DispatchStatus::Cancelled)]
+    #[case(DispatchStatus::Unserviceable)]
     fn when_state_is_terminal_should_have_no_transitions(#[case] from: DispatchStatus) {
         assert!(from.is_terminal());
         assert!(from.next_states().is_empty());
@@ -282,6 +312,7 @@ mod tests {
     /// None of the active or custody states report as terminal
     #[rstest]
     #[case(DispatchStatus::Requested)]
+    #[case(DispatchStatus::Offered)]
     #[case(DispatchStatus::Towing)]
     #[case(DispatchStatus::Delivered)]
     #[case(DispatchStatus::EnteredShop)]
@@ -316,9 +347,11 @@ mod tests {
     /// The snake_case form matches the domain vocabulary
     #[rstest]
     #[case(DispatchStatus::Requested, "requested")]
+    #[case(DispatchStatus::Offered, "offered")]
     #[case(DispatchStatus::OnRoute, "on_route")]
     #[case(DispatchStatus::EnteredShop, "entered_shop")]
     #[case(DispatchStatus::Cancelled, "cancelled")]
+    #[case(DispatchStatus::Unserviceable, "unserviceable")]
     fn when_display_status_should_render_canonical_form(
         #[case] status: DispatchStatus,
         #[case] expected: &str,

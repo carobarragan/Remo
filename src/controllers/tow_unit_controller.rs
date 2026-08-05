@@ -32,10 +32,10 @@ pub fn router() -> Router<DynTowUnitService> {
 )]
 pub async fn register_tow_unit(
     State(service): State<DynTowUnitService>,
-    _guard: RequireRole<TowOperatorOrDispatcher>,
+    guard: RequireRole<TowOperatorOrDispatcher>,
     Json(request): Json<CreateTowUnitRequest>,
 ) -> Result<(StatusCode, Json<TowUnitResponse>), AppError> {
-    match service.register(&request).await {
+    match service.register(&request, Some(guard.user_id)).await {
         Ok(response) => Ok((StatusCode::CREATED, Json(response))),
         Err(e) => Err(e),
     }
@@ -64,7 +64,7 @@ mod tests {
     #[tokio::test]
     async fn when_register_unit_succeeds_should_return_created() {
         let mut mock = MockTowUnitServiceTrait::new();
-        mock.expect_register().return_once(|_| Ok(stub_response()));
+        mock.expect_register().return_once(|_, _| Ok(stub_response()));
 
         let response = register_tow_unit(
             State(Arc::new(mock)),
@@ -85,7 +85,7 @@ mod tests {
     async fn when_register_unit_is_invalid_should_return_bad_request() {
         let mut mock = MockTowUnitServiceTrait::new();
         mock.expect_register()
-            .return_once(|_| Err(AppError::BadRequest("invalid".to_string())));
+            .return_once(|_, _| Err(AppError::BadRequest("invalid".to_string())));
 
         let response = register_tow_unit(
             State(Arc::new(mock)),
