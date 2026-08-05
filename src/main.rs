@@ -174,6 +174,24 @@ async fn main() {
     };
     info!("listening on http://{}", config.bind_addr);
 
+    // Auto-launch the fleet simulator if SIM_ENABLED=true
+    if std::env::var("SIM_ENABLED").unwrap_or_default() == "true" {
+        let sim_count = std::env::var("SIM_UNIT_COUNT").unwrap_or_else(|_| "3".to_string());
+        info!("launching simulator with {sim_count} units...");
+        let exe = std::env::current_exe().unwrap_or_default();
+        let sim_path = exe.with_file_name(if cfg!(windows) { "simulator.exe" } else { "simulator" });
+        match std::process::Command::new(&sim_path)
+            .env("SIM_UNIT_COUNT", &sim_count)
+            .env("REMO_API_URL", format!("http://{}", config.bind_addr))
+            .stdout(std::process::Stdio::inherit())
+            .stderr(std::process::Stdio::inherit())
+            .spawn()
+        {
+            Ok(_) => info!("simulator started"),
+            Err(e) => error!("failed to start simulator: {e}"),
+        }
+    }
+
     match axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await {
         Ok(()) => {}
         Err(e) => {

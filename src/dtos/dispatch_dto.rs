@@ -53,6 +53,12 @@ pub struct DispatchResponse {
     /// The tow unit assigned to this dispatch, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assigned_unit_id: Option<uuid::Uuid>,
+    /// Incident latitude.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incident_lat: Option<f64>,
+    /// Incident longitude.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incident_lon: Option<f64>,
 }
 
 impl DispatchResponse {
@@ -66,6 +72,8 @@ impl DispatchResponse {
             dttm_updated: dispatch.dttm_updated,
             vehicle: VehicleResponse::from(vehicle),
             assigned_unit_id: dispatch.assigned_unit_id,
+            incident_lat: dispatch.incident_lat,
+            incident_lon: dispatch.incident_lon,
         }
     }
 }

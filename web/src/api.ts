@@ -31,6 +31,9 @@ export interface DispatchResponse {
   dttm_created: number;
   dttm_updated: number;
   vehicle: VehicleResponse;
+  assigned_unit_id?: string;
+  incident_lat?: number;
+  incident_lon?: number;
 }
 
 export interface CreateDispatchBody {

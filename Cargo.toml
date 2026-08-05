@@ -2,6 +2,7 @@
 name = "remo"
 version = "0.1.0"
 edition = "2024"
+default-run = "remo"
 
 # Library-first. The server binary (composition root) lands when there is a wiring layer
 # to serve; the simulator binary, in phase 3.
