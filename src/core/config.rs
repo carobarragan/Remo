@@ -16,6 +16,8 @@ pub struct Config {
     pub jwt_ttl_secs: i64,
     /// Allowed CORS origin. Defaults to `http://localhost:5173` (Vite dev server).
     pub allowed_origin: String,
+    /// OSRM base URL. When set, the server uses real road routing instead of haversine.
+    pub osrm_url: Option<String>,
 }
 
 impl Config {
@@ -46,12 +48,14 @@ impl Config {
             .unwrap_or(900);
         let allowed_origin =
             std::env::var("ALLOWED_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".to_string());
+        let osrm_url = std::env::var("OSRM_URL").ok();
         Ok(Self {
             database_url,
             bind_addr,
             jwt_secret,
             jwt_ttl_secs,
             allowed_origin,
+            osrm_url,
         })
     }
 }

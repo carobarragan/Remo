@@ -34,6 +34,9 @@ pub const PATH_TOW_UNITS: &str = "/tow-units";
 /// Full tow-units path for the OpenAPI docs.
 pub const PATH_API_V1_TOW_UNITS: &str = "/api/v1/tow-units";
 
+/// Position update route for a tow unit (axum capture syntax).
+pub const PATH_TOW_UNIT_POSITION: &str = "/tow-units/:id/position";
+
 /// Auth router mount prefix (relative routes live below it).
 pub const PATH_API_V1_AUTH: &str = "/api/v1/auth";
 
@@ -69,5 +72,11 @@ pub const PATH_OFFERS_PENDING: &str = "/offers/pending";
 
 /// Offer history for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_OFFERS: &str = "/dispatches/:id/offers";
+
+/// SSE tracking route for a dispatch (axum capture syntax).
+pub const PATH_DISPATCH_TRACK: &str = "/dispatches/:id/track";
+
+/// SSE fleet positions route.
+pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
 
 // End of File

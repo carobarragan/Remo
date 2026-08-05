@@ -31,6 +31,9 @@ export interface DispatchResponse {
   dttm_created: number;
   dttm_updated: number;
   vehicle: VehicleResponse;
+  assigned_unit_id?: string;
+  incident_lat?: number;
+  incident_lon?: number;
 }
 
 export interface CreateDispatchBody {
@@ -184,4 +187,14 @@ export async function respondToOffer(
     headers: { "content-type": "application/json", ...authHeaders() },
     body: JSON.stringify({ action }),
   });
+}
+
+/** SSE URL for tracking a dispatch's assigned tow unit. */
+export function trackDispatchUrl(dispatchId: string): string {
+  return `${BASE}/dispatches/${dispatchId}/track`;
+}
+
+/** SSE URL for all fleet positions (dispatcher). */
+export function fleetPositionsUrl(): string {
+  return `${BASE}/fleet/positions`;
 }

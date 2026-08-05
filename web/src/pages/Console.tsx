@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../components/Header";
 import { useToast } from "../components/Toast";
 import { useLang } from "../i18n";
@@ -7,9 +7,11 @@ import {
   fetchDispatches,
   fetchDispatchOffers,
   transitionDispatch,
+  fleetPositionsUrl,
   type DispatchResponse,
   type OfferHistoryEntry,
 } from "../api";
+import LiveMap from "../components/LiveMap";
 
 const STATUS_CLASS: Record<string, string> = {
   requested: "live",
@@ -25,9 +27,31 @@ const STATUS_CLASS: Record<string, string> = {
   unserviceable: "off",
 };
 
+const STATUS_PRIORITY: Record<string, number> = {
+  requested: 0,
+  offered: 1,
+  assigned: 2,
+  on_route: 3,
+  on_site: 4,
+  towing: 5,
+  delivered: 6,
+  entered_shop: 7,
+  exited_shop: 8,
+  cancelled: 9,
+  unserviceable: 10,
+};
+
 const CANCELLABLE = new Set([
   "requested", "offered", "assigned", "on_route", "on_site", "towing",
 ]);
+
+function elapsed(ms: number): string {
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  return `${hrs}h ${mins % 60}m`;
+}
 
 export default function Console() {
   const { t } = useLang();
@@ -37,6 +61,9 @@ export default function Console() {
   const [offers, setOffers] = useState<OfferHistoryEntry[]>([]);
   const [loadingOffers, setLoadingOffers] = useState(false);
   const [error, setError] = useState("");
+  const [unitCount, setUnitCount] = useState(0);
+  const [focusUnit, setFocusUnit] = useState<string | undefined>();
+  const [, setTick] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -49,20 +76,35 @@ export default function Console() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Tick every 30s to refresh elapsed times
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Sort dispatches: active first (by urgency), then completed/cancelled
+  const sorted = useMemo(() =>
+    [...dispatches].sort((a, b) => {
+      const pa = STATUS_PRIORITY[a.status] ?? 99;
+      const pb = STATUS_PRIORITY[b.status] ?? 99;
+      if (pa !== pb) return pa - pb;
+      return b.dttm_created - a.dttm_created;
+    }), [dispatches]);
+
+  // Incidents for the map
+  const incidents = useMemo(() =>
+    dispatches
+      .filter((d) => STATUS_CLASS[d.status] === "live" && d.incident_lat != null && d.incident_lon != null)
+      .map((d) => ({ id: d.id, lat: d.incident_lat!, lon: d.incident_lon!, label: `${d.vehicle.plate} · ${d.status}` })),
+    [dispatches]);
+
   const toggleOffers = async (id: string) => {
-    if (expanded === id) {
-      setExpanded(null);
-      return;
-    }
+    if (expanded === id) { setExpanded(null); return; }
     setExpanded(id);
     setLoadingOffers(true);
-    try {
-      setOffers(await fetchDispatchOffers(id));
-    } catch {
-      setOffers([]);
-    } finally {
-      setLoadingOffers(false);
-    }
+    try { setOffers(await fetchDispatchOffers(id)); }
+    catch { setOffers([]); }
+    finally { setLoadingOffers(false); }
   };
 
   const cancel = async (id: string) => {
@@ -74,6 +116,16 @@ export default function Console() {
       toast(e instanceof Error ? e.message : String(e), "error");
     }
   };
+
+  const handleRowLocate = (d: DispatchResponse) => {
+    if (d.assigned_unit_id) {
+      setFocusUnit(d.assigned_unit_id);
+      setTimeout(() => setFocusUnit(undefined), 500);
+    }
+  };
+
+  const liveCount = dispatches.filter((d) => STATUS_CLASS[d.status] === "live").length;
+  const pendingCount = dispatches.filter((d) => d.status === "requested" || d.status === "offered").length;
 
   return (
     <div className="page-console">
@@ -97,11 +149,30 @@ export default function Console() {
 
           <div className="kpis">
             <div className="kpi"><span className="lbl">{t("co.kTotal")}</span><span className="n">{dispatches.length || "—"}</span><span className="d">{t("co.kNow")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kLive")}</span><span className="n live">{dispatches.filter((d) => STATUS_CLASS[d.status] === "live").length}</span><span className="d">{t("co.kNow")}</span></div>
-            <div className="kpi"><span className="lbl">{t("co.kSla")}</span><span className="n">—</span><span className="d">{t("co.kTarget")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kLive")}</span><span className="n live">{liveCount}</span><span className="d">{t("co.kNow")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kUnassigned")}</span><span className={`n${pendingCount > 0 ? " urgent" : ""}`}>{pendingCount}</span><span className="d">{t("co.kNow")}</span></div>
+            <div className="kpi"><span className="lbl">{t("co.kUnits")}</span><span className="n">{unitCount || "—"}</span><span className="d">{t("co.kNow")}</span></div>
           </div>
 
           {error && <p className="ms-error">{error}</p>}
+
+          <div className="panel">
+            <div className="panel-h">
+              <h2>{t("co.fleetMap")}</h2>
+              <span className="meta">
+                {unitCount > 0
+                  ? `${unitCount} ${t("co.fleetUnits")}`
+                  : t("co.fleetNone")}
+              </span>
+            </div>
+            <LiveMap
+              sseUrl={fleetPositionsUrl()}
+              height={400}
+              incidents={incidents}
+              onUnitCount={setUnitCount}
+              focusUnit={focusUnit}
+            />
+          </div>
 
           <div className="grid">
             <div className="col">
@@ -114,12 +185,13 @@ export default function Console() {
                         <th>{t("co.colId")}</th>
                         <th>{t("co.colVeh")}</th>
                         <th>{t("co.colSt")}</th>
+                        <th>{t("co.colElapsed")}</th>
                         <th>{t("co.colDate")}</th>
                         <th></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {dispatches.map((d) => (
+                      {sorted.map((d) => (
                         <DispatchRow
                           key={d.id}
                           d={d}
@@ -128,6 +200,7 @@ export default function Console() {
                           loadingOffers={expanded === d.id && loadingOffers}
                           onToggle={() => toggleOffers(d.id)}
                           onCancel={() => cancel(d.id)}
+                          onLocate={() => handleRowLocate(d)}
                           t={t}
                         />
                       ))}
@@ -174,6 +247,7 @@ function DispatchRow({
   loadingOffers,
   onToggle,
   onCancel,
+  onLocate,
   t,
 }: {
   d: DispatchResponse;
@@ -182,22 +256,34 @@ function DispatchRow({
   loadingOffers: boolean;
   onToggle: () => void;
   onCancel: () => void;
+  onLocate: () => void;
   t: (k: string) => string;
 }) {
   const cls = STATUS_CLASS[d.status] ?? "off";
   const cancellable = CANCELLABLE.has(d.status);
+  const isLive = cls === "live";
   const date = new Date(d.dttm_created).toLocaleDateString();
 
   return (
     <>
-      <tr className="co-row" onClick={onToggle} style={{ cursor: "pointer" }}>
+      <tr className={`co-row${isLive ? " co-row--live" : ""}`} onClick={onToggle} style={{ cursor: "pointer" }}>
         <td className="id">{d.id.slice(0, 8)}</td>
         <td className="veh">{d.vehicle.plate}</td>
         <td>
           <span className={`st ${cls}`}><span className="dot"></span>{d.status}</span>
         </td>
+        <td className="elapsed">{isLive ? elapsed(d.dttm_created) : "—"}</td>
         <td>{date}</td>
         <td className="co-actions">
+          {d.assigned_unit_id && (
+            <button
+              className="ms-btn co-locate-btn"
+              title="Ver en mapa"
+              onClick={(e) => { e.stopPropagation(); onLocate(); }}
+            >
+              📍
+            </button>
+          )}
           {cancellable && (
             <button
               className="ms-btn ms-btn--reject co-cancel-btn"
@@ -210,7 +296,7 @@ function DispatchRow({
       </tr>
       {expanded && (
         <tr className="co-offers-row">
-          <td colSpan={5}>
+          <td colSpan={6}>
             <div className="co-offers">
               <strong>{t("co.offersTitle")}</strong>
               {loadingOffers && <p className="co-offers__loading">{t("co.offersLoading")}</p>}

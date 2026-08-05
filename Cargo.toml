@@ -2,9 +2,18 @@
 name = "remo"
 version = "0.1.0"
 edition = "2024"
+default-run = "remo"
 
 # Library-first. The server binary (composition root) lands when there is a wiring layer
 # to serve; the simulator binary, in phase 3.
+
+[[bin]]
+name = "remo"
+path = "src/main.rs"
+
+[[bin]]
+name = "simulator"
+path = "src/bin/simulator.rs"
 
 [dependencies]
 axum = { version = "0.7", features = ["macros"] }
@@ -23,6 +32,10 @@ argon2 = "0.5"
 jsonwebtoken = "9"
 tower-http = { version = "0.5", features = ["cors"] }
 tower_governor = "0.4"
+reqwest = { version = "0.12", features = ["json"] }
+rand = "0.8"
+serde_json = "1"
+tokio-stream = { version = "0.1", features = ["sync"] }
 
 [dev-dependencies]
 rstest = "0.23"
@@ -30,6 +43,7 @@ mockall = "0.13"
 tower = { version = "0.4", features = ["util"] }
 http-body-util = "0.1"
 serde_json = "1"
+mockito = "1"
 
 # ─── Lints ───────────────────────────────────────────────────────────────────
 # Enforced across cargo build / clippy / test. CI runs `cargo clippy -- -D warnings`.

@@ -32,6 +32,12 @@ pub trait TowUnitRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure.
     async fn find_by_operator(&self, user_id: Uuid) -> Result<Vec<TowUnit>, AppError>;
+
+    /// Updates the position of a tow unit owned by the given operator.
+    /// Returns [`AppError::NotFound`] if no matching unit exists (wrong owner or id).
+    /// # Errors
+    /// [`AppError::Database`] on query failure; [`AppError::NotFound`] if no row matched.
+    async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError>;
 }
 
 /// `tow_unit` columns, listed once.
@@ -104,6 +110,30 @@ impl TowUnitRepository for PgTowUnitRepository {
             Err(e) => return Err(e),
         };
         self.executor.fetch_all(&sql, args).await
+    }
+
+    /// Updates the position of a tow unit owned by the given operator.
+    /// Returns [`AppError::NotFound`] if no matching unit exists (wrong owner or id).
+    /// # Errors
+    /// [`AppError::Database`] on query failure; [`AppError::NotFound`] if no row matched.
+    #[instrument(skip(self))]
+    async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError> {
+        let sql = "UPDATE tow_unit SET lat = $1, lon = $2, dttm_updated = now() WHERE id = $3 AND operator_user_id = $4";
+        let args = match Args::new()
+            .push(lat)
+            .push(lon)
+            .push(id)
+            .push(operator_id)
+            .build()
+        {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        match self.executor.execute(sql, args).await {
+            Ok(0) => Err(AppError::NotFound(format!("tow unit `{id}` not found or not owned by caller"))),
+            Ok(_) => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 }
 
@@ -181,6 +211,20 @@ mod tests {
 
         let units = mock.find_by_operator(user_id).await.unwrap();
         assert_eq!(1, units.len());
+    }
+
+    /// Scenario:
+    /// The mocked repository is asked to update a unit's position
+    /// Expectation:
+    /// It returns Ok(())
+    #[tokio::test]
+    async fn when_update_position_should_return_ok() {
+        let mut mock = MockTowUnitRepository::new();
+        mock.expect_update_position()
+            .return_once(|_, _, _, _| Ok(()));
+
+        let result = mock.update_position(Uuid::new_v4(), Uuid::new_v4(), -34.6, -58.4).await;
+        assert!(result.is_ok());
     }
 }
 

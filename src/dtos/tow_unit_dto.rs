@@ -22,6 +22,15 @@ pub struct CreateTowUnitRequest {
     pub lon: f64,
 }
 
+/// Body for `PUT /tow-units/:id/position`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdatePositionRequest {
+    /// New latitude.
+    pub lat: f64,
+    /// New longitude.
+    pub lon: f64,
+}
+
 /// A tow unit as returned by the API.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct TowUnitResponse {

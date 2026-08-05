@@ -11,20 +11,26 @@ use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder, key_extract
 use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use tracing::{debug, error, info};
 
+use tokio::sync::broadcast;
+
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
     controllers::{
         auth_controller, dispatch_controller, matching_controller, offer_controller,
         tow_unit_controller,
+        tow_unit_controller::TowUnitState,
+        tracking_controller,
+        tracking_controller::TrackingState,
     },
     core::{
         auth_user::AuthState,
         config::Config,
         wiring::{
-            build_auth_service, build_dispatch_service, build_matching_service,
-            build_offer_service, build_pool, build_tow_unit_service, init_tracing,
+            build_auth_service, build_dispatch_service, build_matching_service_with_osrm,
+            build_offer_service_with_osrm, build_pool, build_tow_unit_service, init_tracing,
         },
     },
+    models::position_models::PositionUpdate,
     repositories::user_repository::{DynUserRepository, PgUserRepository},
 };
 
@@ -103,9 +109,19 @@ async fn main() {
     let user_repo: DynUserRepository = Arc::new(PgUserRepository::new(pool.clone()));
     let dispatch = build_dispatch_service(pool.clone());
     let tow_unit = build_tow_unit_service(pool.clone());
-    let matching = build_matching_service(pool.clone());
-    let offer = build_offer_service(pool.clone());
+    let matching = build_matching_service_with_osrm(pool.clone(), config.osrm_url.clone());
+    let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
+
+    let (position_tx, _position_rx) = broadcast::channel::<PositionUpdate>(256);
+    let tow_unit_state = TowUnitState {
+        service: tow_unit,
+        position_tx: position_tx.clone(),
+    };
+    let tracking_state = TrackingState {
+        position_tx: position_tx.clone(),
+        dispatch_service: dispatch.clone(),
+    };
 
     // spawn the periodic offer expiration task (every 5 seconds)
     let expiry_service = offer.clone();
@@ -119,10 +135,10 @@ async fn main() {
         }
     });
 
-    // dispatch, tow-unit, matching and offer share the `/api/v1` prefix
+    // dispatch, tow-unit, matching, offer, and tracking share the `/api/v1` prefix
     let api = dispatch_controller::router()
         .with_state(dispatch)
-        .merge(tow_unit_controller::router().with_state(tow_unit))
+        .merge(tow_unit_controller::router().with_state(tow_unit_state))
         .merge(
             matching_controller::router()
                 .with_state(matching)
@@ -130,7 +146,8 @@ async fn main() {
                     config: matching_governor,
                 }),
         )
-        .merge(offer_controller::router().with_state(offer));
+        .merge(offer_controller::router().with_state(offer))
+        .merge(tracking_controller::router().with_state(tracking_state));
     let app = Router::new()
         .route("/health", get(health))
         .nest(PATH_API_V1, api)
@@ -156,6 +173,24 @@ async fn main() {
         }
     };
     info!("listening on http://{}", config.bind_addr);
+
+    // Auto-launch the fleet simulator if SIM_ENABLED=true
+    if std::env::var("SIM_ENABLED").unwrap_or_default() == "true" {
+        let sim_count = std::env::var("SIM_UNIT_COUNT").unwrap_or_else(|_| "3".to_string());
+        info!("launching simulator with {sim_count} units...");
+        let exe = std::env::current_exe().unwrap_or_default();
+        let sim_path = exe.with_file_name(if cfg!(windows) { "simulator.exe" } else { "simulator" });
+        match std::process::Command::new(&sim_path)
+            .env("SIM_UNIT_COUNT", &sim_count)
+            .env("REMO_API_URL", format!("http://{}", config.bind_addr))
+            .stdout(std::process::Stdio::inherit())
+            .stderr(std::process::Stdio::inherit())
+            .spawn()
+        {
+            Ok(_) => info!("simulator started"),
+            Err(e) => error!("failed to start simulator: {e}"),
+        }
+    }
 
     match axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await {
         Ok(()) => {}

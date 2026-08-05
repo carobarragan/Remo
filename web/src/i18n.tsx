@@ -73,6 +73,9 @@ const STRINGS: Record<Lang, Dict> = {
     "co.acctTitle": "Costo por aseguradora", "co.acctMeta": "período",
     "co.n1": "118 despachos", "co.n2": "94 despachos", "co.n3": "71 despachos", "co.n4": "59 despachos",
     "co.balSettled": "Liquidado", "co.balPending": "Por cobrar",
+    "co.fleetMap": "Mapa de flota", "co.fleetUnits": "unidades conectadas", "co.fleetNone": "Sin unidades conectadas",
+    "co.colElapsed": "Transcurrido", "co.colLoc": "Ubicación",
+    "co.kUnassigned": "Sin asignar", "co.kUnits": "Grúas conectadas",
     "co.foot": "Datos de demostración. Remo es un proyecto de portfolio; el costo se modela como dato contable, no hay procesamiento de pagos.",
 
     // Tracking
@@ -152,6 +155,9 @@ const STRINGS: Record<Lang, Dict> = {
     "co.acctTitle": "Cost per insurer", "co.acctMeta": "period",
     "co.n1": "118 dispatches", "co.n2": "94 dispatches", "co.n3": "71 dispatches", "co.n4": "59 dispatches",
     "co.balSettled": "Settled", "co.balPending": "Receivable",
+    "co.fleetMap": "Fleet map", "co.fleetUnits": "units connected", "co.fleetNone": "No units connected",
+    "co.colElapsed": "Elapsed", "co.colLoc": "Location",
+    "co.kUnassigned": "Unassigned", "co.kUnits": "Units connected",
     "co.foot": "Demo data. Remo is a portfolio project; cost is modeled as an accounting figure — there is no payment processing.",
 
     "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
