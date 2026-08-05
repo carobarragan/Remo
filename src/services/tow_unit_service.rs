@@ -29,10 +29,10 @@ pub trait TowUnitServiceTrait: Send + Sync {
         operator_user_id: Option<Uuid>,
     ) -> Result<TowUnitResponse, AppError>;
 
-    /// Updates the position of a tow unit.
+    /// Updates the position of a tow unit owned by the given operator.
     /// # Errors
-    /// [`AppError::Database`] on failure.
-    async fn update_position(&self, id: Uuid, lat: f64, lon: f64) -> Result<(), AppError>;
+    /// [`AppError::Database`] on failure; [`AppError::NotFound`] if not owned by caller.
+    async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError>;
 }
 
 /// [`TowUnitServiceTrait`] implementation over an injected repository.
@@ -55,8 +55,8 @@ pub type DynTowUnitService = Arc<dyn TowUnitServiceTrait + Send + Sync>;
 
 #[async_trait]
 impl TowUnitServiceTrait for TowUnitService {
-    async fn update_position(&self, id: Uuid, lat: f64, lon: f64) -> Result<(), AppError> {
-        self.tow_unit_repository.update_position(id, lat, lon).await
+    async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError> {
+        self.tow_unit_repository.update_position(id, operator_id, lat, lon).await
     }
 
     async fn register(
@@ -177,10 +177,10 @@ mod tests {
     async fn when_update_position_should_delegate_to_repo() {
         let mut mock = MockTowUnitRepository::new();
         mock.expect_update_position()
-            .return_once(|_, _, _| Ok(()));
+            .return_once(|_, _, _, _| Ok(()));
         let service = TowUnitService::new(Arc::new(mock));
 
-        let result = service.update_position(Uuid::new_v4(), -34.6, -58.4).await;
+        let result = service.update_position(Uuid::new_v4(), Uuid::new_v4(), -34.6, -58.4).await;
         assert!(result.is_ok());
     }
 

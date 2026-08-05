@@ -185,3 +185,13 @@ export async function respondToOffer(
     body: JSON.stringify({ action }),
   });
 }
+
+/** SSE URL for tracking a dispatch's assigned tow unit. */
+export function trackDispatchUrl(dispatchId: string): string {
+  return `${BASE}/dispatches/${dispatchId}/track`;
+}
+
+/** SSE URL for all fleet positions (dispatcher). */
+export function fleetPositionsUrl(): string {
+  return `${BASE}/fleet/positions`;
+}

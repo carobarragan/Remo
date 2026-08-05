@@ -60,22 +60,38 @@ where
             Ok(Extension(auth_state)) => auth_state,
             Err(_) => return Err(AppError::Internal("auth state not configured".to_string())),
         };
-        // read the bearer token
-        let token = match parts
+        // read the bearer token from header, falling back to ?token= query param
+        // (EventSource cannot set custom headers, so SSE endpoints pass the JWT as a query param)
+        let header_token = parts
             .headers
             .get(AUTHORIZATION)
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.strip_prefix("Bearer "))
-        {
-            Some(token) => token,
+            .map(|t| t.to_string());
+
+        let token = match header_token {
+            Some(t) => t,
             None => {
-                return Err(AppError::Unauthorized(
-                    "missing or malformed bearer token".to_string(),
-                ));
+                let query = parts.uri.query().unwrap_or("");
+                let token_param = query.split('&').find_map(|pair| {
+                    let mut kv = pair.splitn(2, '=');
+                    match (kv.next(), kv.next()) {
+                        (Some("token"), Some(v)) => Some(v.to_string()),
+                        _ => None,
+                    }
+                });
+                match token_param {
+                    Some(t) => t,
+                    None => {
+                        return Err(AppError::Unauthorized(
+                            "missing or malformed bearer token".to_string(),
+                        ));
+                    }
+                }
             }
         };
         // verify and build the identity
-        match verify_token(&auth_state.jwt_secret, token) {
+        match verify_token(&auth_state.jwt_secret, &token) {
             Ok(claims) => Ok(AuthUser {
                 user_id: claims.sub,
                 roles: claims.roles,
@@ -141,6 +157,28 @@ mod tests {
             AuthUser::from_request_parts(&mut bad, &()).await,
             Err(AppError::Unauthorized(_))
         ));
+    }
+
+    /// Scenario:
+    /// A request with no header but a valid `?token=` query param
+    /// Expectation:
+    /// The extractor yields the token's user id (SSE/EventSource fallback)
+    #[tokio::test]
+    async fn when_token_is_in_query_param_should_yield_auth_user() {
+        let user_id = Uuid::new_v4();
+        let token = issue_token(STUB_SECRET, 3600, user_id, &[Role::Driver]).unwrap();
+        let uri = format!("/sse/track?token={token}");
+        let mut request = Request::builder()
+            .uri(&uri)
+            .body(())
+            .unwrap();
+        request.extensions_mut().insert(Arc::new(AuthState {
+            jwt_secret: STUB_SECRET.to_string(),
+        }));
+        let mut parts = request.into_parts().0;
+
+        let auth = AuthUser::from_request_parts(&mut parts, &()).await.unwrap();
+        assert_eq!(user_id, auth.user_id);
     }
 
     /// Scenario:

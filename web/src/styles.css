@@ -880,3 +880,16 @@ footer { border-top: 1px solid var(--line); }
 .co-outcome--rejected { background: rgba(229,62,62,0.15); color: #e53e3e; }
 .co-outcome--expired { background: rgba(255,255,255,0.08); color: var(--fg2); }
 .co-outcome--pending { background: rgba(108,99,255,0.15); color: var(--accent); }
+
+/* LiveMap */
+.live-map { border-radius: 8px; overflow: hidden; border: 1px solid var(--border, #333); }
+.live-map-unit-marker .unit-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent, #6c63ff); border: 2px solid #fff;
+  box-shadow: 0 0 6px rgba(108, 99, 255, 0.5);
+}
+.live-map-incident-marker .incident-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #e53e3e; border: 2px solid #fff;
+  box-shadow: 0 0 6px rgba(229, 62, 62, 0.5);
+}

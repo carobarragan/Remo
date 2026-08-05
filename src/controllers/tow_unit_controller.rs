@@ -59,12 +59,12 @@ pub async fn register_tow_unit(
 /// # Errors
 /// [`AppError`] as mapped by the service.
 async fn update_position(
-    _guard: RequireRole<OnlyTowOperator>,
+    guard: RequireRole<OnlyTowOperator>,
     State(state): State<TowUnitState>,
     Path(id): Path<Uuid>,
     Json(body): Json<UpdatePositionRequest>,
 ) -> Result<StatusCode, AppError> {
-    state.service.update_position(id, body.lat, body.lon).await?;
+    state.service.update_position(id, guard.user_id, body.lat, body.lon).await?;
     let update = PositionUpdate {
         unit_id: id,
         lat: body.lat,
@@ -151,7 +151,7 @@ mod tests {
     async fn when_update_position_succeeds_should_return_ok() {
         let mut mock = MockTowUnitServiceTrait::new();
         mock.expect_update_position()
-            .return_once(|_, _, _| Ok(()));
+            .return_once(|_, _, _, _| Ok(()));
 
         let (position_tx, mut rx) = broadcast::channel::<PositionUpdate>(16);
         let state = TowUnitState {
@@ -183,7 +183,7 @@ mod tests {
     async fn when_update_position_fails_should_return_error() {
         let mut mock = MockTowUnitServiceTrait::new();
         mock.expect_update_position()
-            .return_once(|_, _, _| Err(AppError::Internal("db error".to_string())));
+            .return_once(|_, _, _, _| Err(AppError::Internal("db error".to_string())));
 
         let (position_tx, mut rx) = broadcast::channel::<PositionUpdate>(16);
         let state = TowUnitState {

@@ -127,7 +127,7 @@ impl TowUnitRepository for SeededTowUnitRepository {
     async fn find_by_operator(&self, _user_id: Uuid) -> Result<Vec<TowUnit>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
-    async fn update_position(&self, _id: Uuid, _lat: f64, _lon: f64) -> Result<(), AppError> {
+    async fn update_position(&self, _id: Uuid, _operator_id: Uuid, _lat: f64, _lon: f64) -> Result<(), AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
 }

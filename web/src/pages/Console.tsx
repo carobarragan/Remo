@@ -7,9 +7,11 @@ import {
   fetchDispatches,
   fetchDispatchOffers,
   transitionDispatch,
+  fleetPositionsUrl,
   type DispatchResponse,
   type OfferHistoryEntry,
 } from "../api";
+import LiveMap from "../components/LiveMap";
 
 const STATUS_CLASS: Record<string, string> = {
   requested: "live",
@@ -102,6 +104,11 @@ export default function Console() {
           </div>
 
           {error && <p className="ms-error">{error}</p>}
+
+          <div className="panel">
+            <div className="panel-h"><h2>Fleet Map</h2></div>
+            <LiveMap sseUrl={fleetPositionsUrl()} height={400} />
+          </div>
 
           <div className="grid">
             <div className="col">
