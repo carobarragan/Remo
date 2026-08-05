@@ -339,6 +339,7 @@ mod tests {
                 required_tow_types: vec!["flatbed".to_string(), "wheel_lift".to_string()],
                 capabilities_needed: vec![],
             },
+            assigned_unit_id: None,
         }
     }
 }

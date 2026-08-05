@@ -73,4 +73,10 @@ pub const PATH_OFFERS_PENDING: &str = "/offers/pending";
 /// Offer history for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_OFFERS: &str = "/dispatches/:id/offers";
 
+/// SSE tracking route for a dispatch (axum capture syntax).
+pub const PATH_DISPATCH_TRACK: &str = "/dispatches/:id/track";
+
+/// SSE fleet positions route.
+pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
+
 // End of File

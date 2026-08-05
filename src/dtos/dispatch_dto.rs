@@ -50,6 +50,9 @@ pub struct DispatchResponse {
     pub dttm_updated: DateTime<Utc>,
     /// The vehicle this dispatch is for, with derived compatibility.
     pub vehicle: VehicleResponse,
+    /// The tow unit assigned to this dispatch, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_unit_id: Option<uuid::Uuid>,
 }
 
 impl DispatchResponse {
@@ -62,6 +65,7 @@ impl DispatchResponse {
             dttm_created: dispatch.dttm_created,
             dttm_updated: dispatch.dttm_updated,
             vehicle: VehicleResponse::from(vehicle),
+            assigned_unit_id: dispatch.assigned_unit_id,
         }
     }
 }

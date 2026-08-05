@@ -19,6 +19,8 @@ use remo::{
         auth_controller, dispatch_controller, matching_controller, offer_controller,
         tow_unit_controller,
         tow_unit_controller::TowUnitState,
+        tracking_controller,
+        tracking_controller::TrackingState,
     },
     core::{
         auth_user::AuthState,
@@ -116,6 +118,10 @@ async fn main() {
         service: tow_unit,
         position_tx: position_tx.clone(),
     };
+    let tracking_state = TrackingState {
+        position_tx: position_tx.clone(),
+        dispatch_service: dispatch.clone(),
+    };
 
     // spawn the periodic offer expiration task (every 5 seconds)
     let expiry_service = offer.clone();
@@ -129,7 +135,7 @@ async fn main() {
         }
     });
 
-    // dispatch, tow-unit, matching and offer share the `/api/v1` prefix
+    // dispatch, tow-unit, matching, offer, and tracking share the `/api/v1` prefix
     let api = dispatch_controller::router()
         .with_state(dispatch)
         .merge(tow_unit_controller::router().with_state(tow_unit_state))
@@ -140,7 +146,8 @@ async fn main() {
                     config: matching_governor,
                 }),
         )
-        .merge(offer_controller::router().with_state(offer));
+        .merge(offer_controller::router().with_state(offer))
+        .merge(tracking_controller::router().with_state(tracking_state));
     let app = Router::new()
         .route("/health", get(health))
         .nest(PATH_API_V1, api)
