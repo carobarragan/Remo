@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use metrics::gauge;
 use tracing::{debug, error, info, warn};
 use uuid::Uuid;
 
@@ -153,6 +154,7 @@ impl DispatchServiceTrait for DispatchService {
             Err(e) => return Err(e),
         };
         info!("create_dispatch - completed id={}", dispatch.id);
+        gauge!("dispatches_active").increment(1.0);
         // auto-start the offer cycle (best-effort: don't fail the dispatch)
         let mut cycle_started = false;
         if let Some(ref offer_service) = self.offer_service {
@@ -236,6 +238,9 @@ impl DispatchServiceTrait for DispatchService {
             Ok(vehicle) => vehicle,
             Err(e) => return Err(e),
         };
+        if updated.status.is_terminal() {
+            gauge!("dispatches_active").decrement(1.0);
+        }
         info!("transition - completed id={id} status={}", updated.status);
         Ok(DispatchResponse::from_parts(updated, vehicle))
     }

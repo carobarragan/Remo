@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{Duration, Utc};
+use metrics::gauge;
 use tracing::{info, warn};
 use uuid::Uuid;
 
@@ -126,6 +127,7 @@ impl OfferService {
                     expires_at,
                 })
                 .await?;
+            gauge!("offers_pending").increment(1.0);
             info!("advance_to_next - offered unit {unit_id} for dispatch {dispatch_id}");
         } else if cycle.attempt < MAX_ATTEMPTS {
             // start a new attempt by re-running matching
@@ -153,6 +155,7 @@ impl OfferService {
                     expires_at,
                 })
                 .await?;
+            gauge!("offers_pending").increment(1.0);
             info!(
                 "advance_to_next - retry attempt {} for dispatch {dispatch_id}",
                 cycle.attempt + 1
@@ -195,6 +198,7 @@ impl OfferServiceTrait for OfferService {
                 expires_at,
             })
             .await?;
+        gauge!("offers_pending").increment(1.0);
         self.dispatch_repository
             .set_status(dispatch_id, DispatchStatus::Offered)
             .await?;
@@ -240,6 +244,7 @@ impl OfferServiceTrait for OfferService {
             }
         };
 
+        gauge!("offers_pending").decrement(1.0);
         match action {
             OfferAction::Accept => {
                 self.dispatch_repository
@@ -268,6 +273,7 @@ impl OfferServiceTrait for OfferService {
                 .set_outcome(offer.id, OfferOutcome::Expired)
                 .await?
             {
+                gauge!("offers_pending").decrement(1.0);
                 self.advance_to_next(offer.dispatch_id).await?;
                 count += 1;
             }
