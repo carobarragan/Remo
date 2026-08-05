@@ -56,6 +56,11 @@ pub trait DispatchServiceTrait: Send + Sync {
         request: &TransitionRequest,
     ) -> Result<DispatchResponse, AppError>;
 
+    /// Returns all dispatches, newest first, each enriched with its vehicle.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn list_dispatches(&self) -> Result<Vec<DispatchResponse>, AppError>;
+
     /// Lists a dispatch's transition events within the caller's scope.
     /// # Errors
     /// [`AppError::NotFound`] if not visible; [`AppError::Database`] on failure.
@@ -233,6 +238,21 @@ impl DispatchServiceTrait for DispatchService {
         };
         info!("transition - completed id={id} status={}", updated.status);
         Ok(DispatchResponse::from_parts(updated, vehicle))
+    }
+
+    async fn list_dispatches(&self) -> Result<Vec<DispatchResponse>, AppError> {
+        info!("list_dispatches - start");
+        let dispatches = self.dispatch_repository.find_all().await?;
+        let mut results = Vec::with_capacity(dispatches.len());
+        for dispatch in dispatches {
+            let vehicle = self
+                .vehicle_repository
+                .find_by_id(dispatch.vehicle_id)
+                .await?;
+            results.push(DispatchResponse::from_parts(dispatch, vehicle));
+        }
+        info!("list_dispatches - completed count={}", results.len());
+        Ok(results)
     }
 
     async fn list_events(

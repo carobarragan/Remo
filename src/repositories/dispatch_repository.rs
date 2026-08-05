@@ -56,6 +56,11 @@ pub trait DispatchRepository: Send + Sync {
     /// [`AppError::Database`] if the update fails.
     async fn set_assigned_unit(&self, dispatch_id: Uuid, unit_id: Uuid) -> Result<(), AppError>;
 
+    /// Returns all dispatches, newest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_all(&self) -> Result<Vec<Dispatch>, AppError>;
+
     /// Returns a dispatch's transition events, oldest first.
     /// # Errors
     /// [`AppError::Database`] on query failure.
@@ -198,6 +203,16 @@ impl DispatchRepository for PgDispatchRepository {
             Ok(_) => Ok(()),
             Err(e) => Err(e),
         }
+    }
+
+    #[instrument(skip(self))]
+    async fn find_all(&self) -> Result<Vec<Dispatch>, AppError> {
+        let sql = format!("SELECT {SELECT_FIELDS} FROM dispatch ORDER BY dttm_created DESC");
+        let args = match Args::new().build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
     }
 
     /// Sets the assigned tow unit on a dispatch.

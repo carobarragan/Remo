@@ -113,6 +113,14 @@ export interface OfferRespondResult {
   dispatch_id: string;
 }
 
+/** GET /dispatches — all dispatches, newest first (dispatcher view). */
+export async function fetchDispatches(): Promise<DispatchResponse[]> {
+  return req<DispatchResponse[]>("/dispatches", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
 /** POST /dispatches — opens a dispatch; the backend derives the vehicle's compatibility. */
 export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
   return req<DispatchResponse>("/dispatches", {
