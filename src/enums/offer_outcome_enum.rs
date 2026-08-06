@@ -5,14 +5,20 @@ use std::fmt;
 use thiserror::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Possible outcomes of an offer sent to a tow operator.
 pub enum OfferOutcome {
+    /// Awaiting operator response.
     Pending,
+    /// Operator accepted the offer.
     Accepted,
+    /// Operator rejected the offer.
     Rejected,
+    /// Offer expired before the operator responded.
     Expired,
 }
 
 impl OfferOutcome {
+    /// Returns the canonical text representation.
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
@@ -23,6 +29,9 @@ impl OfferOutcome {
         }
     }
 
+    /// Parses canonical text into an outcome variant.
+    /// # Errors
+    /// [`UnknownOutcome`] if the text does not match any known outcome.
     pub fn parse(text: &str) -> Result<Self, UnknownOutcome> {
         match text {
             "pending" => Ok(OfferOutcome::Pending),
@@ -49,6 +58,7 @@ impl TryFrom<String> for OfferOutcome {
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("`{0}` is not a known offer outcome")]
+/// Error returned when parsing an unknown offer outcome string.
 pub struct UnknownOutcome(pub String);
 
 #[cfg(test)]

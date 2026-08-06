@@ -31,11 +31,16 @@ const MAX_ATTEMPTS: i32 = 3;
 /// Actions an operator can take on an offer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OfferAction {
+    /// Operator accepts the offer.
     Accept,
+    /// Operator rejects the offer.
     Reject,
 }
 
 impl OfferAction {
+    /// Parses an action string into a variant.
+    /// # Errors
+    /// [`AppError::BadRequest`] if the text is not `"accept"` or `"reject"`.
     pub fn parse(text: &str) -> Result<Self, AppError> {
         match text {
             "accept" => Ok(OfferAction::Accept),
@@ -84,6 +89,7 @@ pub struct OfferService {
 }
 
 impl OfferService {
+    /// Creates a new offer service by injecting its dependencies.
     #[must_use]
     pub fn new(
         offer_repository: DynOfferRepository,
@@ -268,10 +274,11 @@ impl OfferServiceTrait for OfferService {
         let expired = self.offer_repository.find_expired_pending().await?;
         let mut count = 0u64;
         for offer in expired {
-            if let Some(_) = self
+            if self
                 .offer_repository
                 .set_outcome(offer.id, OfferOutcome::Expired)
                 .await?
+                .is_some()
             {
                 gauge!("offers_pending").decrement(1.0);
                 self.advance_to_next(offer.dispatch_id).await?;

@@ -1,6 +1,8 @@
 //! src/main.rs
 //! Server entry point. A thin orchestrator: load config, wire the graph, serve the router.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::clone_on_ref_ptr)]
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 

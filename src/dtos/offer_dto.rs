@@ -10,30 +10,42 @@ use crate::models::offer_models::Offer;
 /// Body for `POST /offers/:id/respond`.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct OfferRespondRequest {
+    /// The action to take: `"accept"` or `"reject"`.
     pub action: String,
 }
 
 /// Response after accepting or rejecting an offer.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct OfferRespondResponse {
+    /// The offer that was responded to.
     pub offer_id: Uuid,
+    /// Resulting outcome (`"accepted"` or `"rejected"`).
     pub outcome: String,
+    /// The dispatch this offer belongs to.
     pub dispatch_id: Uuid,
 }
 
 /// A pending offer visible to the operator, enriched with dispatch details.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PendingOfferResponse {
+    /// The offer id.
     pub offer_id: Uuid,
+    /// The dispatch this offer belongs to.
     pub dispatch_id: Uuid,
+    /// When the offer was sent (RFC 3339).
     pub offered_at: String,
+    /// When the offer expires (RFC 3339).
     pub expires_at: String,
+    /// Incident latitude, if known.
     pub incident_lat: Option<f64>,
+    /// Incident longitude, if known.
     pub incident_lon: Option<f64>,
+    /// Plate of the vehicle being serviced.
     pub vehicle_plate: String,
 }
 
 impl PendingOfferResponse {
+    /// Builds the response from an offer row and dispatch details.
     #[must_use]
     pub fn from_parts(
         offer: &Offer,
@@ -56,14 +68,20 @@ impl PendingOfferResponse {
 /// An offer in the history of a dispatch.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct OfferHistoryResponse {
+    /// The offer id.
     pub offer_id: Uuid,
+    /// The tow unit that received the offer.
     pub unit_id: Uuid,
+    /// Outcome of the offer (`"accepted"`, `"rejected"`, `"expired"`, `"pending"`).
     pub outcome: String,
+    /// When the offer was sent (RFC 3339).
     pub offered_at: String,
+    /// When the operator responded, if they did (RFC 3339).
     pub responded_at: Option<String>,
 }
 
 impl OfferHistoryResponse {
+    /// Builds the response from an offer row.
     #[must_use]
     pub fn from_offer(offer: &Offer) -> Self {
         Self {

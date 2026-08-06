@@ -157,6 +157,7 @@ impl RouteEngine for OsrmRouteEngine {
 }
 
 /// Great-circle distance in kilometers between two coordinates.
+#[must_use]
 pub fn haversine_km(a: Coord, b: Coord) -> f64 {
     const EARTH_KM: f64 = 6371.0;
     let to_rad = |degrees: f64| degrees * PI / 180.0;

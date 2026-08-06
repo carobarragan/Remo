@@ -2,7 +2,7 @@
 //! Fleet simulator: ~50 virtual tow units patrolling AMBA streets via OSRM,
 //! accepting/rejecting offers, and driving to incidents.
 
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_arguments, clippy::clone_on_ref_ptr)]
 #![allow(missing_docs)]
 
 use std::time::Duration;

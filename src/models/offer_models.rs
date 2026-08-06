@@ -10,31 +10,46 @@ use crate::enums::offer_outcome_enum::OfferOutcome;
 /// A single offer sent to a tow operator for a dispatch.
 #[derive(Debug, Clone, FromRow)]
 pub struct Offer {
+    /// Unique offer id.
     pub id: Uuid,
+    /// The dispatch this offer belongs to.
     pub dispatch_id: Uuid,
+    /// The tow unit that received the offer.
     pub unit_id: Uuid,
+    /// When the offer was sent.
     pub offered_at: DateTime<Utc>,
+    /// When the offer expires.
     pub expires_at: DateTime<Utc>,
+    /// Current outcome of the offer.
     #[sqlx(try_from = "String")]
     pub outcome: OfferOutcome,
+    /// When the operator responded, if they did.
     pub responded_at: Option<DateTime<Utc>>,
 }
 
 /// Tracks retry state for the offer cycle of a dispatch.
 #[derive(Debug, Clone, FromRow)]
 pub struct OfferCycle {
+    /// The dispatch this cycle belongs to.
     pub dispatch_id: Uuid,
+    /// Current attempt number (1-based).
     pub attempt: i32,
+    /// Ordered list of candidate tow unit ids.
     pub candidates: Vec<Uuid>,
+    /// Current position in the candidate list (0-based).
     pub position: i32,
+    /// When this cycle started.
     pub started_at: DateTime<Utc>,
 }
 
 /// Attributes needed to insert a new offer row (id/timestamps are DB-generated).
 #[derive(Debug, Clone)]
 pub struct NewOffer {
+    /// The dispatch this offer is for.
     pub dispatch_id: Uuid,
+    /// The tow unit to offer the dispatch to.
     pub unit_id: Uuid,
+    /// When this offer expires.
     pub expires_at: DateTime<Utc>,
 }
 

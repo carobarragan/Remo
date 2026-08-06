@@ -2,6 +2,8 @@
 //! Load-test binary: registers operators, creates tow units, fires concurrent
 //! dispatches, and reports latency percentiles (p50/p95/p99/max).
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::clone_on_ref_ptr)]
+
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
