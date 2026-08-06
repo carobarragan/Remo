@@ -100,6 +100,27 @@ fn random_lon() -> f64 {
     rng.gen_range(AMBA_LON_MIN..AMBA_LON_MAX)
 }
 
+/// Sends a request, retrying up to 3 times on 429 (rate limit).
+async fn send_with_retry(
+    builder: reqwest::RequestBuilder,
+) -> Result<reqwest::Response, reqwest::Error> {
+    // clone the builder for retries — RequestBuilder is not Clone,
+    // so we use try_clone() which works for bodies that are cloneable.
+    let mut attempt = 0;
+    loop {
+        let req = builder
+            .try_clone()
+            .expect("request must be cloneable")
+            .send()
+            .await?;
+        if req.status().as_u16() != 429 || attempt >= 3 {
+            return Ok(req);
+        }
+        attempt += 1;
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+}
+
 /// Registers a user and returns their JWT token.
 async fn register_and_login(
     client: &Client,
@@ -108,32 +129,34 @@ async fn register_and_login(
     password: &str,
     role: &str,
 ) -> Result<String, String> {
-    let reg = client
-        .post(format!("{api_url}/api/v1/auth/register"))
-        .json(&RegisterRequest {
-            email: email.to_string(),
-            password: password.to_string(),
-            role: role.to_string(),
-        })
-        .send()
-        .await
-        .map_err(|e| format!("register failed: {e}"))?;
+    let reg = send_with_retry(
+        client
+            .post(format!("{api_url}/api/v1/auth/register"))
+            .json(&RegisterRequest {
+                email: email.to_string(),
+                password: password.to_string(),
+                role: role.to_string(),
+            }),
+    )
+    .await
+    .map_err(|e| format!("register failed: {e}"))?;
 
-    if !reg.status().is_success() {
+    if !reg.status().is_success() && reg.status().as_u16() != 409 {
         let status = reg.status();
         let body = reg.text().await.unwrap_or_default();
         return Err(format!("register {email} failed: {status} {body}"));
     }
 
-    let login_resp = client
-        .post(format!("{api_url}/api/v1/auth/login"))
-        .json(&LoginRequest {
-            email: email.to_string(),
-            password: password.to_string(),
-        })
-        .send()
-        .await
-        .map_err(|e| format!("login failed: {e}"))?;
+    let login_resp = send_with_retry(
+        client
+            .post(format!("{api_url}/api/v1/auth/login"))
+            .json(&LoginRequest {
+                email: email.to_string(),
+                password: password.to_string(),
+            }),
+    )
+    .await
+    .map_err(|e| format!("login failed: {e}"))?;
 
     if !login_resp.status().is_success() {
         let status = login_resp.status();
