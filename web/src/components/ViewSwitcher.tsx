@@ -29,6 +29,9 @@ export default function ViewSwitcher() {
       {(hasRole("driver") || hasRole("dispatcher")) && <NavLink to="/request" className={cls}>{t("nav.request")}</NavLink>}
       {(hasRole("driver") || hasRole("dispatcher")) && <NavLink to="/tracking" className={cls}>{t("nav.track")}</NavLink>}
       {hasRole("tow_operator") && <NavLink to="/my-services" className={cls}>{t("nav.myServices")}</NavLink>}
+      {(hasRole("driver") || hasRole("tow_operator") || hasRole("dispatcher")) && (
+        <NavLink to="/feedback" className={cls}>{t("nav.feedback")}</NavLink>
+      )}
       <button type="button" className="nav-logout" onClick={doLogout}>{t("nav.logout")}</button>
     </nav>
   );

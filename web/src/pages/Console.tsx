@@ -8,10 +8,15 @@ import {
   fetchDispatchOffers,
   transitionDispatch,
   fleetPositionsUrl,
+  fetchReviewStats,
+  fetchSuggestions,
   type DispatchResponse,
   type OfferHistoryEntry,
+  type ReviewStatsResponse,
+  type SuggestionResponse,
 } from "../api";
 import LiveMap from "../components/LiveMap";
+import MoodGauge from "../components/MoodGauge";
 
 const STATUS_CLASS: Record<string, string> = {
   requested: "live",
@@ -64,6 +69,8 @@ export default function Console() {
   const [unitCount, setUnitCount] = useState(0);
   const [focusUnit, setFocusUnit] = useState<string | undefined>();
   const [, setTick] = useState(0);
+  const [reviewStats, setReviewStats] = useState<ReviewStatsResponse | null>(null);
+  const [topSuggestions, setTopSuggestions] = useState<SuggestionResponse[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +82,11 @@ export default function Console() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    fetchReviewStats(30).then(setReviewStats).catch(() => {});
+    fetchSuggestions().then((s) => setTopSuggestions(s.slice(0, 5))).catch(() => {});
+  }, []);
 
   // Tick every 30s to refresh elapsed times
   useEffect(() => {
@@ -227,6 +239,58 @@ export default function Console() {
               </div>
             </div>
           </div>
+          {/* ── Opiniones section ───────────────────────────────── */}
+          {reviewStats && (
+          <div className="mood-section">
+            <h3>{t("fb.moodTitle")}</h3>
+            <MoodGauge
+              percentage={
+                reviewStats.total > 0
+                  ? Math.round((reviewStats.positive / reviewStats.total) * 100)
+                  : 0
+              }
+            />
+            <p className="sub" style={{ textAlign: "center", marginBottom: "1rem" }}>
+              {reviewStats.total} {t("co.kTotal").toLowerCase()} · avg {reviewStats.avg_score.toFixed(1)}/5
+            </p>
+
+            {reviewStats.top_tags.length > 0 && (
+              <>
+                <h3>{t("fb.tagsTitle")}</h3>
+                <div className="tag-bars">
+                  {reviewStats.top_tags.slice(0, 6).map((tag) => {
+                    const maxCount = reviewStats.top_tags[0]?.count ?? 1;
+                    const pct = Math.round((tag.count / maxCount) * 100);
+                    return (
+                      <div className="tag-bar" key={tag.tag}>
+                        <span className="tag-bar__label">{tag.tag}</span>
+                        <div
+                          className="tag-bar__fill"
+                          style={{ width: `${pct}%`, background: "var(--accent)" }}
+                        />
+                        <span className="tag-bar__count">{tag.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {topSuggestions.length > 0 && (
+              <>
+                <h3 style={{ marginTop: "1.5rem" }}>{t("fb.topSuggestions")}</h3>
+                <div style={{ marginTop: ".75rem" }}>
+                  {topSuggestions.map((s) => (
+                    <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: ".5rem 0", borderBottom: "1px solid var(--line)" }}>
+                      <span style={{ fontSize: ".9rem" }}>{s.message}</span>
+                      <span className="m" style={{ fontSize: ".8rem", color: "var(--muted)", minWidth: 40, textAlign: "right" }}>{s.votes} votos</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          )}
         </div>
       </main>
 

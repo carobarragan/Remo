@@ -83,6 +83,13 @@ const STRINGS: Record<Lang, Dict> = {
     "co.kUnassigned": "Sin asignar", "co.kUnits": "Grúas conectadas",
     "co.foot": "Datos de demostración. Remo es un proyecto de portfolio; el costo se modela como dato contable, no hay procesamiento de pagos.",
 
+    // Feedback
+    "nav.feedback": "Opiniones",
+    "fb.title": "Opiniones", "fb.subtitle": "Sugerencias y feedback de la comunidad.",
+    "fb.placeholder": "Escribi tu sugerencia...", "fb.send": "Enviar", "fb.yoTambien": "Yo tambien",
+    "fb.chatPlaceholder": "Contanos como te fue...", "fb.submit": "Enviar opinion",
+    "fb.moodTitle": "Estado de animo", "fb.tagsTitle": "Tags frecuentes", "fb.topSuggestions": "Top sugerencias",
+
     // Tracking
     "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
     "tr.min": "min", "tr.arrival": "llega ~ 14:32",
@@ -169,6 +176,13 @@ const STRINGS: Record<Lang, Dict> = {
     "co.colElapsed": "Elapsed", "co.colLoc": "Location",
     "co.kUnassigned": "Unassigned", "co.kUnits": "Units connected",
     "co.foot": "Demo data. Remo is a portfolio project; cost is modeled as an accounting figure — there is no payment processing.",
+
+    // Feedback
+    "nav.feedback": "Feedback",
+    "fb.title": "Feedback", "fb.subtitle": "Community suggestions and feedback.",
+    "fb.placeholder": "Write your suggestion...", "fb.send": "Submit", "fb.yoTambien": "Me too",
+    "fb.chatPlaceholder": "Tell us how it went...", "fb.submit": "Submit review",
+    "fb.moodTitle": "Mood", "fb.tagsTitle": "Frequent tags", "fb.topSuggestions": "Top suggestions",
 
     "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
     "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
