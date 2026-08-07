@@ -856,6 +856,29 @@ footer { border-top: 1px solid var(--line); }
 .ms-empty-state__text { font-size: 1.1rem; font-weight: 600; color: var(--fg); }
 .ms-empty-state__hint { font-size: 0.85rem; color: var(--fg2, #888); }
 
+/* ── Operator panel additions ───────────────────────────────────────────────── */
+.ms-availability { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.ms-toggle { width: 48px; height: 26px; border-radius: 13px; background: var(--bg3); border: none; cursor: pointer; position: relative; transition: background .2s; }
+.ms-toggle--on { background: #22c55e; }
+.ms-toggle__dot { width: 22px; height: 22px; border-radius: 50%; background: white; position: absolute; top: 2px; left: 2px; transition: transform .2s; }
+.ms-toggle--on .ms-toggle__dot { transform: translateX(22px); }
+.ms-nav-btns { display: flex; gap: .5rem; margin: 1rem 0; }
+.ms-nav-btn { padding: .5rem 1rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
+.ms-nav-btn--google { background: #4285f4; color: white; }
+.ms-nav-btn--waze { background: #33ccff; color: white; }
+.ms-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.ms-stat-card { background: var(--bg2); border-radius: 12px; padding: 1.5rem; text-align: center; }
+.ms-stat-value { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.ms-stat-label { font-size: .75rem; text-transform: uppercase; color: var(--text2); margin-top: .25rem; }
+.ms-history { margin-top: 2rem; }
+.ms-history-item { background: var(--bg2); border-radius: 8px; padding: 1rem; margin-bottom: .5rem; display: flex; justify-content: space-between; align-items: center; }
+.ms-history-plate { font-weight: 600; }
+.ms-history-date { color: var(--text2); font-size: .85rem; }
+.ms-active-service { background: var(--bg2); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+.ms-transition-btns { display: flex; gap: .5rem; margin-top: 1rem; }
+.ms-transition-btn { padding: .5rem 1rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; background: var(--accent); color: white; }
+.ms-transition-btn:disabled { opacity: .5; cursor: not-allowed; }
+
 /* Toast */
 .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 9999; pointer-events: none; }
 .toast { padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500; color: #fff; pointer-events: auto; animation: toast-in 0.25s ease-out, toast-out 0.3s ease-in 2.7s forwards; }

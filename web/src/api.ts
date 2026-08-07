@@ -189,6 +189,35 @@ export async function respondToOffer(
   });
 }
 
+/** PUT /tow-units/:id/availability — set the operator's availability. */
+export async function setAvailability(unitId: string, available: boolean): Promise<void> {
+  await req<void>(`/tow-units/${unitId}/availability`, {
+    method: "PUT",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ available }),
+  });
+}
+
+export interface HistoryEntry {
+  id: string;
+  vehicle_plate: string;
+  status: string;
+  incident_lat: number | null;
+  incident_lon: number | null;
+  created_at: string;
+  completed_at: string | null;
+  review_score: number | null;
+  review_tags: string[];
+}
+
+/** GET /dispatches/my-history — completed dispatches for the current tow operator. */
+export async function fetchMyHistory(): Promise<HistoryEntry[]> {
+  return req<HistoryEntry[]>("/dispatches/my-history", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
 /** SSE URL for tracking a dispatch's assigned tow unit. */
 export function trackDispatchUrl(dispatchId: string): string {
   return `${BASE}/dispatches/${dispatchId}/track`;

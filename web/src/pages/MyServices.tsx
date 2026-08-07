@@ -1,20 +1,57 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
-import { fetchPendingOffers, respondToOffer, type PendingOffer } from "../api";
+import {
+  fetchPendingOffers,
+  respondToOffer,
+  transitionDispatch,
+  setAvailability,
+  fetchMyHistory,
+  type PendingOffer,
+  type HistoryEntry,
+} from "../api";
 import { useToast } from "../components/Toast";
 
 const POLL_MS = 3_000;
 const OFFER_TTL = 45;
 
+// Placeholder unit ID — in production, extract from auth token or profile endpoint
+const UNIT_ID_PLACEHOLDER = "my-unit";
+
 export default function MyServices() {
   const { t } = useLang();
   const { toast } = useToast();
+
+  // --- Availability toggle ---
+  const [available, setAvailableState] = useState(true);
+
+  async function toggleAvailability() {
+    const next = !available;
+    setAvailableState(next);
+    try {
+      await setAvailability(UNIT_ID_PLACEHOLDER, next);
+    } catch {
+      // revert on error
+      setAvailableState(!next);
+    }
+  }
+
+  // --- Offer polling ---
   const [offers, setOffers] = useState<PendingOffer[]>([]);
   const [error, setError] = useState("");
   const [responding, setResponding] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval>>();
   const knownIds = useRef<Set<string>>(new Set());
+
+  // --- Active service (accepted dispatch) ---
+  const [activeDispatchId, setActiveDispatchId] = useState<string | null>(null);
+  const [activeStatus, setActiveStatus] = useState<string>("assigned");
+  const [activeLat, setActiveLat] = useState<number | null>(null);
+  const [activeLon, setActiveLon] = useState<number | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
+
+  // --- History ---
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -37,12 +74,24 @@ export default function MyServices() {
     return () => clearInterval(timer.current);
   }, [load]);
 
-  const handle = async (offerId: string, action: "accept" | "reject") => {
+  useEffect(() => {
+    fetchMyHistory()
+      .then(setHistory)
+      .catch(() => {/* silently ignore history errors */});
+  }, []);
+
+  const handle = async (offerId: string, action: "accept" | "reject", offer: PendingOffer) => {
     setResponding(offerId);
     try {
-      await respondToOffer(offerId, action);
+      const result = await respondToOffer(offerId, action);
       setOffers((prev) => prev.filter((o) => o.offer_id !== offerId));
       toast(t(action === "accept" ? "ms.accepted" : "ms.rejected"));
+      if (action === "accept") {
+        setActiveDispatchId(result.dispatch_id);
+        setActiveStatus("assigned");
+        setActiveLat(offer.incident_lat);
+        setActiveLon(offer.incident_lon);
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
@@ -52,6 +101,41 @@ export default function MyServices() {
     }
   };
 
+  const handleTransition = async (to: string) => {
+    if (!activeDispatchId) return;
+    setTransitioning(true);
+    try {
+      const updated = await transitionDispatch(activeDispatchId, to);
+      setActiveStatus(updated.status);
+      if (updated.status === "completed" || updated.status === "cancelled") {
+        setActiveDispatchId(null);
+        // Refresh history
+        fetchMyHistory().then(setHistory).catch(() => {});
+      }
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast(msg, "error");
+    } finally {
+      setTransitioning(false);
+    }
+  };
+
+  function openNavigation(lat: number, lon: number, app: "google" | "waze") {
+    const url =
+      app === "google"
+        ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`
+        : `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`;
+    window.open(url, "_blank");
+  }
+
+  // --- Stats from history ---
+  const totalCompleted = history.filter((h) => h.status === "completed").length;
+  const scored = history.filter((h) => h.review_score != null);
+  const avgRating =
+    scored.length > 0
+      ? (scored.reduce((sum, h) => sum + (h.review_score ?? 0), 0) / scored.length).toFixed(1)
+      : "—";
+
   return (
     <div className="page-myservices">
       <Header tag="SERVICES" />
@@ -60,9 +144,73 @@ export default function MyServices() {
           <h1>{t("ms.title")}</h1>
           <p className="sub">{t("ms.subtitle")}</p>
 
+          {/* Availability toggle */}
+          <div className="ms-availability">
+            <span>{available ? t("ms.available") : t("ms.unavailable")}</span>
+            <button
+              className={`ms-toggle${available ? " ms-toggle--on" : ""}`}
+              onClick={toggleAvailability}
+              aria-label={available ? t("ms.available") : t("ms.unavailable")}
+            >
+              <span className="ms-toggle__dot" />
+            </button>
+          </div>
+
           {error && <p className="ms-error">{error}</p>}
 
-          {offers.length === 0 && !error && (
+          {/* Active service section */}
+          {activeDispatchId && (
+            <div className="ms-active-service">
+              <h2>{t("ms.activeService")}</h2>
+              {activeLat != null && activeLon != null && (
+                <>
+                  <p style={{ color: "var(--text2)", fontSize: ".9rem" }}>
+                    {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
+                  </p>
+                  <div className="ms-nav-btns">
+                    <button
+                      className="ms-nav-btn ms-nav-btn--google"
+                      onClick={() => openNavigation(activeLat, activeLon, "google")}
+                    >
+                      {t("ms.navGoogle")}
+                    </button>
+                    <button
+                      className="ms-nav-btn ms-nav-btn--waze"
+                      onClick={() => openNavigation(activeLat, activeLon, "waze")}
+                    >
+                      {t("ms.navWaze")}
+                    </button>
+                  </div>
+                </>
+              )}
+              <div className="ms-transition-btns">
+                <button
+                  className="ms-transition-btn"
+                  disabled={transitioning || activeStatus !== "assigned"}
+                  onClick={() => handleTransition("en_route")}
+                >
+                  {t("ms.enCamino")}
+                </button>
+                <button
+                  className="ms-transition-btn"
+                  disabled={transitioning || activeStatus !== "en_route"}
+                  onClick={() => handleTransition("on_site")}
+                >
+                  {t("ms.enSitio")}
+                </button>
+                <button
+                  className="ms-transition-btn"
+                  disabled={transitioning || activeStatus !== "on_site"}
+                  onClick={() => handleTransition("completed")}
+                >
+                  {t("ms.completado")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Pending offers */}
+          {offers.length === 0 && !error && !activeDispatchId && (
             <div className="ms-empty-state">
               <svg className="ms-empty-state__icon" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="8" y="20" width="48" height="32" rx="4" />
@@ -81,11 +229,42 @@ export default function MyServices() {
                 key={o.offer_id}
                 offer={o}
                 responding={responding === o.offer_id}
-                onAccept={() => handle(o.offer_id, "accept")}
-                onReject={() => handle(o.offer_id, "reject")}
+                onAccept={() => handle(o.offer_id, "accept", o)}
+                onReject={() => handle(o.offer_id, "reject", o)}
                 t={t}
               />
             ))}
+          </div>
+
+          {/* History section */}
+          <div className="ms-history">
+            <h2>{t("ms.historyTitle")}</h2>
+
+            {/* Statistics cards */}
+            <div className="ms-stats">
+              <div className="ms-stat-card">
+                <div className="ms-stat-value">{totalCompleted}</div>
+                <div className="ms-stat-label">{t("ms.statsTotal")}</div>
+              </div>
+              <div className="ms-stat-card">
+                <div className="ms-stat-value">{avgRating}</div>
+                <div className="ms-stat-label">{t("ms.statsAvg")}</div>
+              </div>
+            </div>
+
+            {history.length === 0 ? (
+              <p style={{ color: "var(--text2)", fontSize: ".9rem" }}>—</p>
+            ) : (
+              history.map((h) => (
+                <div key={h.id} className="ms-history-item">
+                  <span className="ms-history-plate">{h.vehicle_plate}</span>
+                  <span className="ms-history-date">
+                    {new Date(h.created_at).toLocaleDateString()}
+                  </span>
+                  <span style={{ fontSize: ".8rem", color: "var(--text2)" }}>{h.status}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </main>

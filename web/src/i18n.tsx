@@ -55,6 +55,11 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.empty": "No hay ofertas pendientes.", "ms.emptyHint": "Cuando un despacho te necesite, aparecerá acá.", "ms.dispatch": "Despacho", "ms.expired": "Vencida",
     "ms.accept": "Aceptar", "ms.reject": "Rechazar",
     "ms.accepted": "Oferta aceptada", "ms.rejected": "Oferta rechazada",
+    "ms.available": "Disponible", "ms.unavailable": "No disponible",
+    "ms.historyTitle": "Historial", "ms.statsTotal": "Servicios", "ms.statsAvg": "Promedio",
+    "ms.enCamino": "En camino", "ms.enSitio": "En sitio", "ms.completado": "Completado",
+    "ms.navGoogle": "Google Maps", "ms.navWaze": "Waze",
+    "ms.activeService": "Servicio activo",
     "lg.roleLabel": "Rol de demo", "lg.roleDriver": "Conductor", "lg.roleTowOp": "Grúero", "lg.roleDispatcher": "Despachante",
 
     // Console
@@ -138,6 +143,11 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.empty": "No pending offers.", "ms.emptyHint": "When a dispatch needs you, it will show up here.", "ms.dispatch": "Dispatch", "ms.expired": "Expired",
     "ms.accept": "Accept", "ms.reject": "Reject",
     "ms.accepted": "Offer accepted", "ms.rejected": "Offer rejected",
+    "ms.available": "Available", "ms.unavailable": "Unavailable",
+    "ms.historyTitle": "History", "ms.statsTotal": "Services", "ms.statsAvg": "Average",
+    "ms.enCamino": "On the way", "ms.enSitio": "On site", "ms.completado": "Completed",
+    "ms.navGoogle": "Google Maps", "ms.navWaze": "Waze",
+    "ms.activeService": "Active service",
     "lg.roleLabel": "Demo role", "lg.roleDriver": "Driver", "lg.roleTowOp": "Tow operator", "lg.roleDispatcher": "Dispatcher",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
