@@ -55,6 +55,7 @@ header { position: sticky; top: 0; z-index: 30; background: var(--paper); border
 .bar { display: flex; align-items: center; gap: 16px; height: 58px; }
 .brand { display: flex; align-items: baseline; gap: 9px; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
 .brand .co { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--faint); font-weight: 500; }
+.header-badge { background: #ef4444; color: white; font-size: .65rem; font-weight: 700; border-radius: 50%; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; position: relative; top: -8px; margin-left: 4px; }
 .head-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
 .head-left { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); padding-left: 14px; border-left: 1px solid var(--line-2); }
 .head-left .who { color: var(--ink); }

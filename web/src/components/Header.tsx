@@ -10,16 +10,19 @@ export default function Header({
   tag,
   leftExtra,
   rightExtra,
+  badgeCount,
 }: {
   tag: string;
   leftExtra?: ReactNode;
   rightExtra?: ReactNode;
+  badgeCount?: number;
 }) {
   return (
     <header>
       <div className="wrap bar">
         <Link className="brand" to="/">
           Remo<span className="co">{tag}</span>
+          {(badgeCount ?? 0) > 0 && <span className="header-badge">{badgeCount}</span>}
         </Link>
         {leftExtra}
         <div className="head-right">

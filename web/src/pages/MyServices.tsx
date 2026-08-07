@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
 import {
-  fetchPendingOffers,
   respondToOffer,
   transitionDispatch,
   setAvailability,
@@ -11,8 +10,8 @@ import {
   type HistoryEntry,
 } from "../api";
 import { useToast } from "../components/Toast";
+import { useNotifications } from "../hooks/useNotifications";
 
-const POLL_MS = 3_000;
 const OFFER_TTL = 45;
 
 // Placeholder unit ID — in production, extract from auth token or profile endpoint
@@ -21,6 +20,7 @@ const UNIT_ID_PLACEHOLDER = "my-unit";
 export default function MyServices() {
   const { t } = useLang();
   const { toast } = useToast();
+  const { offers, pendingCount, reject: rejectOffer } = useNotifications();
 
   // --- Availability toggle ---
   const [available, setAvailableState] = useState(true);
@@ -36,12 +36,9 @@ export default function MyServices() {
     }
   }
 
-  // --- Offer polling ---
-  const [offers, setOffers] = useState<PendingOffer[]>([]);
+  // --- Offer response state ---
   const [error, setError] = useState("");
   const [responding, setResponding] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval>>();
-  const knownIds = useRef<Set<string>>(new Set());
 
   // --- Active service (accepted dispatch) ---
   const [activeDispatchId, setActiveDispatchId] = useState<string | null>(null);
@@ -53,27 +50,6 @@ export default function MyServices() {
   // --- History ---
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await fetchPendingOffers();
-      const hasNew = data.some((o) => !knownIds.current.has(o.offer_id));
-      if (hasNew && knownIds.current.size > 0) {
-        notify();
-      }
-      knownIds.current = new Set(data.map((o) => o.offer_id));
-      setOffers(data);
-      setError("");
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    timer.current = setInterval(load, POLL_MS);
-    return () => clearInterval(timer.current);
-  }, [load]);
-
   useEffect(() => {
     fetchMyHistory()
       .then(setHistory)
@@ -83,15 +59,17 @@ export default function MyServices() {
   const handle = async (offerId: string, action: "accept" | "reject", offer: PendingOffer) => {
     setResponding(offerId);
     try {
-      const result = await respondToOffer(offerId, action);
-      setOffers((prev) => prev.filter((o) => o.offer_id !== offerId));
-      toast(t(action === "accept" ? "ms.accepted" : "ms.rejected"));
       if (action === "accept") {
+        // Call respondToOffer directly to capture dispatch_id for active service tracking
+        const result = await respondToOffer(offerId, "accept");
         setActiveDispatchId(result.dispatch_id);
         setActiveStatus("assigned");
         setActiveLat(offer.incident_lat);
         setActiveLon(offer.incident_lon);
+      } else {
+        await rejectOffer(offerId);
       }
+      toast(t(action === "accept" ? "ms.accepted" : "ms.rejected"));
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
@@ -138,7 +116,7 @@ export default function MyServices() {
 
   return (
     <div className="page-myservices">
-      <Header tag="SERVICES" />
+      <Header tag="SERVICES" badgeCount={pendingCount} />
       <main>
         <div className="wrap" style={{ paddingTop: "4rem" }}>
           <h1>{t("ms.title")}</h1>
@@ -351,19 +329,3 @@ function secondsLeft(expiresAt: string): number {
   return Math.max(0, Math.ceil(diff / 1_000));
 }
 
-function notify() {
-  // vibrate if supported (mobile)
-  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-  // short beep via Web Audio API
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.15;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.15);
-    setTimeout(() => ctx.close(), 300);
-  } catch { /* audio not available */ }
-}
