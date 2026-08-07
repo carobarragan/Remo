@@ -8,7 +8,7 @@ use std::time::Instant;
 use serde_json::Value;
 
 use crate::core::errors::AppError;
-use crate::dtos::intake_dto::{IntakeEvent, IntakeRequest, LocationInput, ServiceRequest};
+use crate::dtos::intake_dto::{ImageInput, IntakeEvent, IntakeRequest, LocationInput, ServiceRequest};
 
 const GEMINI_MODEL: &str = "gemini-2.0-flash";
 const GEMINI_API_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -60,7 +60,9 @@ impl IntakeService {
          - Si el usuario mencionó una dirección, extraela en el campo address.\n\
          - El campo summary es un resumen breve del problema para el despachante.\n\
          - Respondé siempre en español rioplatense (vos, ¿dale?).\n\
-         - Si el usuario dice 'sí' a solicitar una grúa, empezá a pedirle los datos."
+         - Si el usuario dice 'sí' a solicitar una grúa, empezá a pedirle los datos.\n\
+         - Si el usuario menciona accidente, choque, fuego, humo, herido, volcado\n\
+           o autopista, setea priority a 'urgent'. Si no, usa 'normal'."
     }
 
     fn tool_definition() -> Value {
@@ -78,7 +80,12 @@ impl IntakeService {
                         "transmission": { "type": "STRING", "enum": ["manual", "automatic"], "description": "Transmission type" },
                         "low_clearance": { "type": "BOOLEAN", "description": "Whether the vehicle has low/sport clearance" },
                         "address": { "type": "STRING", "description": "Street address for geocoding, only if no GPS" },
-                        "summary": { "type": "STRING", "description": "Brief summary for the dispatcher" }
+                        "summary": { "type": "STRING", "description": "Brief summary for the dispatcher" },
+                        "priority": {
+                            "type": "STRING",
+                            "enum": ["normal", "urgent"],
+                            "description": "Set to urgent if user mentions accident, fire, injury, or highway"
+                        }
                     },
                     "required": ["plate", "class"]
                 }
@@ -102,6 +109,7 @@ impl IntakeService {
             &conversation_id,
             &request.message,
             request.location.clone(),
+            request.image.clone(),
         );
 
         if followup_count > MAX_FOLLOWUPS {
@@ -148,6 +156,7 @@ impl IntakeService {
         conversation_id: &str,
         message: &str,
         location: Option<LocationInput>,
+        image: Option<ImageInput>,
     ) -> (Vec<Value>, Option<LocationInput>, usize) {
         let mut convos = self.conversations.lock().expect("lock poisoned");
         let entry = convos
@@ -162,9 +171,18 @@ impl IntakeService {
         if location.is_some() {
             entry.location = location;
         }
+        let mut parts = vec![serde_json::json!({ "text": message })];
+        if let Some(ref img) = image {
+            parts.push(serde_json::json!({
+                "inline_data": {
+                    "mime_type": img.mime_type,
+                    "data": img.data,
+                }
+            }));
+        }
         entry.messages.push(serde_json::json!({
             "role": "user",
-            "parts": [{ "text": message }],
+            "parts": parts,
         }));
         let loc = entry.location.clone();
         let count = entry.followup_count;
@@ -217,33 +235,43 @@ impl IntakeService {
             "tools": [Self::tool_definition()],
         });
 
-        let resp = self
-            .client
-            .post(&url)
-            .header("content-type", "application/json")
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Gemini API request error: {e}")))?;
+        let mut attempt = 0u8;
+        loop {
+            let resp = self
+                .client
+                .post(&url)
+                .header("content-type", "application/json")
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| AppError::Internal(format!("Gemini API request error: {e}")))?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let body = resp.text().await.unwrap_or_default();
-            if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
-                tracing::warn!("Gemini rate limit hit (429)");
+            if resp.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                if attempt == 0 {
+                    tracing::warn!("Gemini rate limit hit (429), retrying in 3s");
+                    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                    attempt += 1;
+                    continue;
+                }
                 return Err(AppError::Internal(
                     "rate_limit: Demasiadas solicitudes. Esperá un momento y volvé a intentar."
                         .to_string(),
                 ));
             }
-            return Err(AppError::Internal(format!(
-                "Gemini API error {status}: {body}"
-            )));
-        }
 
-        resp.json::<Value>()
-            .await
-            .map_err(|e| AppError::Internal(format!("Gemini API parse error: {e}")))
+            if !resp.status().is_success() {
+                let status = resp.status();
+                let body = resp.text().await.unwrap_or_default();
+                return Err(AppError::Internal(format!(
+                    "Gemini API error {status}: {body}"
+                )));
+            }
+
+            return resp
+                .json::<Value>()
+                .await
+                .map_err(|e| AppError::Internal(format!("Gemini API parse error: {e}")));
+        }
     }
 
     /// Parses a Gemini response into SSE events.
@@ -298,6 +326,7 @@ impl IntakeService {
                         args["transmission"].as_str().unwrap_or("manual").to_string();
                     let low_clearance = args["low_clearance"].as_bool().unwrap_or(false);
                     let summary = args["summary"].as_str().map(String::from);
+                    let priority = args["priority"].as_str().unwrap_or("normal").to_string();
 
                     let (lat, lon) = match location {
                         Some(ref loc) => (loc.lat, loc.lon),
@@ -343,6 +372,7 @@ impl IntakeService {
                             incident_lat: lat,
                             incident_lon: lon,
                             summary,
+                            priority,
                         },
                     });
                 }
@@ -396,7 +426,7 @@ mod tests {
     #[test]
     fn when_creating_conversation_should_store_message() {
         let svc = stub_service();
-        let (msgs, _, count) = svc.get_or_create_conversation("c1", "hola", None);
+        let (msgs, _, count) = svc.get_or_create_conversation("c1", "hola", None, None);
         assert_eq!(1, msgs.len());
         assert_eq!(0, count);
     }
@@ -404,11 +434,11 @@ mod tests {
     #[test]
     fn when_followup_exceeds_max_should_report_count() {
         let svc = stub_service();
-        svc.get_or_create_conversation("c1", "msg1", None);
+        svc.get_or_create_conversation("c1", "msg1", None, None);
         svc.increment_followup("c1");
         svc.increment_followup("c1");
         svc.increment_followup("c1");
-        let (_, _, count) = svc.get_or_create_conversation("c1", "msg2", None);
+        let (_, _, count) = svc.get_or_create_conversation("c1", "msg2", None, None);
         assert_eq!(3, count);
     }
 
@@ -497,6 +527,77 @@ mod tests {
             .iter()
             .find(|e| matches!(e, IntakeEvent::Question { .. }));
         assert!(question.is_some(), "should ask for location");
+    }
+
+    #[tokio::test]
+    async fn when_function_call_has_urgent_priority_should_set_priority() {
+        let svc = stub_service();
+        let response = serde_json::json!({
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "functionCall": {
+                            "name": "extract_service_request",
+                            "args": {
+                                "plate": "XY999ZZ",
+                                "class": "car",
+                                "priority": "urgent",
+                                "summary": "Accidente en autopista"
+                            }
+                        }
+                    }]
+                }
+            }]
+        });
+        let location = Some(LocationInput { lat: -34.6, lon: -58.4 });
+        let events = svc.parse_response(&response, "c1", location).await.unwrap();
+        let complete = events.iter().find(|e| matches!(e, IntakeEvent::Complete { .. }));
+        assert!(complete.is_some());
+        if let Some(IntakeEvent::Complete { request }) = complete {
+            assert_eq!("urgent", request.priority);
+        }
+    }
+
+    #[tokio::test]
+    async fn when_function_call_missing_priority_should_default_to_normal() {
+        let svc = stub_service();
+        let response = serde_json::json!({
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "functionCall": {
+                            "name": "extract_service_request",
+                            "args": {
+                                "plate": "AB123CD",
+                                "class": "car"
+                            }
+                        }
+                    }]
+                }
+            }]
+        });
+        let location = Some(LocationInput { lat: -34.6, lon: -58.4 });
+        let events = svc.parse_response(&response, "c1", location).await.unwrap();
+        let complete = events.iter().find(|e| matches!(e, IntakeEvent::Complete { .. }));
+        assert!(complete.is_some());
+        if let Some(IntakeEvent::Complete { request }) = complete {
+            assert_eq!("normal", request.priority);
+        }
+    }
+
+    #[test]
+    fn when_image_provided_should_add_inline_data_part() {
+        let svc = stub_service();
+        let img = ImageInput {
+            mime_type: "image/jpeg".to_string(),
+            data: "base64data==".to_string(),
+        };
+        let (msgs, _, _) = svc.get_or_create_conversation("c2", "foto del auto", None, Some(img));
+        assert_eq!(1, msgs.len());
+        let parts = msgs[0]["parts"].as_array().unwrap();
+        assert_eq!(2, parts.len());
+        assert_eq!("foto del auto", parts[0]["text"].as_str().unwrap());
+        assert_eq!("image/jpeg", parts[1]["inline_data"]["mime_type"].as_str().unwrap());
     }
 
     #[test]

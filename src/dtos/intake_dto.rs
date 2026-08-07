@@ -2,6 +2,15 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Base64-encoded image with MIME type for Gemini inline_data.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ImageInput {
+    /// MIME type of the image (e.g. "image/jpeg").
+    pub mime_type: String,
+    /// Base64-encoded image data.
+    pub data: String,
+}
+
 /// Incoming request from the frontend chat/voice input.
 #[derive(Debug, Deserialize)]
 pub struct IntakeRequest {
@@ -11,6 +20,8 @@ pub struct IntakeRequest {
     pub location: Option<LocationInput>,
     /// Conversation ID for follow-up messages. `None` on first message.
     pub conversation_id: Option<String>,
+    /// Optional photo of the vehicle or incident scene.
+    pub image: Option<ImageInput>,
 }
 
 /// GPS coordinates from the browser.
@@ -43,6 +54,8 @@ pub struct ServiceRequest {
     pub incident_lon: f64,
     /// Brief summary for the dispatcher.
     pub summary: Option<String>,
+    /// Urgency level: "normal" or "urgent".
+    pub priority: String,
 }
 
 /// SSE events emitted by the intake endpoint.
