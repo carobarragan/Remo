@@ -948,3 +948,8 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .intake-card__confirm { margin-top: 1.5rem; width: 100%; padding: 0.875rem; border-radius: 8px; background: #22c55e; color: #fff; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
 .intake-card__confirm:hover { background: #16a34a; }
 .intake-card__confirm:disabled { opacity: 0.6; }
+
+/* ── Photo upload button & image preview ──── */
+.photo-btn { background: none; border: none; color: var(--text2); cursor: pointer; padding: .5rem; }
+.photo-btn:hover { color: var(--accent); }
+.rq-msg__img { max-width: 200px; border-radius: 8px; margin-top: .5rem; }

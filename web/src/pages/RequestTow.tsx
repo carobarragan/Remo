@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -22,6 +22,7 @@ type Mode = "chat" | "streaming" | "form";
 interface ChatMessage {
   role: "user" | "assistant";
   text: string;
+  imageUrl?: string;
 }
 
 interface Form {
@@ -66,6 +67,11 @@ export default function RequestTow() {
   const [processing, setProcessing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  // Photo / auto-scroll
+  const fileRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [pendingImage, setPendingImage] = useState<{ mime_type: string; data: string } | null>(null);
+
   // GPS
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number } | null>(null);
 
@@ -86,6 +92,11 @@ export default function RequestTow() {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Auto-scroll when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
   // Request GPS on mount
   useEffect(() => {
     if (navigator.geolocation) {
@@ -96,6 +107,24 @@ export default function RequestTow() {
     }
   }, []);
 
+  // ── Photo handler ────────────────────────────────────────────────
+  function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      // dataUrl is "data:<mime>;base64,<data>"
+      const [meta, data] = dataUrl.split(",");
+      const mime_type = meta.replace("data:", "").replace(";base64", "");
+      setPendingImage({ mime_type, data });
+      setMessages((prev) => [...prev, { role: "user", text: "", imageUrl: dataUrl }]);
+    };
+    reader.readAsDataURL(file);
+    // reset so the same file can be picked again
+    e.target.value = "";
+  }
+
   // ── Chat functions ───────────────────────────────────────────────
   async function sendMessage(text: string) {
     if (!text.trim() || processing) return;
@@ -105,9 +134,12 @@ export default function RequestTow() {
     setProcessing(true);
     setMode("streaming");
 
+    const imagePayload = pendingImage ?? undefined;
+    setPendingImage(null);
+
     try {
       await intakeRequest(
-        { message: text, location: gpsCoords, conversation_id: conversationId },
+        { message: text, location: gpsCoords, conversation_id: conversationId, image: imagePayload },
         (event: IntakeEvent) => {
           switch (event.type) {
             case "field":
@@ -224,10 +256,32 @@ export default function RequestTow() {
                 {messages.map((m, i) => (
                   <div key={i} className={`rq-msg rq-msg--${m.role}`}>
                     {m.text}
+                    {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
                   </div>
                 ))}
+                <div ref={messagesEndRef} />
               </div>
               <VoiceInput onResult={sendMessage} disabled={processing} />
+              <button
+                type="button"
+                className="photo-btn"
+                aria-label="Adjuntar foto"
+                onClick={() => fileRef.current?.click()}
+                disabled={processing}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: "none" }}
+                onChange={handlePhoto}
+              />
               <div className="rq-chat-text">
                 <input
                   type="text"
@@ -263,6 +317,7 @@ export default function RequestTow() {
               {messages.map((m, i) => (
                 <div key={i} className={`rq-msg rq-msg--${m.role}`}>
                   {m.text}
+                  {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
                 </div>
               ))}
               {processing && (
@@ -270,6 +325,7 @@ export default function RequestTow() {
                   Procesando...
                 </div>
               )}
+              <div ref={messagesEndRef} />
             </div>
 
             <IntakeCard

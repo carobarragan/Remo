@@ -206,6 +206,7 @@ export interface IntakeMessage {
   message: string;
   location: { lat: number; lon: number } | null;
   conversation_id: string | null;
+  image?: { mime_type: string; data: string };
 }
 
 export interface IntakeFieldEvent {
