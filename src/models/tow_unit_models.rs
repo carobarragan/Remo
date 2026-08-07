@@ -28,6 +28,8 @@ pub struct TowUnit {
     pub status: UnitStatus,
     /// The operator who registered this unit (nullable; set on creation).
     pub operator_user_id: Option<Uuid>,
+    /// Whether the operator has marked themselves as available for new jobs.
+    pub available: bool,
     /// Creation timestamp.
     pub dttm_created: DateTime<Utc>,
     /// Last update timestamp.
@@ -77,6 +79,7 @@ mod tests {
             lon: -58.4,
             status: UnitStatus::Available,
             operator_user_id: None,
+            available: true,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         };

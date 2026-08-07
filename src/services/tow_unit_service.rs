@@ -33,6 +33,11 @@ pub trait TowUnitServiceTrait: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on failure; [`AppError::NotFound`] if not owned by caller.
     async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError>;
+
+    /// Sets the `available` flag on a tow unit, controlling eligibility for new dispatches.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn set_available(&self, id: Uuid, available: bool) -> Result<(), AppError>;
 }
 
 /// [`TowUnitServiceTrait`] implementation over an injected repository.
@@ -57,6 +62,10 @@ pub type DynTowUnitService = Arc<dyn TowUnitServiceTrait + Send + Sync>;
 impl TowUnitServiceTrait for TowUnitService {
     async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError> {
         self.tow_unit_repository.update_position(id, operator_id, lat, lon).await
+    }
+
+    async fn set_available(&self, id: Uuid, available: bool) -> Result<(), AppError> {
+        self.tow_unit_repository.set_available(id, available).await
     }
 
     async fn register(
@@ -230,9 +239,25 @@ mod tests {
             lon: -58.4,
             status: UnitStatus::Available,
             operator_user_id: None,
+            available: true,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
+    }
+
+    /// Scenario:
+    /// The service is asked to toggle a unit's availability
+    /// Expectation:
+    /// It delegates to the repository and returns Ok(())
+    #[tokio::test]
+    async fn when_set_available_should_delegate_to_repo() {
+        let mut mock = MockTowUnitRepository::new();
+        mock.expect_set_available()
+            .return_once(|_, _| Ok(()));
+        let service = TowUnitService::new(Arc::new(mock));
+
+        let result = service.set_available(Uuid::new_v4(), false).await;
+        assert!(result.is_ok());
     }
 }
 

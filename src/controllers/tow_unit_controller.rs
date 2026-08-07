@@ -2,10 +2,11 @@
 //! HTTP surface for the tow-unit (fleet) resource. Handlers only route; logic lives in the service.
 
 use axum::{Json, Router, extract::{Path, State}, http::StatusCode, routing::{post, put}};
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
-    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS},
+    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_TOW_UNIT_AVAILABILITY, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS},
     core::{errors::AppError, require_role::{RequireRole, OnlyTowOperator, TowOperatorOrDispatcher}},
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse, UpdatePositionRequest},
     models::position_models::PositionUpdate,
@@ -21,11 +22,19 @@ pub struct TowUnitState {
     pub position_tx: tokio::sync::broadcast::Sender<PositionUpdate>,
 }
 
+/// Request body for the availability toggle endpoint.
+#[derive(Deserialize)]
+pub struct AvailabilityBody {
+    /// `true` to mark the operator as available; `false` to go offline.
+    pub available: bool,
+}
+
 /// Mounts the tow-unit routes onto a router carrying [`TowUnitState`] state.
 pub fn router() -> Router<TowUnitState> {
     Router::new()
         .route(PATH_TOW_UNITS, post(register_tow_unit))
         .route(PATH_TOW_UNIT_POSITION, put(update_position))
+        .route(PATH_TOW_UNIT_AVAILABILITY, put(set_availability))
 }
 
 /// Registers a tow unit; `201 Created` on success. Requires authentication.
@@ -74,6 +83,18 @@ async fn update_position(
     // Best-effort broadcast; if no subscribers, the send fails silently
     let _ = state.position_tx.send(update);
     Ok(StatusCode::OK)
+}
+
+/// Sets the operator availability flag on a tow unit; `204 No Content` on success.
+/// # Errors
+/// [`AppError`] as mapped by the service.
+async fn set_availability(
+    State(state): State<TowUnitState>,
+    Path(id): Path<Uuid>,
+    Json(body): Json<AvailabilityBody>,
+) -> Result<StatusCode, AppError> {
+    state.service.set_available(id, body.available).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -202,6 +223,27 @@ mod tests {
 
         assert!(matches!(result, Err(AppError::Internal(_))));
         assert!(rx.try_recv().is_err(), "no broadcast on failure");
+    }
+
+    /// Scenario:
+    /// A tow operator toggles their availability to false
+    /// Expectation:
+    /// The handler responds 204 No Content
+    #[tokio::test]
+    async fn when_set_availability_succeeds_should_return_no_content() {
+        let mut mock = MockTowUnitServiceTrait::new();
+        mock.expect_set_available()
+            .return_once(|_, _| Ok(()));
+
+        let response = set_availability(
+            State(stub_state(mock)),
+            Path(Uuid::new_v4()),
+            Json(AvailabilityBody { available: false }),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::NO_CONTENT, response.status());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────

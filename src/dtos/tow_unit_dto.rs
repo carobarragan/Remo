@@ -92,6 +92,7 @@ mod tests {
             lon: -58.4,
             status: UnitStatus::Available,
             operator_user_id: None,
+            available: true,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         });

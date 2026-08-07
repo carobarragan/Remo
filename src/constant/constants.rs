@@ -37,6 +37,9 @@ pub const PATH_API_V1_TOW_UNITS: &str = "/api/v1/tow-units";
 /// Position update route for a tow unit (axum capture syntax).
 pub const PATH_TOW_UNIT_POSITION: &str = "/tow-units/:id/position";
 
+/// Availability toggle route for a tow unit (axum capture syntax).
+pub const PATH_TOW_UNIT_AVAILABILITY: &str = "/tow-units/:id/availability";
+
 /// Auth router mount prefix (relative routes live below it).
 pub const PATH_API_V1_AUTH: &str = "/api/v1/auth";
 

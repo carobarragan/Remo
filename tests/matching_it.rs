@@ -130,6 +130,9 @@ impl TowUnitRepository for SeededTowUnitRepository {
     async fn update_position(&self, _id: Uuid, _operator_id: Uuid, _lat: f64, _lon: f64) -> Result<(), AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn set_available(&self, _id: Uuid, _available: bool) -> Result<(), AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Builds an available [`TowUnit`] at the given position with the given type and capabilities.
@@ -144,6 +147,7 @@ fn unit(tow_type: TowType, capabilities: Vec<String>, lat: f64, lon: f64) -> Tow
         lon,
         status: UnitStatus::Available,
         operator_user_id: None,
+        available: true,
         dttm_created: now,
         dttm_updated: now,
     }

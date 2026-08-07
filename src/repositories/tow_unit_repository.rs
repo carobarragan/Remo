@@ -38,11 +38,16 @@ pub trait TowUnitRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure; [`AppError::NotFound`] if no row matched.
     async fn update_position(&self, id: Uuid, operator_id: Uuid, lat: f64, lon: f64) -> Result<(), AppError>;
+
+    /// Sets the `available` flag on a tow unit.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn set_available(&self, id: Uuid, available: bool) -> Result<(), AppError>;
 }
 
 /// `tow_unit` columns, listed once.
 const SELECT_FIELDS: &str =
-    "id, plate, tow_type, capabilities, lat, lon, status, operator_user_id, dttm_created, dttm_updated";
+    "id, plate, tow_type, capabilities, lat, lon, status, operator_user_id, available, dttm_created, dttm_updated";
 
 /// [`TowUnitRepository`] over a PostgreSQL pool.
 pub struct PgTowUnitRepository {
@@ -91,7 +96,7 @@ impl TowUnitRepository for PgTowUnitRepository {
     /// [`AppError::Database`] on query failure.
     #[instrument(skip(self))]
     async fn find_available(&self) -> Result<Vec<TowUnit>, AppError> {
-        let sql = format!("SELECT {SELECT_FIELDS} FROM tow_unit WHERE status = 'available'");
+        let sql = format!("SELECT {SELECT_FIELDS} FROM tow_unit WHERE status = 'available' AND available = true");
         let args = match Args::new().build() {
             Ok(args) => args,
             Err(e) => return Err(e),
@@ -134,6 +139,19 @@ impl TowUnitRepository for PgTowUnitRepository {
             Ok(_) => Ok(()),
             Err(e) => Err(e),
         }
+    }
+
+    /// Sets the `available` flag on a tow unit.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    #[instrument(skip(self))]
+    async fn set_available(&self, id: Uuid, available: bool) -> Result<(), AppError> {
+        let sql = "UPDATE tow_unit SET available = $1, dttm_updated = now() WHERE id = $2";
+        let args = match Args::new().push(available).push(id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.execute(sql, args).await.map(|_| ())
     }
 }
 
@@ -193,6 +211,7 @@ mod tests {
             lon: -58.4,
             status: UnitStatus::Available,
             operator_user_id: None,
+            available: true,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -224,6 +243,20 @@ mod tests {
             .return_once(|_, _, _, _| Ok(()));
 
         let result = mock.update_position(Uuid::new_v4(), Uuid::new_v4(), -34.6, -58.4).await;
+        assert!(result.is_ok());
+    }
+
+    /// Scenario:
+    /// The mocked repository is asked to set a unit's availability flag
+    /// Expectation:
+    /// It returns Ok(())
+    #[tokio::test]
+    async fn when_set_available_should_return_ok() {
+        let mut mock = MockTowUnitRepository::new();
+        mock.expect_set_available()
+            .return_once(|_, _| Ok(()));
+
+        let result = mock.set_available(Uuid::new_v4(), false).await;
         assert!(result.is_ok());
     }
 }
