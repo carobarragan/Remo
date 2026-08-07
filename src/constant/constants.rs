@@ -85,6 +85,9 @@ pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
 /// Intake endpoint for LLM conversational intake.
 pub const PATH_INTAKE: &str = "/intake";
 
+/// Feedback chat endpoint for post-service conversational review.
+pub const PATH_FEEDBACK_CHAT: &str = "/feedback-chat";
+
 /// Collection route for reviews (create + list). Relative to [`PATH_API_V1`].
 pub const PATH_REVIEWS: &str = "/reviews";
 

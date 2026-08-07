@@ -95,4 +95,33 @@ pub enum IntakeEvent {
     },
 }
 
+/// SSE events emitted by the feedback chat endpoint.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum FeedbackEvent {
+    /// The LLM asks a follow-up question about the service experience.
+    Question {
+        /// Question text.
+        text: String,
+        /// Conversation ID for follow-up.
+        conversation_id: String,
+    },
+    /// Review data extracted — conversation complete.
+    ReviewComplete {
+        /// Sentiment: positive, neutral, negative.
+        sentiment: String,
+        /// Score 1-10 derived from conversation tone.
+        score: i32,
+        /// Tags like puntual, amable, tardo, caro, profesional.
+        tags: Vec<String>,
+        /// One-line summary of the feedback.
+        summary: String,
+    },
+    /// Something went wrong.
+    Error {
+        /// Error message.
+        message: String,
+    },
+}
+
 // End of File

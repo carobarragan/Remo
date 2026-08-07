@@ -8,7 +8,7 @@ use std::time::Instant;
 use serde_json::Value;
 
 use crate::core::errors::AppError;
-use crate::dtos::intake_dto::{ImageInput, IntakeEvent, IntakeRequest, LocationInput, ServiceRequest};
+use crate::dtos::intake_dto::{FeedbackEvent, ImageInput, IntakeEvent, IntakeRequest, LocationInput, ServiceRequest};
 
 const GEMINI_MODEL: &str = "gemini-2.0-flash";
 const GEMINI_API_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -374,6 +374,161 @@ impl IntakeService {
                             summary,
                             priority,
                         },
+                    });
+                }
+            }
+        }
+
+        Ok(events)
+    }
+
+    fn feedback_system_prompt() -> &'static str {
+        "Sos el asistente de feedback de Remo. El usuario acaba de usar el \
+         servicio de grua. Preguntale como le fue en 2-3 mensajes cortos y \
+         amigables. Extrae los datos usando la funcion extract_review.\n\n\
+         Reglas:\n\
+         - Empeza preguntando 'Como te fue con la grua?'\n\
+         - Si dice algo positivo, pedile que cuente que le gusto.\n\
+         - Si dice algo negativo, pedile que cuente que se puede mejorar.\n\
+         - Maximo 3 mensajes antes de llamar a la funcion.\n\
+         - Se calido y breve. Espanol rioplatense."
+    }
+
+    fn feedback_tool_definition() -> Value {
+        serde_json::json!({
+            "function_declarations": [{
+                "name": "extract_review",
+                "description": "Extracts structured review data from the feedback conversation.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "sentiment": { "type": "STRING", "enum": ["positive", "neutral", "negative"] },
+                        "score": { "type": "INTEGER", "description": "1-10 score from conversation tone" },
+                        "tags": { "type": "ARRAY", "items": { "type": "STRING" }, "description": "Tags: puntual, amable, tardo, caro, profesional, etc" },
+                        "summary": { "type": "STRING", "description": "One-line summary of the feedback" }
+                    },
+                    "required": ["sentiment", "score", "tags", "summary"]
+                }
+            }]
+        })
+    }
+
+    /// Processes a feedback message: calls Gemini with the feedback prompt,
+    /// parses the extract_review function call.
+    /// # Errors
+    /// [`AppError::Internal`] if the Gemini API call or response parsing fails.
+    pub async fn process_feedback(&self, request: IntakeRequest) -> Result<Vec<FeedbackEvent>, AppError> {
+        self.clean_expired();
+
+        let conversation_id = request
+            .conversation_id
+            .clone()
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+
+        let (messages, _, _) = self.get_or_create_conversation(
+            &conversation_id,
+            &request.message,
+            None,
+            None,
+        );
+
+        let response = self.call_gemini_feedback(&messages).await?;
+
+        self.parse_feedback_response(&response, &conversation_id)
+    }
+
+    async fn call_gemini_feedback(&self, messages: &[Value]) -> Result<Value, AppError> {
+        let url = format!(
+            "{GEMINI_API_URL}/{GEMINI_MODEL}:generateContent?key={}",
+            self.api_key
+        );
+
+        let body = serde_json::json!({
+            "system_instruction": {
+                "parts": [{ "text": Self::feedback_system_prompt() }]
+            },
+            "contents": messages,
+            "tools": [Self::feedback_tool_definition()],
+        });
+
+        let mut attempt = 0u8;
+        loop {
+            let resp = self
+                .client
+                .post(&url)
+                .header("content-type", "application/json")
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| AppError::Internal(format!("Gemini API request error: {e}")))?;
+
+            if resp.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                if attempt == 0 {
+                    tracing::warn!("Gemini feedback rate limit hit (429), retrying in 3s");
+                    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                    attempt += 1;
+                    continue;
+                }
+                return Err(AppError::Internal(
+                    "rate_limit: Demasiadas solicitudes. Esperá un momento.".to_string(),
+                ));
+            }
+
+            if !resp.status().is_success() {
+                let status = resp.status();
+                let body = resp.text().await.unwrap_or_default();
+                return Err(AppError::Internal(format!(
+                    "Gemini API error {status}: {body}"
+                )));
+            }
+
+            return resp
+                .json::<Value>()
+                .await
+                .map_err(|e| AppError::Internal(format!("Gemini API parse error: {e}")));
+        }
+    }
+
+    fn parse_feedback_response(
+        &self,
+        response: &Value,
+        conversation_id: &str,
+    ) -> Result<Vec<FeedbackEvent>, AppError> {
+        let parts = response["candidates"][0]["content"]["parts"]
+            .as_array()
+            .ok_or_else(|| AppError::Internal("Gemini response missing parts".to_string()))?;
+
+        let mut events = Vec::new();
+
+        for part in parts {
+            if let Some(text) = part["text"].as_str() {
+                let text = text.to_string();
+                self.store_assistant_message(conversation_id, &text);
+                self.increment_followup(conversation_id);
+                events.push(FeedbackEvent::Question {
+                    text,
+                    conversation_id: conversation_id.to_string(),
+                });
+            } else if let Some(fc) = part.get("functionCall") {
+                if fc["name"].as_str() == Some("extract_review") {
+                    let args = &fc["args"];
+                    let sentiment = args["sentiment"].as_str().unwrap_or("neutral").to_string();
+                    let score = args["score"].as_i64().unwrap_or(5) as i32;
+                    let tags = args["tags"]
+                        .as_array()
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|v| v.as_str().map(String::from))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let summary = args["summary"].as_str().unwrap_or("").to_string();
+
+                    events.push(FeedbackEvent::ReviewComplete {
+                        sentiment,
+                        score,
+                        tags,
+                        summary,
                     });
                 }
             }

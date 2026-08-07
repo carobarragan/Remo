@@ -12,9 +12,9 @@ use axum::{
 };
 
 use crate::{
-    constant::constants::PATH_INTAKE,
+    constant::constants::{PATH_FEEDBACK_CHAT, PATH_INTAKE},
     core::errors::AppError,
-    dtos::intake_dto::IntakeRequest,
+    dtos::intake_dto::{FeedbackEvent, IntakeRequest},
     services::intake_service::IntakeService,
 };
 
@@ -28,7 +28,9 @@ pub struct IntakeState {
 /// Mounts the intake route.
 #[must_use]
 pub fn router() -> Router<IntakeState> {
-    Router::new().route(PATH_INTAKE, post(intake))
+    Router::new()
+        .route(PATH_INTAKE, post(intake))
+        .route(PATH_FEEDBACK_CHAT, post(feedback_chat))
 }
 
 /// POST /api/v1/intake — processes a user message and streams SSE events.
@@ -44,6 +46,26 @@ async fn intake(
     let events = service.process(request).await?;
 
     let stream = tokio_stream::iter(events.into_iter().map(|event| {
+        let data = serde_json::to_string(&event).unwrap_or_default();
+        Ok(Event::default().data(data))
+    }));
+
+    Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
+}
+
+/// POST /api/v1/feedback-chat — conducts a feedback conversation via SSE.
+async fn feedback_chat(
+    State(state): State<IntakeState>,
+    Json(request): Json<IntakeRequest>,
+) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, AppError> {
+    let service = match &state.service {
+        Some(s) => s.clone(),
+        None => return Err(AppError::Internal("LLM feedback not configured".to_string())),
+    };
+
+    let events = service.process_feedback(request).await?;
+
+    let stream = tokio_stream::iter(events.into_iter().map(|event: FeedbackEvent| {
         let data = serde_json::to_string(&event).unwrap_or_default();
         Ok(Event::default().data(data))
     }));
