@@ -8,6 +8,7 @@ use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 
 use crate::{
     core::errors::AppError,
+    services::intake_service::IntakeService,
     repositories::{
         dispatch_repository::PgDispatchRepository,
         offer_repository::PgOfferRepository,
@@ -121,6 +122,12 @@ pub fn build_matching_service_with_osrm(pool: PgPool, osrm_url: Option<String>) 
         tow_unit_repo,
         route_engine,
     ))
+}
+
+/// Builds the intake service if an Anthropic API key is configured.
+#[must_use]
+pub fn build_intake_service(api_key: Option<String>) -> Option<Arc<IntakeService>> {
+    api_key.map(|key| Arc::new(IntakeService::new(key)))
 }
 
 // End of File

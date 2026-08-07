@@ -18,6 +18,8 @@ pub struct Config {
     pub allowed_origin: String,
     /// OSRM base URL. When set, the server uses real road routing instead of haversine.
     pub osrm_url: Option<String>,
+    /// Gemini API key for LLM intake. If absent, the intake endpoint returns 503.
+    pub gemini_api_key: Option<String>,
 }
 
 impl Config {
@@ -49,6 +51,7 @@ impl Config {
         let allowed_origin =
             std::env::var("ALLOWED_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".to_string());
         let osrm_url = std::env::var("OSRM_URL").ok();
+        let gemini_api_key = std::env::var("GEMINI_API_KEY").ok();
         Ok(Self {
             database_url,
             bind_addr,
@@ -56,6 +59,7 @@ impl Config {
             jwt_ttl_secs,
             allowed_origin,
             osrm_url,
+            gemini_api_key,
         })
     }
 }

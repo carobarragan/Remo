@@ -79,4 +79,7 @@ pub const PATH_DISPATCH_TRACK: &str = "/dispatches/:id/track";
 /// SSE fleet positions route.
 pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
 
+/// Intake endpoint for LLM conversational intake.
+pub const PATH_INTAKE: &str = "/intake";
+
 // End of File

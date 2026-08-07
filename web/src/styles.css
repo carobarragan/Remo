@@ -909,3 +909,42 @@ footer { border-top: 1px solid var(--line); }
 td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
 .n.urgent { color: var(--bad); }
 .co-locate-btn { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; cursor: pointer; font-size: 0.8rem; margin-right: 4px; }
+
+/* ── Intake Chat ─────────────────────────────── */
+.rq-chat { text-align: center; padding: 3rem 0; }
+.rq-chat-prompt h2 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+.rq-chat-text { display: flex; gap: 0.5rem; max-width: 500px; margin: 1rem auto; }
+.rq-chat-text input { flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; background: var(--bg); color: var(--fg); }
+.rq-chat-text button { padding: 0.75rem 1.5rem; border-radius: 8px; background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+.rq-chat-text button:disabled { opacity: 0.5; }
+.rq-link-form { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; margin-top: 1rem; font-size: 0.875rem; }
+
+/* ── Voice Input ─────────────────────────────── */
+.voice-input { margin-bottom: 1rem; }
+.voice-btn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; margin: 0 auto; transition: all 0.2s; color: var(--fg); }
+.voice-btn:hover { border-color: var(--accent); }
+.voice-btn--active { background: #ef4444; border-color: #ef4444; color: #fff; animation: pulse-mic 1.5s infinite; }
+.voice-interim { color: var(--muted); font-style: italic; margin-top: 0.5rem; }
+@keyframes pulse-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 0 12px rgba(239,68,68,0); } }
+
+/* ── Streaming Messages ──────────────────────── */
+.rq-streaming { max-width: 600px; margin: 0 auto; padding: 2rem 0; }
+.rq-messages { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
+.rq-msg { padding: 0.75rem 1rem; border-radius: 12px; max-width: 80%; font-size: 0.95rem; line-height: 1.4; }
+.rq-msg--user { align-self: flex-end; background: var(--accent); color: #fff; }
+.rq-msg--assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
+.rq-msg--thinking { opacity: 0.6; font-style: italic; }
+.rq-chat-reply { margin-top: 1rem; }
+
+/* ── Intake Card ─────────────────────────────── */
+.intake-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+.intake-card__fields { display: flex; flex-direction: column; gap: 0.5rem; }
+.intake-card__field { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.intake-card__field--fade-in { animation: field-fade 0.3s ease-in; }
+@keyframes field-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.intake-card__check { color: #22c55e; font-weight: bold; }
+.intake-card__label { font-weight: 600; min-width: 100px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.intake-card__value { font-weight: 500; }
+.intake-card__confirm { margin-top: 1.5rem; width: 100%; padding: 0.875rem; border-radius: 8px; background: #22c55e; color: #fff; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+.intake-card__confirm:hover { background: #16a34a; }
+.intake-card__confirm:disabled { opacity: 0.6; }

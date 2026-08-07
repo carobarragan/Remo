@@ -3,14 +3,26 @@ import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-lea
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import Header from "../components/Header";
+import VoiceInput from "../components/VoiceInput";
+import IntakeCard from "../components/IntakeCard";
 import { useLang } from "../i18n";
-import { createDispatch, fetchCandidates, type CandidateResponse, type DispatchResponse } from "../api";
+import {
+  createDispatch, fetchCandidates, intakeRequest,
+  type CandidateResponse, type DispatchResponse, type IntakeEvent,
+  type CreateDispatchBody,
+} from "../api";
 
-// Fix default marker icon (leaflet + bundlers issue)
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
+
+type Mode = "chat" | "streaming" | "form";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  text: string;
+}
 
 interface Form {
   plate: string;
@@ -41,15 +53,27 @@ function FlyTo({ lat, lon }: { lat: number; lon: number }) {
 
 export default function RequestTow() {
   const { t } = useLang();
+  const [mode, setMode] = useState<Mode>("chat");
+
+  // Chat state
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { role: "assistant", text: "¡Hola! Soy el asistente de Remo. ¿Necesitás solicitar una grúa?" },
+  ]);
+  const [textInput, setTextInput] = useState("");
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string | null>>({});
+  const [serviceRequest, setServiceRequest] = useState<any>(null);
+  const [processing, setProcessing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  // GPS
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number } | null>(null);
+
+  // Form state (fallback)
   const [form, setForm] = useState<Form>({
-    plate: "AB 123 CD",
-    class: "car",
-    fuel: "electric",
-    drivetrain: "awd",
-    transmission: "automatic",
-    low_clearance: false,
-    incident_lat: -34.6037,
-    incident_lon: -58.3816,
+    plate: "", class: "car", fuel: "combustion", drivetrain: "fwd",
+    transmission: "manual", low_clearance: false,
+    incident_lat: -34.6037, incident_lon: -58.3816,
   });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<DispatchResponse | null>(null);
@@ -62,10 +86,93 @@ export default function RequestTow() {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Request GPS on mount
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        () => {} // silently fail
+      );
+    }
+  }, []);
+
+  // ── Chat functions ───────────────────────────────────────────────
+  async function sendMessage(text: string) {
+    if (!text.trim() || processing) return;
+
+    setMessages((prev) => [...prev, { role: "user", text }]);
+    setTextInput("");
+    setProcessing(true);
+    setMode("streaming");
+
+    try {
+      await intakeRequest(
+        { message: text, location: gpsCoords, conversation_id: conversationId },
+        (event: IntakeEvent) => {
+          switch (event.type) {
+            case "field":
+              setFields((prev) => ({ ...prev, [event.key]: event.value }));
+              break;
+            case "question":
+              setConversationId(event.conversation_id);
+              setMessages((prev) => [...prev, { role: "assistant", text: event.text }]);
+              break;
+            case "complete":
+              setServiceRequest(event.request);
+              break;
+            case "error":
+              if (event.partial) {
+                const p = event.partial as Record<string, any>;
+                setForm((f) => ({
+                  ...f,
+                  plate: p.plate || f.plate,
+                  class: p.class || f.class,
+                  fuel: p.fuel || f.fuel,
+                  drivetrain: p.drivetrain || f.drivetrain,
+                  transmission: p.transmission || f.transmission,
+                  low_clearance: p.low_clearance ?? f.low_clearance,
+                }));
+              }
+              setMode("form");
+              break;
+          }
+        }
+      );
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: "Ups, hubo un problema. Intentá de nuevo en unos segundos." },
+      ]);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleConfirm() {
+    if (!serviceRequest) return;
+    setConfirming(true);
+    try {
+      const dispatch = await createDispatch(serviceRequest as CreateDispatchBody);
+      setResult(dispatch);
+      setCandLoading(true);
+      try {
+        setCandidates(await fetchCandidates(dispatch.id));
+      } catch {
+        setCandErr(t("rq.candError"));
+      } finally {
+        setCandLoading(false);
+      }
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex));
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  // ── Form functions (existing logic) ──────────────────────────────
   function useMyLocation() {
     if (!navigator.geolocation) { setGpsErr(t("rq.gpsError")); return; }
-    setGpsLoading(true);
-    setGpsErr("");
+    setGpsLoading(true); setGpsErr("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         set("incident_lat", parseFloat(pos.coords.latitude.toFixed(4)));
@@ -81,35 +188,25 @@ export default function RequestTow() {
     set("incident_lon", parseFloat(lon.toFixed(4)));
   }
 
-  async function submit(e: FormEvent) {
+  async function submitForm(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    setErr("");
-    setResult(null);
-    setCandidates([]);
-    setCandErr("");
+    setBusy(true); setErr(""); setResult(null); setCandidates([]); setCandErr("");
     try {
       const dispatch = await createDispatch(form);
       setResult(dispatch);
       setCandLoading(true);
-      try {
-        setCandidates(await fetchCandidates(dispatch.id));
-      } catch {
-        setCandErr(t("rq.candError"));
-      } finally {
-        setCandLoading(false);
-      }
+      try { setCandidates(await fetchCandidates(dispatch.id)); }
+      catch { setCandErr(t("rq.candError")); }
+      finally { setCandLoading(false); }
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
+  // ── Render ───────────────────────────────────────────────────────
   return (
     <div className="page-request">
       <Header tag="REQUEST" />
-
       <main>
         <div className="rq-hero wrap">
           <div className="rq-hero-text">
@@ -119,115 +216,202 @@ export default function RequestTow() {
           </div>
         </div>
 
-        <div className="rq-body wrap">
-          <form className="rq-form" onSubmit={submit}>
-            {/* 01 — Vehicle */}
-            <div className="rq-section" style={{ "--i": 0 } as React.CSSProperties}>
-              <div className="rq-sec-head">
-                <span className="rq-sec-no m">01</span>
-                <span className="rq-sec-nm lbl">{t("rq.plate")}</span>
+        {/* ── Chat Mode ──────────────────────────────── */}
+        {mode === "chat" && !result && (
+          <div className="rq-chat wrap">
+            <div className="rq-chat-prompt">
+              <div className="rq-messages">
+                {messages.map((m, i) => (
+                  <div key={i} className={`rq-msg rq-msg--${m.role}`}>
+                    {m.text}
+                  </div>
+                ))}
               </div>
-              <div className="rq-field-full">
-                <input value={form.plate} onChange={(e) => set("plate", e.target.value)} placeholder="AA 000 BB" />
-              </div>
-            </div>
-
-            <div className="rq-section" style={{ "--i": 1 } as React.CSSProperties}>
-              <div className="rq-sec-head">
-                <span className="rq-sec-no m">02</span>
-                <span className="rq-sec-nm lbl">{t("rq.class")}</span>
-              </div>
-              <div className="rq-grid4">
-                <div className="rq-field">
-                  <label className="lbl">{t("rq.class")}</label>
-                  <select value={form.class} onChange={(e) => set("class", e.target.value)}>
-                    {CLASSES.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </div>
-                <div className="rq-field">
-                  <label className="lbl">{t("rq.fuel")}</label>
-                  <select value={form.fuel} onChange={(e) => set("fuel", e.target.value)}>
-                    {FUELS.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </div>
-                <div className="rq-field">
-                  <label className="lbl">{t("rq.drivetrain")}</label>
-                  <select value={form.drivetrain} onChange={(e) => set("drivetrain", e.target.value)}>
-                    {DRIVETRAINS.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </div>
-                <div className="rq-field">
-                  <label className="lbl">{t("rq.transmission")}</label>
-                  <select value={form.transmission} onChange={(e) => set("transmission", e.target.value)}>
-                    {TRANSMISSIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </div>
-              </div>
-              <label className="rq-check">
-                <input type="checkbox" checked={form.low_clearance} onChange={(e) => set("low_clearance", e.target.checked)} />
-                {t("rq.low")}
-              </label>
-            </div>
-
-            {/* 03 — Location */}
-            <div className="rq-section rq-section-loc" style={{ "--i": 2 } as React.CSSProperties}>
-              <div className="rq-sec-head">
-                <span className="rq-sec-no m">03</span>
-                <span className="rq-sec-nm lbl">{t("rq.loc")}</span>
-              </div>
-              <div className="rq-loc-bar">
-                <button type="button" className="rq-gps-btn" onClick={useMyLocation} disabled={gpsLoading}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
-                  </svg>
-                  {gpsLoading ? t("rq.gpsLoading") : t("rq.gps")}
+              <VoiceInput onResult={sendMessage} disabled={processing} />
+              <div className="rq-chat-text">
+                <input
+                  type="text"
+                  placeholder="Escribí acá o usá el micrófono..."
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
+                  disabled={processing}
+                />
+                <button
+                  type="button"
+                  onClick={() => sendMessage(textInput)}
+                  disabled={processing || !textInput.trim()}
+                >
+                  Enviar
                 </button>
-                <span className="rq-coords m">
-                  {form.incident_lat.toFixed(4)}, {form.incident_lon.toFixed(4)}
-                </span>
               </div>
-              {gpsErr && <p className="msg error">{gpsErr}</p>}
-              <p className="rq-map-hint">{t("rq.mapHint")}</p>
+              <button
+                type="button"
+                className="rq-link-form"
+                onClick={() => setMode("form")}
+              >
+                Prefiero completar el formulario
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Streaming Mode ─────────────────────────── */}
+        {mode === "streaming" && !result && (
+          <div className="rq-streaming wrap">
+            <div className="rq-messages">
+              {messages.map((m, i) => (
+                <div key={i} className={`rq-msg rq-msg--${m.role}`}>
+                  {m.text}
+                </div>
+              ))}
+              {processing && (
+                <div className="rq-msg rq-msg--assistant rq-msg--thinking">
+                  Procesando...
+                </div>
+              )}
             </div>
 
-            <button type="submit" className="rq-submit" disabled={busy}>
-              {busy ? (
-                <span className="rq-spinner" />
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-              )}
-              {busy ? t("rq.sending") : t("rq.submit")}
-            </button>
-          </form>
+            <IntakeCard
+              fields={fields}
+              request={serviceRequest}
+              onConfirm={handleConfirm}
+              confirming={confirming}
+            />
 
-          <div className="rq-map-col">
-            <div className="rq-map-wrap">
-              <div className="rq-map-head">
-                <span className="lbl">{t("rq.loc")}</span>
-                <span className="rq-map-live">
-                  <span className="rq-dot-pulse" />
-                  <span className="lbl">GPS</span>
-                </span>
+            {/* If question arrived, show input for reply */}
+            {!processing && !serviceRequest && conversationId && (
+              <div className="rq-chat-text rq-chat-reply">
+                <input
+                  type="text"
+                  placeholder="Respondé acá..."
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
+                />
+                <button type="button" onClick={() => sendMessage(textInput)} disabled={!textInput.trim()}>
+                  Enviar
+                </button>
               </div>
-              <div className="rq-map">
-                <MapContainer center={[form.incident_lat, form.incident_lon]} zoom={14} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <Marker position={[form.incident_lat, form.incident_lon]} />
-                  <ClickHandler onMove={onMapClick} />
-                  <FlyTo lat={form.incident_lat} lon={form.incident_lon} />
-                </MapContainer>
+            )}
+
+            {err && <p className="msg error">{err}</p>}
+          </div>
+        )}
+
+        {/* ── Form Mode (fallback) ───────────────────── */}
+        {mode === "form" && !result && (
+          <div className="rq-body wrap">
+            <button type="button" className="rq-link-form" onClick={() => setMode("chat")}>
+              ← Volver al asistente
+            </button>
+
+            <form className="rq-form" onSubmit={submitForm}>
+              <div className="rq-section" style={{ "--i": 0 } as React.CSSProperties}>
+                <div className="rq-sec-head">
+                  <span className="rq-sec-no m">01</span>
+                  <span className="rq-sec-nm lbl">{t("rq.plate")}</span>
+                </div>
+                <div className="rq-field-full">
+                  <input value={form.plate} onChange={(e) => set("plate", e.target.value)} placeholder="AA 000 BB" />
+                </div>
+              </div>
+
+              <div className="rq-section" style={{ "--i": 1 } as React.CSSProperties}>
+                <div className="rq-sec-head">
+                  <span className="rq-sec-no m">02</span>
+                  <span className="rq-sec-nm lbl">{t("rq.class")}</span>
+                </div>
+                <div className="rq-grid4">
+                  <div className="rq-field">
+                    <label className="lbl">{t("rq.class")}</label>
+                    <select value={form.class} onChange={(e) => set("class", e.target.value)}>
+                      {CLASSES.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                  <div className="rq-field">
+                    <label className="lbl">{t("rq.fuel")}</label>
+                    <select value={form.fuel} onChange={(e) => set("fuel", e.target.value)}>
+                      {FUELS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                  <div className="rq-field">
+                    <label className="lbl">{t("rq.drivetrain")}</label>
+                    <select value={form.drivetrain} onChange={(e) => set("drivetrain", e.target.value)}>
+                      {DRIVETRAINS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                  <div className="rq-field">
+                    <label className="lbl">{t("rq.transmission")}</label>
+                    <select value={form.transmission} onChange={(e) => set("transmission", e.target.value)}>
+                      {TRANSMISSIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <label className="rq-check">
+                  <input type="checkbox" checked={form.low_clearance} onChange={(e) => set("low_clearance", e.target.checked)} />
+                  {t("rq.low")}
+                </label>
+              </div>
+
+              <div className="rq-section rq-section-loc" style={{ "--i": 2 } as React.CSSProperties}>
+                <div className="rq-sec-head">
+                  <span className="rq-sec-no m">03</span>
+                  <span className="rq-sec-nm lbl">{t("rq.loc")}</span>
+                </div>
+                <div className="rq-loc-bar">
+                  <button type="button" className="rq-gps-btn" onClick={useMyLocation} disabled={gpsLoading}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                    </svg>
+                    {gpsLoading ? t("rq.gpsLoading") : t("rq.gps")}
+                  </button>
+                  <span className="rq-coords m">
+                    {form.incident_lat.toFixed(4)}, {form.incident_lon.toFixed(4)}
+                  </span>
+                </div>
+                {gpsErr && <p className="msg error">{gpsErr}</p>}
+                <p className="rq-map-hint">{t("rq.mapHint")}</p>
+              </div>
+
+              <button type="submit" className="rq-submit" disabled={busy}>
+                {busy ? <span className="rq-spinner" /> : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                  </svg>
+                )}
+                {busy ? t("rq.sending") : t("rq.submit")}
+              </button>
+            </form>
+
+            <div className="rq-map-col">
+              <div className="rq-map-wrap">
+                <div className="rq-map-head">
+                  <span className="lbl">{t("rq.loc")}</span>
+                  <span className="rq-map-live">
+                    <span className="rq-dot-pulse" />
+                    <span className="lbl">GPS</span>
+                  </span>
+                </div>
+                <div className="rq-map">
+                  <MapContainer center={[form.incident_lat, form.incident_lon]} zoom={14} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
+                    <TileLayer
+                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    <Marker position={[form.incident_lat, form.incident_lon]} />
+                    <ClickHandler onMove={onMapClick} />
+                    <FlyTo lat={form.incident_lat} lon={form.incident_lon} />
+                  </MapContainer>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {err && <div className="wrap"><p className="msg error">{err}</p></div>}
+        {err && mode !== "form" && <div className="wrap"><p className="msg error">{err}</p></div>}
 
+        {/* ── Results (shared by all modes) ──────────── */}
         {result && (
           <div className="rq-results wrap">
             <div className="rq-result-card rq-anim-up">

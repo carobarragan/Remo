@@ -2,6 +2,7 @@
 //! Business logic. Each service is a trait plus an implementation; this is where logging lives.
 
 pub mod auth_service;
+pub mod intake_service;
 pub mod dispatch_service;
 pub mod matching_service;
 pub mod offer_service;

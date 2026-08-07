@@ -20,7 +20,8 @@ use remo::core::metrics_layer::MetricsLayer;
 use remo::{
     constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
     controllers::{
-        auth_controller, dispatch_controller, matching_controller, offer_controller,
+        auth_controller, dispatch_controller, intake_controller,
+        intake_controller::IntakeState, matching_controller, offer_controller,
         tow_unit_controller,
         tow_unit_controller::TowUnitState,
         tracking_controller,
@@ -30,8 +31,9 @@ use remo::{
         auth_user::AuthState,
         config::Config,
         wiring::{
-            build_auth_service, build_dispatch_service, build_matching_service_with_osrm,
-            build_offer_service_with_osrm, build_pool, build_tow_unit_service, init_tracing,
+            build_auth_service, build_dispatch_service, build_intake_service,
+            build_matching_service_with_osrm, build_offer_service_with_osrm, build_pool,
+            build_tow_unit_service, init_tracing,
         },
     },
     models::position_models::PositionUpdate,
@@ -128,6 +130,8 @@ async fn main() {
     let matching = build_matching_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
+    let intake = build_intake_service(config.gemini_api_key.clone());
+    let intake_state = IntakeState { service: intake };
 
     let (position_tx, _position_rx) = broadcast::channel::<PositionUpdate>(256);
     let tow_unit_state = TowUnitState {
@@ -163,7 +167,8 @@ async fn main() {
                 }),
         )
         .merge(offer_controller::router().with_state(offer))
-        .merge(tracking_controller::router().with_state(tracking_state));
+        .merge(tracking_controller::router().with_state(tracking_state))
+        .merge(intake_controller::router().with_state(intake_state));
     let app = Router::new()
         .route("/health", get(health))
         .route("/metrics", get(metrics_handler))

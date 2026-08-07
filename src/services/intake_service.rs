@@ -1,0 +1,516 @@
+//! Orchestrates Gemini API calls for conversational intake, parses function-call
+//! responses, geocodes addresses via Georef, and produces SSE events.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::Instant;
+
+use serde_json::Value;
+
+use crate::core::errors::AppError;
+use crate::dtos::intake_dto::{IntakeEvent, IntakeRequest, LocationInput, ServiceRequest};
+
+const GEMINI_MODEL: &str = "gemini-2.0-flash";
+const GEMINI_API_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+const MAX_FOLLOWUPS: usize = 2;
+const CONVERSATION_TTL_SECS: u64 = 300;
+const GEOREF_API_URL: &str = "https://apis.datos.gob.ar/georef/api/direcciones";
+
+/// A conversation entry with message history and TTL.
+struct ConversationEntry {
+    messages: Vec<Value>,
+    location: Option<LocationInput>,
+    partial: HashMap<String, Value>,
+    followup_count: usize,
+    created: Instant,
+}
+
+/// Orchestrates the Gemini API interaction for intake.
+pub struct IntakeService {
+    api_key: String,
+    client: reqwest::Client,
+    conversations: Mutex<HashMap<String, ConversationEntry>>,
+}
+
+impl IntakeService {
+    /// Creates a new intake service with the given Gemini API key.
+    #[must_use]
+    pub fn new(api_key: String) -> Self {
+        Self {
+            api_key,
+            client: reqwest::Client::new(),
+            conversations: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn system_prompt() -> &'static str {
+        "Sos el asistente virtual de Remo, un servicio de grúas. Tu rol es ayudar \
+         al usuario a solicitar una grúa de forma rápida y amigable.\n\n\
+         Flujo de conversación:\n\
+         1. Si el usuario te saluda o dice que necesita ayuda, preguntale amablemente \
+            qué le pasó con su vehículo (ej: pinchadura, no arranca, accidente, etc).\n\
+         2. Una vez que sabés el problema, pedile la patente del vehículo.\n\
+         3. Preguntá qué tipo de vehículo es (auto, moto, vehículo pesado) si no lo mencionó.\n\
+         4. Cuando tengas la patente y el tipo, llamá a extract_service_request.\n\n\
+         Reglas:\n\
+         - Sé conversacional, cálido y breve. Máximo 2 oraciones por mensaje.\n\
+         - Hacé UNA sola pregunta por mensaje, nunca más.\n\
+         - Para campos que el usuario no mencionó, usá defaults razonables: \
+           fuel=combustion, drivetrain=fwd, transmission=manual, low_clearance=false.\n\
+         - Si el usuario mencionó una dirección, extraela en el campo address.\n\
+         - El campo summary es un resumen breve del problema para el despachante.\n\
+         - Respondé siempre en español rioplatense (vos, ¿dale?).\n\
+         - Si el usuario dice 'sí' a solicitar una grúa, empezá a pedirle los datos."
+    }
+
+    fn tool_definition() -> Value {
+        serde_json::json!({
+            "function_declarations": [{
+                "name": "extract_service_request",
+                "description": "Extracts structured vehicle service request data from the user's natural language description of their roadside situation.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "plate": { "type": "STRING", "description": "Argentine vehicle plate (e.g. AB123CD)" },
+                        "class": { "type": "STRING", "enum": ["car", "motorcycle", "heavy_vehicle"], "description": "Vehicle class" },
+                        "fuel": { "type": "STRING", "enum": ["combustion", "electric", "plugin_hybrid"], "description": "Fuel type" },
+                        "drivetrain": { "type": "STRING", "enum": ["fwd", "rwd", "awd"], "description": "Drivetrain type" },
+                        "transmission": { "type": "STRING", "enum": ["manual", "automatic"], "description": "Transmission type" },
+                        "low_clearance": { "type": "BOOLEAN", "description": "Whether the vehicle has low/sport clearance" },
+                        "address": { "type": "STRING", "description": "Street address for geocoding, only if no GPS" },
+                        "summary": { "type": "STRING", "description": "Brief summary for the dispatcher" }
+                    },
+                    "required": ["plate", "class"]
+                }
+            }]
+        })
+    }
+
+    /// Processes a user message: calls Gemini, parses function calls, geocodes if needed.
+    /// Returns the sequence of SSE events to emit.
+    /// # Errors
+    /// [`AppError::Internal`] if the Gemini API call or response parsing fails.
+    pub async fn process(&self, request: IntakeRequest) -> Result<Vec<IntakeEvent>, AppError> {
+        self.clean_expired();
+
+        let conversation_id = request
+            .conversation_id
+            .clone()
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+
+        let (messages, location, followup_count) = self.get_or_create_conversation(
+            &conversation_id,
+            &request.message,
+            request.location.clone(),
+        );
+
+        if followup_count > MAX_FOLLOWUPS {
+            let partial = self.get_partial(&conversation_id);
+            return Ok(vec![IntakeEvent::Error {
+                fallback: true,
+                partial: Some(serde_json::to_value(partial).unwrap_or_default()),
+            }]);
+        }
+
+        let mut events = vec![IntakeEvent::Thinking {
+            text: "Procesando...".to_string(),
+        }];
+
+        let response = self.call_gemini(&messages).await?;
+
+        match self
+            .parse_response(&response, &conversation_id, location)
+            .await
+        {
+            Ok(mut parsed_events) => {
+                events.append(&mut parsed_events);
+                Ok(events)
+            }
+            Err(e) => {
+                tracing::error!("intake parse error: {e}");
+                let partial = self.get_partial(&conversation_id);
+                events.push(IntakeEvent::Error {
+                    fallback: true,
+                    partial: Some(serde_json::to_value(partial).unwrap_or_default()),
+                });
+                Ok(events)
+            }
+        }
+    }
+
+    fn clean_expired(&self) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        convos.retain(|_, entry| entry.created.elapsed().as_secs() < CONVERSATION_TTL_SECS);
+    }
+
+    fn get_or_create_conversation(
+        &self,
+        conversation_id: &str,
+        message: &str,
+        location: Option<LocationInput>,
+    ) -> (Vec<Value>, Option<LocationInput>, usize) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let entry = convos
+            .entry(conversation_id.to_string())
+            .or_insert_with(|| ConversationEntry {
+                messages: Vec::new(),
+                location: location.clone(),
+                partial: HashMap::new(),
+                followup_count: 0,
+                created: Instant::now(),
+            });
+        if location.is_some() {
+            entry.location = location;
+        }
+        entry.messages.push(serde_json::json!({
+            "role": "user",
+            "parts": [{ "text": message }],
+        }));
+        let loc = entry.location.clone();
+        let count = entry.followup_count;
+        (entry.messages.clone(), loc, count)
+    }
+
+    fn get_partial(&self, conversation_id: &str) -> HashMap<String, Value> {
+        let convos = self.conversations.lock().expect("lock poisoned");
+        convos
+            .get(conversation_id)
+            .map(|e| e.partial.clone())
+            .unwrap_or_default()
+    }
+
+    fn increment_followup(&self, conversation_id: &str) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        if let Some(entry) = convos.get_mut(conversation_id) {
+            entry.followup_count += 1;
+        }
+    }
+
+    fn store_assistant_message(&self, conversation_id: &str, content: &str) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        if let Some(entry) = convos.get_mut(conversation_id) {
+            entry.messages.push(serde_json::json!({
+                "role": "model",
+                "parts": [{ "text": content }],
+            }));
+        }
+    }
+
+    fn store_partial(&self, conversation_id: &str, key: &str, value: &Value) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        if let Some(entry) = convos.get_mut(conversation_id) {
+            entry.partial.insert(key.to_string(), value.clone());
+        }
+    }
+
+    async fn call_gemini(&self, messages: &[Value]) -> Result<Value, AppError> {
+        let url = format!(
+            "{GEMINI_API_URL}/{GEMINI_MODEL}:generateContent?key={}",
+            self.api_key
+        );
+
+        let body = serde_json::json!({
+            "system_instruction": {
+                "parts": [{ "text": Self::system_prompt() }]
+            },
+            "contents": messages,
+            "tools": [Self::tool_definition()],
+        });
+
+        let resp = self
+            .client
+            .post(&url)
+            .header("content-type", "application/json")
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("Gemini API request error: {e}")))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let body = resp.text().await.unwrap_or_default();
+            if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                tracing::warn!("Gemini rate limit hit (429)");
+                return Err(AppError::Internal(
+                    "rate_limit: Demasiadas solicitudes. Esperá un momento y volvé a intentar."
+                        .to_string(),
+                ));
+            }
+            return Err(AppError::Internal(format!(
+                "Gemini API error {status}: {body}"
+            )));
+        }
+
+        resp.json::<Value>()
+            .await
+            .map_err(|e| AppError::Internal(format!("Gemini API parse error: {e}")))
+    }
+
+    /// Parses a Gemini response into SSE events.
+    /// Gemini returns `candidates[0].content.parts[]` where each part is either
+    /// `{ "text": "..." }` or `{ "functionCall": { "name": "...", "args": {...} } }`.
+    async fn parse_response(
+        &self,
+        response: &Value,
+        conversation_id: &str,
+        location: Option<LocationInput>,
+    ) -> Result<Vec<IntakeEvent>, AppError> {
+        let parts = response["candidates"][0]["content"]["parts"]
+            .as_array()
+            .ok_or_else(|| AppError::Internal("Gemini response missing parts".to_string()))?;
+
+        let mut events = Vec::new();
+
+        for part in parts {
+            if let Some(text) = part["text"].as_str() {
+                // Gemini is asking a follow-up question
+                let text = text.to_string();
+                self.store_assistant_message(conversation_id, &text);
+                self.increment_followup(conversation_id);
+                events.push(IntakeEvent::Question {
+                    text,
+                    conversation_id: conversation_id.to_string(),
+                });
+            } else if let Some(fc) = part.get("functionCall") {
+                if fc["name"].as_str() == Some("extract_service_request") {
+                    let args = &fc["args"];
+                    let empty_map = serde_json::Map::new();
+                    let fields = args.as_object().unwrap_or(&empty_map);
+
+                    for (key, value) in fields {
+                        let display = match value {
+                            Value::String(s) => s.clone(),
+                            Value::Bool(b) => b.to_string(),
+                            other => other.to_string(),
+                        };
+                        self.store_partial(conversation_id, key, value);
+                        events.push(IntakeEvent::Field {
+                            key: key.clone(),
+                            value: display,
+                        });
+                    }
+
+                    let plate = args["plate"].as_str().unwrap_or("").to_string();
+                    let class = args["class"].as_str().unwrap_or("car").to_string();
+                    let fuel = args["fuel"].as_str().unwrap_or("combustion").to_string();
+                    let drivetrain = args["drivetrain"].as_str().unwrap_or("fwd").to_string();
+                    let transmission =
+                        args["transmission"].as_str().unwrap_or("manual").to_string();
+                    let low_clearance = args["low_clearance"].as_bool().unwrap_or(false);
+                    let summary = args["summary"].as_str().map(String::from);
+
+                    let (lat, lon) = match location {
+                        Some(ref loc) => (loc.lat, loc.lon),
+                        None => {
+                            if let Some(address) = args["address"].as_str() {
+                                match self.geocode(address).await {
+                                    Ok((lat, lon)) => {
+                                        events.push(IntakeEvent::Field {
+                                            key: "location".to_string(),
+                                            value: format!("{lat:.4}, {lon:.4}"),
+                                        });
+                                        (lat, lon)
+                                    }
+                                    Err(_) => {
+                                        self.increment_followup(conversation_id);
+                                        events.push(IntakeEvent::Question {
+                                            text: "No pude encontrar esa dirección. ¿Podés darme la intersección más cercana?".to_string(),
+                                            conversation_id: conversation_id.to_string(),
+                                        });
+                                        return Ok(events);
+                                    }
+                                }
+                            } else {
+                                self.increment_followup(conversation_id);
+                                events.push(IntakeEvent::Question {
+                                    text: "¿Dónde estás? Decime la calle o activá el GPS."
+                                        .to_string(),
+                                    conversation_id: conversation_id.to_string(),
+                                });
+                                return Ok(events);
+                            }
+                        }
+                    };
+
+                    events.push(IntakeEvent::Complete {
+                        request: ServiceRequest {
+                            plate,
+                            class,
+                            fuel,
+                            drivetrain,
+                            transmission,
+                            low_clearance,
+                            incident_lat: lat,
+                            incident_lon: lon,
+                            summary,
+                        },
+                    });
+                }
+            }
+        }
+
+        Ok(events)
+    }
+
+    /// Geocodes a street address using Argentina's Georef API.
+    async fn geocode(&self, address: &str) -> Result<(f64, f64), AppError> {
+        let resp = self
+            .client
+            .get(GEOREF_API_URL)
+            .query(&[("direccion", address), ("max", "1")])
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("Georef request error: {e}")))?;
+
+        let json: Value = resp
+            .json()
+            .await
+            .map_err(|e| AppError::Internal(format!("Georef parse error: {e}")))?;
+
+        let first = json["direcciones"]
+            .as_array()
+            .and_then(|arr| arr.first())
+            .ok_or_else(|| AppError::Internal("Georef: no results".to_string()))?;
+
+        let lat = first["ubicacion"]["lat"]
+            .as_f64()
+            .ok_or_else(|| AppError::Internal("Georef: missing lat".to_string()))?;
+        let lon = first["ubicacion"]["lon"]
+            .as_f64()
+            .ok_or_else(|| AppError::Internal("Georef: missing lon".to_string()))?;
+
+        Ok((lat, lon))
+    }
+}
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stub_service() -> IntakeService {
+        IntakeService::new("test-key".to_string())
+    }
+
+    #[test]
+    fn when_creating_conversation_should_store_message() {
+        let svc = stub_service();
+        let (msgs, _, count) = svc.get_or_create_conversation("c1", "hola", None);
+        assert_eq!(1, msgs.len());
+        assert_eq!(0, count);
+    }
+
+    #[test]
+    fn when_followup_exceeds_max_should_report_count() {
+        let svc = stub_service();
+        svc.get_or_create_conversation("c1", "msg1", None);
+        svc.increment_followup("c1");
+        svc.increment_followup("c1");
+        svc.increment_followup("c1");
+        let (_, _, count) = svc.get_or_create_conversation("c1", "msg2", None);
+        assert_eq!(3, count);
+    }
+
+    #[tokio::test]
+    async fn when_gemini_returns_function_call_should_emit_fields_and_complete() {
+        let svc = stub_service();
+        // Gemini response format
+        let response = serde_json::json!({
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "functionCall": {
+                            "name": "extract_service_request",
+                            "args": {
+                                "plate": "AB123CD",
+                                "class": "car",
+                                "fuel": "combustion",
+                                "drivetrain": "fwd",
+                                "transmission": "manual",
+                                "low_clearance": false,
+                                "summary": "Pinchadura en Panamericana"
+                            }
+                        }
+                    }]
+                }
+            }]
+        });
+        let location = Some(LocationInput {
+            lat: -34.6,
+            lon: -58.4,
+        });
+        let events = svc
+            .parse_response(&response, "c1", location)
+            .await
+            .unwrap();
+
+        let complete = events
+            .iter()
+            .find(|e| matches!(e, IntakeEvent::Complete { .. }));
+        assert!(complete.is_some(), "expected Complete event");
+
+        if let Some(IntakeEvent::Complete { request }) = complete {
+            assert_eq!("AB123CD", request.plate);
+            assert_eq!("car", request.class);
+        }
+    }
+
+    #[tokio::test]
+    async fn when_gemini_returns_text_should_emit_question() {
+        let svc = stub_service();
+        let response = serde_json::json!({
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "text": "¿Cuál es la patente de tu vehículo?"
+                    }]
+                }
+            }]
+        });
+        let events = svc.parse_response(&response, "c1", None).await.unwrap();
+
+        assert_eq!(1, events.len());
+        assert!(matches!(&events[0], IntakeEvent::Question { .. }));
+    }
+
+    #[tokio::test]
+    async fn when_no_gps_and_no_address_should_ask_for_location() {
+        let svc = stub_service();
+        let response = serde_json::json!({
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "functionCall": {
+                            "name": "extract_service_request",
+                            "args": {
+                                "plate": "AB123CD",
+                                "class": "car"
+                            }
+                        }
+                    }]
+                }
+            }]
+        });
+        let events = svc.parse_response(&response, "c1", None).await.unwrap();
+        let question = events
+            .iter()
+            .find(|e| matches!(e, IntakeEvent::Question { .. }));
+        assert!(question.is_some(), "should ask for location");
+    }
+
+    #[test]
+    fn when_georef_json_valid_should_parse_coords() {
+        let json: Value = serde_json::from_str(
+            r#"{"direcciones":[{"ubicacion":{"lat":-34.6037,"lon":-58.3816}}]}"#,
+        )
+        .unwrap();
+        let first = json["direcciones"].as_array().unwrap().first().unwrap();
+        let lat = first["ubicacion"]["lat"].as_f64().unwrap();
+        let lon = first["ubicacion"]["lon"].as_f64().unwrap();
+        assert!((lat - (-34.6037)).abs() < 0.001);
+        assert!((lon - (-58.3816)).abs() < 0.001);
+    }
+}
+
+// End of File
