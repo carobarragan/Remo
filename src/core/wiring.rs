@@ -12,6 +12,7 @@ use crate::{
     repositories::{
         dispatch_repository::PgDispatchRepository,
         offer_repository::PgOfferRepository,
+        review_repository::PgReviewRepository,
         tow_unit_repository::PgTowUnitRepository,
         user_repository::PgUserRepository,
         vehicle_repository::PgVehicleRepository,
@@ -21,6 +22,7 @@ use crate::{
         dispatch_service::{DispatchService, DynDispatchService},
         matching_service::{DynMatchingService, MatchingService},
         offer_service::{DynOfferService, OfferService},
+        review_service::{DynReviewService, ReviewService},
         route_engine::{DynRouteEngine, HaversineRouteEngine, OsrmRouteEngine},
         tow_unit_service::{DynTowUnitService, TowUnitService},
     },
@@ -122,6 +124,12 @@ pub fn build_matching_service_with_osrm(pool: PgPool, osrm_url: Option<String>) 
         tow_unit_repo,
         route_engine,
     ))
+}
+
+/// Builds the review service from the pool.
+#[must_use]
+pub fn build_review_service(pool: PgPool) -> DynReviewService {
+    Arc::new(ReviewService::new(Arc::new(PgReviewRepository::new(pool))))
 }
 
 /// Builds the intake service if an Anthropic API key is configured.

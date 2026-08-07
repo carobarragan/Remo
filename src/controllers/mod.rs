@@ -6,6 +6,7 @@ pub mod dispatch_controller;
 pub mod intake_controller;
 pub mod matching_controller;
 pub mod offer_controller;
+pub mod review_controller;
 pub mod tow_unit_controller;
 pub mod tracking_controller;
 

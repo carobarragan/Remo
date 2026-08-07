@@ -8,6 +8,7 @@ pub mod plate_models;
 pub mod position_models;
 pub mod tow_unit_models;
 pub mod user_models;
+pub mod review_models;
 pub mod vehicle_models;
 
 // End of File

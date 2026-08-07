@@ -3,10 +3,11 @@
 
 pub mod auth_dto;
 pub mod dispatch_dto;
+pub mod intake_dto;
 pub mod matching_dto;
 pub mod offer_dto;
+pub mod review_dto;
 pub mod tow_unit_dto;
-pub mod intake_dto;
 pub mod vehicle_dto;
 
 // End of File

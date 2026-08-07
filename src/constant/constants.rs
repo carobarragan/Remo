@@ -85,4 +85,16 @@ pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
 /// Intake endpoint for LLM conversational intake.
 pub const PATH_INTAKE: &str = "/intake";
 
+/// Collection route for reviews (create + list). Relative to [`PATH_API_V1`].
+pub const PATH_REVIEWS: &str = "/reviews";
+
+/// Aggregate stats route for reviews. Relative to [`PATH_API_V1`].
+pub const PATH_REVIEWS_STATS: &str = "/reviews/stats";
+
+/// Collection route for suggestions (create + list). Relative to [`PATH_API_V1`].
+pub const PATH_SUGGESTIONS: &str = "/suggestions";
+
+/// Vote route for a suggestion (axum capture syntax).
+pub const PATH_SUGGESTION_VOTE: &str = "/suggestions/:id/vote";
+
 // End of File

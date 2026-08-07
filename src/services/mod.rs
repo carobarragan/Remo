@@ -6,6 +6,7 @@ pub mod intake_service;
 pub mod dispatch_service;
 pub mod matching_service;
 pub mod offer_service;
+pub mod review_service;
 pub mod route_engine;
 pub mod tow_unit_service;
 
