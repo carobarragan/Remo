@@ -70,6 +70,11 @@ pub trait DispatchServiceTrait: Send + Sync {
         scope: &AccessScope,
         id: Uuid,
     ) -> Result<Vec<DispatchEventResponse>, AppError>;
+
+    /// Returns completed dispatches for a tow operator, newest first.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<DispatchResponse>, AppError>;
 }
 
 /// [`DispatchServiceTrait`] implementation over injected repositories.
@@ -284,6 +289,18 @@ impl DispatchServiceTrait for DispatchService {
                 Err(e)
             }
         }
+    }
+
+    async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<DispatchResponse>, AppError> {
+        info!("find_by_operator - start operator_user_id={operator_user_id}");
+        let dispatches = self.dispatch_repository.find_by_operator(operator_user_id).await?;
+        let mut results = Vec::with_capacity(dispatches.len());
+        for dispatch in dispatches {
+            let vehicle = self.vehicle_repository.find_by_id(dispatch.vehicle_id).await?;
+            results.push(DispatchResponse::from_parts(dispatch, vehicle));
+        }
+        info!("find_by_operator - completed count={}", results.len());
+        Ok(results)
     }
 }
 

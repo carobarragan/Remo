@@ -163,6 +163,9 @@ impl DispatchRepository for UnusedDispatchRepository {
     async fn find_events(&self, _dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Vehicle repository stub — never reached by the anonymous request under test.

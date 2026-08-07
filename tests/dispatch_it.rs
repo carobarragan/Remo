@@ -184,6 +184,18 @@ impl DispatchRepository for FakeDispatchRepository {
             .cloned()
             .collect())
     }
+
+    async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        // Stub: returns all exited_shop dispatches regardless of operator for integration tests.
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|d| d.status == DispatchStatus::ExitedShop)
+            .cloned()
+            .collect())
+    }
 }
 
 /// User repository stub that grants all four roles to every user_id it's asked about.

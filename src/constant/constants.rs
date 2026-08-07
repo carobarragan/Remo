@@ -79,6 +79,9 @@ pub const PATH_DISPATCH_OFFERS: &str = "/dispatches/:id/offers";
 /// SSE tracking route for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_TRACK: &str = "/dispatches/:id/track";
 
+/// Operator dispatch history route (must be registered before `:id` routes).
+pub const PATH_DISPATCHES_MY_HISTORY: &str = "/dispatches/my-history";
+
 /// SSE fleet positions route.
 pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
 

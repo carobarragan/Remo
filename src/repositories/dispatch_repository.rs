@@ -65,6 +65,11 @@ pub trait DispatchRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure.
     async fn find_events(&self, dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError>;
+
+    /// Returns completed dispatches for a tow operator, newest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError>;
 }
 
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
@@ -238,6 +243,26 @@ impl DispatchRepository for PgDispatchRepository {
             "SELECT {EVENT_FIELDS} FROM dispatch_event WHERE dispatch_id = $1 ORDER BY dttm_created"
         );
         let args = match Args::new().push(dispatch_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
+    }
+
+    /// Returns completed dispatches for a tow operator, newest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    #[instrument(skip(self))]
+    async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        // `exited_shop` is the terminal success state in this domain (see DispatchStatus).
+        let sql = format!(
+            "SELECT {SELECT_FIELDS_D} FROM dispatch d \
+             JOIN tow_unit tu ON tu.id = d.assigned_unit_id \
+             WHERE tu.operator_user_id = $1 AND d.status = 'exited_shop' \
+             ORDER BY d.dttm_updated DESC \
+             LIMIT 100"
+        );
+        let args = match Args::new().push(operator_user_id).build() {
             Ok(args) => args,
             Err(e) => return Err(e),
         };

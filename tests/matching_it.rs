@@ -88,6 +88,9 @@ impl DispatchRepository for SeededDispatchRepository {
     async fn find_events(&self, _dispatch_id: Uuid) -> Result<Vec<DispatchEvent>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Serves a single seeded vehicle by id; upsert/link are unused here.

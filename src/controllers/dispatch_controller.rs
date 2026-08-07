@@ -13,9 +13,9 @@ use crate::{
     constant::constants::{
         PATH_API_V1_DISPATCH_BY_ID, PATH_API_V1_DISPATCH_EVENTS, PATH_API_V1_DISPATCH_TRANSITIONS,
         PATH_API_V1_DISPATCHES, PATH_DISPATCH_BY_ID, PATH_DISPATCH_EVENTS,
-        PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES,
+        PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES, PATH_DISPATCHES_MY_HISTORY,
     },
-    core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, RequireRole}},
+    core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, OnlyTowOperator, RequireRole}},
     dtos::dispatch_dto::{
         CreateDispatchRequest, DispatchEventResponse, DispatchResponse, TransitionRequest,
     },
@@ -26,6 +26,9 @@ use crate::{
 pub fn router() -> Router<DynDispatchService> {
     Router::new()
         .route(PATH_DISPATCHES, get(list_dispatches).post(create_dispatch))
+        // NOTE: my-history must be registered before :id routes so axum does not treat
+        // the literal segment "my-history" as a UUID path parameter.
+        .route(PATH_DISPATCHES_MY_HISTORY, get(my_history))
         .route(PATH_DISPATCH_BY_ID, get(get_dispatch))
         .route(PATH_DISPATCH_TRANSITIONS, post(transition_dispatch))
         .route(PATH_DISPATCH_EVENTS, get(list_dispatch_events))
@@ -145,13 +148,22 @@ pub async fn list_dispatch_events(
     }
 }
 
+/// GET /dispatches/my-history — returns completed dispatches for the authenticated tow operator.
+async fn my_history(
+    guard: RequireRole<OnlyTowOperator>,
+    State(service): State<DynDispatchService>,
+) -> Result<Json<Vec<DispatchResponse>>, AppError> {
+    let dispatches = service.find_by_operator(guard.user_id).await?;
+    Ok(Json(dispatches))
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 /// Unit test cases
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, RequireRole};
+    use crate::core::require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, OnlyTowOperator, RequireRole};
     use crate::dtos::vehicle_dto::VehicleResponse;
     use crate::enums::role_enum::Role;
     use crate::services::dispatch_service::MockDispatchServiceTrait;
@@ -296,6 +308,25 @@ mod tests {
         assert_eq!(StatusCode::OK, response.status());
     }
 
+    // ── my_history ──────────────────────────────────────────────────────────────
+
+    /// Scenario:
+    /// A tow operator requests their completed dispatch history
+    /// Expectation:
+    /// The handler responds 200 OK with the list
+    #[tokio::test]
+    async fn when_my_history_succeeds_should_return_ok() {
+        let mut mock = MockDispatchServiceTrait::new();
+        mock.expect_find_by_operator()
+            .return_once(|_| Ok(vec![stub_response()]));
+
+        let response = my_history(stub_operator_auth(), State(Arc::new(mock)))
+            .await
+            .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     /// Builds a [`RequireRole<DriverOrDispatcher>`] stub for create/get handler tests.
@@ -306,6 +337,11 @@ mod tests {
     /// Builds a [`RequireRole<DriverDispatcherOrTowOperator>`] stub for transition/event handler tests.
     fn stub_transition_auth() -> RequireRole<DriverDispatcherOrTowOperator> {
         RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
+    }
+
+    /// Builds a [`RequireRole<OnlyTowOperator>`] stub for my_history handler tests.
+    fn stub_operator_auth() -> RequireRole<OnlyTowOperator> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator])
     }
 
     /// Builds a valid [`CreateDispatchRequest`] for the given plate.
