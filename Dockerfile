@@ -10,7 +10,7 @@ COPY migrations/ migrations/
 RUN cargo build --release --bin remo
 
 # Install sqlx-cli for running migrations at startup
-RUN cargo install sqlx-cli --no-default-features --features postgres
+RUN cargo install sqlx-cli@0.8.6 --no-default-features --features postgres
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM debian:bookworm-slim
