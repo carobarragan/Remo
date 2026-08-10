@@ -22,6 +22,9 @@ services:
     runtime: static
     buildCommand: cd web && npm ci && npm run build
     staticPublishPath: web/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
     headers:
       - path: /*
         name: Cache-Control
