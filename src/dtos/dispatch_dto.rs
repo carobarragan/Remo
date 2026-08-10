@@ -31,6 +31,9 @@ pub struct CreateDispatchRequest {
     pub incident_lat: f64,
     /// Longitude where the vehicle is stranded.
     pub incident_lon: f64,
+    /// Photos taken during intake (base64 with mime_type and description).
+    #[serde(default)]
+    pub photos: Option<serde_json::Value>,
 }
 
 /// A dispatch as returned by the API, with its vehicle nested.
@@ -59,6 +62,9 @@ pub struct DispatchResponse {
     /// Incident longitude.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub incident_lon: Option<f64>,
+    /// Photos taken during intake.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photos: Option<serde_json::Value>,
 }
 
 impl DispatchResponse {
@@ -74,6 +80,7 @@ impl DispatchResponse {
             assigned_unit_id: dispatch.assigned_unit_id,
             incident_lat: dispatch.incident_lat,
             incident_lon: dispatch.incident_lon,
+            photos: dispatch.photos,
         }
     }
 }
@@ -165,6 +172,7 @@ mod tests {
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

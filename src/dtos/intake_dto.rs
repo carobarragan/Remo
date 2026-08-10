@@ -56,6 +56,9 @@ pub struct ServiceRequest {
     pub summary: Option<String>,
     /// Urgency level: "normal" or "urgent".
     pub priority: String,
+    /// Photos collected during intake.
+    #[serde(default)]
+    pub photos: Option<serde_json::Value>,
 }
 
 /// SSE events emitted by the intake endpoint.

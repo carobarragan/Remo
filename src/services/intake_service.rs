@@ -21,6 +21,7 @@ struct ConversationEntry {
     messages: Vec<Value>,
     location: Option<LocationInput>,
     partial: HashMap<String, Value>,
+    photos: Vec<Value>,
     followup_count: usize,
     created: Instant,
 }
@@ -52,6 +53,13 @@ impl IntakeService {
          2. Una vez que sabés el problema, pedile la patente del vehículo.\n\
          3. Preguntá qué tipo de vehículo es (auto, moto, vehículo pesado) si no lo mencionó.\n\
          4. Cuando tengas la patente y el tipo, llamá a extract_service_request.\n\n\
+         Fotos:\n\
+         - Si el usuario manda una foto, PRIMERO llamá a describe_photo para describirla \
+           y etiquetarla. DESPUES respondele comentando lo que ves en la foto y preguntale \
+           qué necesita (ej: 'Veo tu auto con una rueda pinchada. ¿Necesitas una grúa?').\n\
+         - NUNCA llames a extract_service_request solo por una foto. Siempre necesitas \
+           la patente del usuario antes de extraer los datos.\n\
+         - Si ves la patente en la foto, mencionala y preguntá si es correcta.\n\n\
          Reglas:\n\
          - Sé conversacional, cálido y breve. Máximo 2 oraciones por mensaje.\n\
          - Hacé UNA sola pregunta por mensaje, nunca más.\n\
@@ -88,6 +96,17 @@ impl IntakeService {
                         }
                     },
                     "required": ["plate", "class"]
+                }
+            }, {
+                "name": "describe_photo",
+                "description": "Describes a photo uploaded by the user. Call this when the user sends a photo to tag and classify it for the dispatch history.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "description": { "type": "STRING", "description": "Brief description of what the photo shows (vehicle condition, damage, location)" },
+                        "tags": { "type": "ARRAY", "items": { "type": "STRING" }, "description": "Tags: damage, flat_tire, accident, tow_needed, vehicle_front, vehicle_rear, license_plate, road, etc" }
+                    },
+                    "required": ["description", "tags"]
                 }
             }]
         })
@@ -165,6 +184,7 @@ impl IntakeService {
                 messages: Vec::new(),
                 location: location.clone(),
                 partial: HashMap::new(),
+                photos: Vec::new(),
                 followup_count: 0,
                 created: Instant::now(),
             });
@@ -178,6 +198,11 @@ impl IntakeService {
                     "mime_type": img.mime_type,
                     "data": img.data,
                 }
+            }));
+            // Store photo for later persistence in the dispatch
+            entry.photos.push(serde_json::json!({
+                "mime_type": img.mime_type,
+                "data": img.data,
             }));
         }
         entry.messages.push(serde_json::json!({
@@ -218,6 +243,28 @@ impl IntakeService {
         let mut convos = self.conversations.lock().expect("lock poisoned");
         if let Some(entry) = convos.get_mut(conversation_id) {
             entry.partial.insert(key.to_string(), value.clone());
+        }
+    }
+
+    /// Returns collected photos for this conversation.
+    fn get_photos(&self, conversation_id: &str) -> Vec<Value> {
+        let convos = self.conversations.lock().expect("lock poisoned");
+        convos
+            .get(conversation_id)
+            .map(|e| e.photos.clone())
+            .unwrap_or_default()
+    }
+
+    /// Adds a description from the LLM to the most recent photo.
+    fn tag_last_photo(&self, conversation_id: &str, description: &str, tags: &[String]) {
+        let mut convos = self.conversations.lock().expect("lock poisoned");
+        if let Some(entry) = convos.get_mut(conversation_id) {
+            if let Some(last) = entry.photos.last_mut() {
+                if let Some(obj) = last.as_object_mut() {
+                    obj.insert("description".to_string(), Value::String(description.to_string()));
+                    obj.insert("tags".to_string(), serde_json::json!(tags));
+                }
+            }
         }
     }
 
@@ -289,6 +336,16 @@ impl IntakeService {
 
         let mut events = Vec::new();
 
+        // Pre-scan: if Gemini returned describe_photo in ANY part, we must
+        // handle only the photo description and ignore extract_service_request
+        // in the same response. This prevents Gemini from skipping the photo
+        // flow and jumping straight to the form.
+        let has_describe_photo = parts.iter().any(|p| {
+            p.get("functionCall")
+                .and_then(|fc| fc["name"].as_str())
+                .map_or(false, |n| n == "describe_photo")
+        });
+
         for part in parts {
             if let Some(text) = part["text"].as_str() {
                 // Gemini is asking a follow-up question
@@ -300,8 +357,60 @@ impl IntakeService {
                     conversation_id: conversation_id.to_string(),
                 });
             } else if let Some(fc) = part.get("functionCall") {
-                if fc["name"].as_str() == Some("extract_service_request") {
+                let fn_name = fc["name"].as_str().unwrap_or("");
+                match fn_name {
+                "describe_photo" => {
                     let args = &fc["args"];
+                    let description = args["description"].as_str().unwrap_or("").to_string();
+                    let tags: Vec<String> = args["tags"]
+                        .as_array()
+                        .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                        .unwrap_or_default();
+                    self.tag_last_photo(conversation_id, &description, &tags);
+                    let reply = format!(
+                        "Recibi tu foto. {}. ¿Cual es la patente de tu vehiculo?",
+                        description
+                    );
+                    self.store_assistant_message(conversation_id, &reply);
+                    self.increment_followup(conversation_id);
+                    events.push(IntakeEvent::Question {
+                        text: reply,
+                        conversation_id: conversation_id.to_string(),
+                    });
+                }
+                "extract_service_request" if has_describe_photo => {
+                    // Gemini tried to extract AND describe in the same turn.
+                    // We already responded with the photo description above;
+                    // store partial data but don't complete — wait for the plate.
+                    let args = &fc["args"];
+                    let empty_map = serde_json::Map::new();
+                    let fields = args.as_object().unwrap_or(&empty_map);
+                    for (key, value) in fields {
+                        self.store_partial(conversation_id, key, value);
+                    }
+                }
+                "extract_service_request" => {
+                    let args = &fc["args"];
+                    let plate = args["plate"].as_str().unwrap_or("").to_string();
+
+                    // Guard: don't complete without a plate — ask for it
+                    if plate.is_empty() || plate.len() < 4 {
+                        // Store whatever partial data we got
+                        let empty_map = serde_json::Map::new();
+                        let fields = args.as_object().unwrap_or(&empty_map);
+                        for (key, value) in fields {
+                            self.store_partial(conversation_id, key, value);
+                        }
+                        let reply = "Ya casi! Necesito la patente de tu vehiculo para completar la solicitud. ¿Cual es?".to_string();
+                        self.store_assistant_message(conversation_id, &reply);
+                        self.increment_followup(conversation_id);
+                        events.push(IntakeEvent::Question {
+                            text: reply,
+                            conversation_id: conversation_id.to_string(),
+                        });
+                        return Ok(events);
+                    }
+
                     let empty_map = serde_json::Map::new();
                     let fields = args.as_object().unwrap_or(&empty_map);
 
@@ -317,8 +426,6 @@ impl IntakeService {
                             value: display,
                         });
                     }
-
-                    let plate = args["plate"].as_str().unwrap_or("").to_string();
                     let class = args["class"].as_str().unwrap_or("car").to_string();
                     let fuel = args["fuel"].as_str().unwrap_or("combustion").to_string();
                     let drivetrain = args["drivetrain"].as_str().unwrap_or("fwd").to_string();
@@ -361,6 +468,12 @@ impl IntakeService {
                         }
                     };
 
+                    let photos = self.get_photos(conversation_id);
+                    let photos_json = match photos.is_empty() {
+                        true => None,
+                        false => Some(Value::Array(photos)),
+                    };
+
                     events.push(IntakeEvent::Complete {
                         request: ServiceRequest {
                             plate,
@@ -373,9 +486,12 @@ impl IntakeService {
                             incident_lon: lon,
                             summary,
                             priority,
+                            photos: photos_json,
                         },
                     });
                 }
+                _ => {} // unknown function call — ignore
+                } // match fn_name
             }
         }
 

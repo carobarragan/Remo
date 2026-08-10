@@ -27,6 +27,7 @@ pub trait DispatchRepository: Send + Sync {
         vehicle_id: Uuid,
         incident_lat: f64,
         incident_lon: f64,
+        photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError>;
 
     /// Finds a dispatch by id within the caller's scope.
@@ -74,10 +75,10 @@ pub trait DispatchRepository: Send + Sync {
 
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
 const SELECT_FIELDS: &str =
-    "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, dttm_created, dttm_updated";
+    "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, dttm_created, dttm_updated";
 /// Same columns qualified with the `d` alias, for the scoped JOIN read.
 const SELECT_FIELDS_D: &str =
-    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.dttm_created, d.dttm_updated";
+    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.photos, d.dttm_created, d.dttm_updated";
 /// `dispatch_event` columns, listed once.
 const EVENT_FIELDS: &str =
     "id, dispatch_id, from_status, to_status, actor_id, actor_role, dttm_created";
@@ -108,10 +109,12 @@ impl DispatchRepository for PgDispatchRepository {
         vehicle_id: Uuid,
         incident_lat: f64,
         incident_lon: f64,
+        photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError> {
+        let photos_val = photos.unwrap_or_else(|| serde_json::json!([]));
         let sql = format!(
-            "INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon) \
-             VALUES ($1, $2, $3, $4, $5) RETURNING {SELECT_FIELDS}"
+            "INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, photos) \
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING {SELECT_FIELDS}"
         );
         let args = match Args::new()
             .push(Uuid::new_v4())
@@ -119,6 +122,7 @@ impl DispatchRepository for PgDispatchRepository {
             .push(DispatchStatus::Requested.as_str().to_string())
             .push(incident_lat)
             .push(incident_lon)
+            .push(photos_val)
             .build()
         {
             Ok(args) => args,
@@ -292,9 +296,9 @@ mod tests {
         let vehicle_id = Uuid::new_v4();
         let mut mock = MockDispatchRepository::new();
         mock.expect_create()
-            .return_once(move |vid, _lat, _lon| Ok(make_dispatch(vid)));
+            .return_once(move |vid, _lat, _lon, _photos| Ok(make_dispatch(vid)));
 
-        let dispatch = mock.create(vehicle_id, -34.6, -58.4).await.unwrap();
+        let dispatch = mock.create(vehicle_id, -34.6, -58.4, None).await.unwrap();
 
         assert_eq!(vehicle_id, dispatch.vehicle_id);
         assert_eq!(DispatchStatus::Requested, dispatch.status);
@@ -312,6 +316,7 @@ mod tests {
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

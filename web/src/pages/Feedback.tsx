@@ -83,7 +83,20 @@ export default function Feedback() {
       <Header tag="FEEDBACK" />
       <main>
         <div className="wrap">
-          <div className="page-top" style={{ paddingTop: "2rem" }}>
+          {/* CTA bubble */}
+          <div className="fb-cta-bubble">
+            <div className="fb-cta-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 className="fb-cta-title">{t("fb.ctaTitle")}</h2>
+              <p className="fb-cta-text">{t("fb.ctaText")}</p>
+            </div>
+          </div>
+
+          <div className="page-top" style={{ paddingTop: "1rem" }}>
             <div>
               <h1>{t("fb.title")}</h1>
               <p className="sub">{t("fb.subtitle")}</p>

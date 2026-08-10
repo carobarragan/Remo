@@ -45,6 +45,7 @@ export interface CreateDispatchBody {
   low_clearance: boolean;
   incident_lat: number;
   incident_lon: number;
+  photos?: any[];
 }
 
 async function req<T>(path: string, init: RequestInit): Promise<T> {

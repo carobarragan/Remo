@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: remo-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGIN
+        sync: false
+      - key: RUST_LOG
+        value: info,remo=debug
+      - key: GEMINI_API_KEY
+        sync: false
+    healthCheckPath: /health
+
+  - type: web
+    name: remo-web
+    runtime: static
+    plan: free
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=3600
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

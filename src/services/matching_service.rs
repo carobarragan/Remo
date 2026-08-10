@@ -621,6 +621,7 @@ mod tests {
             incident_lat: Some(-34.6037),
             incident_lon: Some(-58.3816),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

@@ -152,7 +152,7 @@ impl DispatchServiceTrait for DispatchService {
             Err(e) => return Err(e),
         }
         let dispatch = match self
-            .open_dispatch(vehicle.id, request.incident_lat, request.incident_lon)
+            .open_dispatch(vehicle.id, request.incident_lat, request.incident_lon, request.photos.clone())
             .await
         {
             Ok(dispatch) => dispatch,
@@ -349,10 +349,11 @@ impl DispatchService {
         vehicle_id: Uuid,
         incident_lat: f64,
         incident_lon: f64,
+        photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError> {
         match self
             .dispatch_repository
-            .create(vehicle_id, incident_lat, incident_lon)
+            .create(vehicle_id, incident_lat, incident_lon, photos)
             .await
         {
             Ok(dispatch) => Ok(dispatch),
@@ -548,7 +549,7 @@ mod tests {
         let mut dispatches = MockDispatchRepository::new();
         dispatches
             .expect_create()
-            .return_once(|vid, _, _| Ok(make_dispatch(vid)));
+            .return_once(|vid, _, _, _| Ok(make_dispatch(vid)));
         let service = DispatchService::new(Arc::new(dispatches), Arc::new(vehicles));
 
         let response = service
@@ -578,7 +579,7 @@ mod tests {
         let mut dispatches = MockDispatchRepository::new();
         dispatches
             .expect_create()
-            .return_once(|vid, _, _| Ok(make_dispatch(vid)));
+            .return_once(|vid, _, _, _| Ok(make_dispatch(vid)));
         let service = DispatchService::new(Arc::new(dispatches), Arc::new(vehicles));
 
         let response = service
@@ -786,6 +787,7 @@ mod tests {
             low_clearance: false,
             incident_lat: -34.6,
             incident_lon: -58.4,
+            photos: None,
         }
     }
 
@@ -815,6 +817,7 @@ mod tests {
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -830,6 +833,7 @@ mod tests {
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

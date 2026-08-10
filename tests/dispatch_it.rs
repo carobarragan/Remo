@@ -105,6 +105,7 @@ impl DispatchRepository for FakeDispatchRepository {
         vehicle_id: Uuid,
         incident_lat: f64,
         incident_lon: f64,
+        photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError> {
         let now = Utc::now();
         let dispatch = Dispatch {
@@ -114,6 +115,7 @@ impl DispatchRepository for FakeDispatchRepository {
             incident_lat: Some(incident_lat),
             incident_lon: Some(incident_lon),
             assigned_unit_id: None,
+            photos,
             dttm_created: now,
             dttm_updated: now,
         };

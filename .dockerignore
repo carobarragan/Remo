@@ -1,0 +1,10 @@
+target/
+web/node_modules/
+web/dist/
+.git/
+infra/
+docs/
+data/
+tests/
+*.md
+.env

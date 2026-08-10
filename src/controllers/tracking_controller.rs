@@ -148,6 +148,7 @@ mod tests {
             assigned_unit_id,
             incident_lat: Some(-34.6037),
             incident_lon: Some(-58.3816),
+            photos: None,
         }
     }
 

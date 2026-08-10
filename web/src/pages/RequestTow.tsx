@@ -117,29 +117,84 @@ export default function RequestTow() {
       // dataUrl is "data:<mime>;base64,<data>"
       const [meta, data] = dataUrl.split(",");
       const mime_type = meta.replace("data:", "").replace(";base64", "");
-      setPendingImage({ mime_type, data });
+      const img = { mime_type, data };
+      setPendingImage(img);
       setMessages((prev) => [...prev, { role: "user", text: "", imageUrl: dataUrl }]);
+      // Auto-send the photo
+      sendPhotoOnly(img);
     };
     reader.readAsDataURL(file);
     // reset so the same file can be picked again
     e.target.value = "";
   }
 
+  async function sendPhotoOnly(image: { mime_type: string; data: string }) {
+    if (processing) return;
+    setProcessing(true);
+    setMode("streaming");
+    setPendingImage(null);
+    try {
+      await intakeRequest(
+        { message: "Adjunto foto", location: gpsCoords, conversation_id: conversationId, image },
+        (event: IntakeEvent) => {
+          switch (event.type) {
+            case "field":
+              setFields((prev) => ({ ...prev, [event.key]: event.value }));
+              break;
+            case "question":
+              setConversationId(event.conversation_id);
+              setMessages((prev) => [...prev, { role: "assistant", text: event.text }]);
+              break;
+            case "complete":
+              setServiceRequest(event.request);
+              break;
+            case "error":
+              if (event.partial) {
+                const p = event.partial as Record<string, any>;
+                setForm((f) => ({
+                  ...f,
+                  plate: p.plate || f.plate,
+                  class: p.class || f.class,
+                  fuel: p.fuel || f.fuel,
+                  drivetrain: p.drivetrain || f.drivetrain,
+                  transmission: p.transmission || f.transmission,
+                  low_clearance: p.low_clearance ?? f.low_clearance,
+                }));
+              }
+              setMode("form");
+              break;
+          }
+        }
+      );
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: "Ups, hubo un problema con la foto. Intentá de nuevo." },
+      ]);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   // ── Chat functions ───────────────────────────────────────────────
   async function sendMessage(text: string) {
-    if (!text.trim() || processing) return;
+    const hasImage = !!pendingImage;
+    if ((!text.trim() && !hasImage) || processing) return;
 
-    setMessages((prev) => [...prev, { role: "user", text }]);
+    if (text.trim()) {
+      setMessages((prev) => [...prev, { role: "user", text }]);
+    }
     setTextInput("");
     setProcessing(true);
     setMode("streaming");
 
     const imagePayload = pendingImage ?? undefined;
     setPendingImage(null);
+    const messageText = text.trim() || (hasImage ? "Adjunto foto" : "");
 
     try {
       await intakeRequest(
-        { message: text, location: gpsCoords, conversation_id: conversationId, image: imagePayload },
+        { message: messageText, location: gpsCoords, conversation_id: conversationId, image: imagePayload },
         (event: IntakeEvent) => {
           switch (event.type) {
             case "field":

@@ -983,6 +983,30 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .reaction-card { padding: .5rem 1rem; border-radius: 20px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; font-size: .85rem; transition: all .2s; }
 .reaction-card:hover { border-color: var(--card-color); }
 .reaction-card--active { border-color: var(--card-color); background: var(--card-color); color: white; }
+/* Feedback CTA bubble */
+.fb-cta-bubble {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, .25);
+}
+.fb-cta-icon {
+  flex-shrink: 0;
+  width: 48px; height: 48px;
+  background: rgba(255,255,255,.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fb-cta-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 .25rem; }
+.fb-cta-text { font-size: .85rem; margin: 0; opacity: .9; }
+
 .suggestion-feed { margin-top: 1.5rem; }
 .suggestion-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-bottom: .75rem; }
 .suggestion-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }

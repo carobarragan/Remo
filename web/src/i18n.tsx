@@ -86,6 +86,7 @@ const STRINGS: Record<Lang, Dict> = {
     // Feedback
     "nav.feedback": "Opiniones",
     "fb.title": "Opiniones", "fb.subtitle": "Sugerencias y feedback de la comunidad.",
+    "fb.ctaTitle": "Danos tu opinion!", "fb.ctaText": "Tu feedback nos ayuda a mejorar. Contanos que te parecio el servicio o sugeri algo nuevo.",
     "fb.placeholder": "Escribi tu sugerencia...", "fb.send": "Enviar", "fb.yoTambien": "Yo tambien",
     "fb.chatPlaceholder": "Contanos como te fue...", "fb.submit": "Enviar opinion",
     "fb.moodTitle": "Estado de animo", "fb.tagsTitle": "Tags frecuentes", "fb.topSuggestions": "Top sugerencias",
@@ -180,6 +181,7 @@ const STRINGS: Record<Lang, Dict> = {
     // Feedback
     "nav.feedback": "Feedback",
     "fb.title": "Feedback", "fb.subtitle": "Community suggestions and feedback.",
+    "fb.ctaTitle": "Share your opinion!", "fb.ctaText": "Your feedback helps us improve. Tell us what you think or suggest something new.",
     "fb.placeholder": "Write your suggestion...", "fb.send": "Submit", "fb.yoTambien": "Me too",
     "fb.chatPlaceholder": "Tell us how it went...", "fb.submit": "Submit review",
     "fb.moodTitle": "Mood", "fb.tagsTitle": "Frequent tags", "fb.topSuggestions": "Top suggestions",

@@ -57,7 +57,7 @@ struct SeededDispatchRepository {
 
 #[async_trait]
 impl DispatchRepository for SeededDispatchRepository {
-    async fn create(&self, _vehicle_id: Uuid, _lat: f64, _lon: f64) -> Result<Dispatch, AppError> {
+    async fn create(&self, _vehicle_id: Uuid, _lat: f64, _lon: f64, _photos: Option<serde_json::Value>) -> Result<Dispatch, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
     async fn find_by_id(&self, _scope: &AccessScope, id: Uuid) -> Result<Dispatch, AppError> {
@@ -256,6 +256,7 @@ async fn when_listing_candidates_should_filter_and_rank() {
         incident_lat: Some(INCIDENT_LAT),
         incident_lon: Some(INCIDENT_LON),
         assigned_unit_id: None,
+        photos: None,
         dttm_created: now,
         dttm_updated: now,
     };
@@ -330,6 +331,7 @@ async fn when_dispatch_is_unknown_should_return_not_found() {
         incident_lat: Some(INCIDENT_LAT),
         incident_lon: Some(INCIDENT_LON),
         assigned_unit_id: None,
+        photos: None,
         dttm_created: now,
         dttm_updated: now,
     };

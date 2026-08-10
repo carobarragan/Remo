@@ -135,6 +135,7 @@ impl DispatchRepository for UnusedDispatchRepository {
         _vehicle_id: Uuid,
         _incident_lat: f64,
         _incident_lon: f64,
+        _photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }

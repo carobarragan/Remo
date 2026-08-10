@@ -23,6 +23,8 @@ pub struct Dispatch {
     pub incident_lon: Option<f64>,
     /// The tow unit assigned after an offer is accepted.
     pub assigned_unit_id: Option<Uuid>,
+    /// Photos taken during intake (JSONB array of {mime_type, data, description}).
+    pub photos: Option<serde_json::Value>,
     /// Creation timestamp.
     pub dttm_created: DateTime<Utc>,
     /// Last update timestamp.
@@ -86,6 +88,7 @@ mod tests {
             incident_lat: Some(-34.6),
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
+            photos: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

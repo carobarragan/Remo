@@ -355,6 +355,7 @@ mod tests {
             low_clearance: false,
             incident_lat: -34.6,
             incident_lon: -58.4,
+            photos: None,
         }
     }
 
@@ -378,6 +379,7 @@ mod tests {
             assigned_unit_id: None,
             incident_lat: Some(-34.6037),
             incident_lon: Some(-58.3816),
+            photos: None,
         }
     }
 }

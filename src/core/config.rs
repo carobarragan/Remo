@@ -35,7 +35,13 @@ impl Config {
                 ));
             }
         };
-        let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
+        let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| {
+            // Render injects PORT; default to 0.0.0.0:PORT in production, 127.0.0.1:8080 in dev.
+            match std::env::var("PORT") {
+                Ok(port) => format!("0.0.0.0:{port}"),
+                Err(_) => "127.0.0.1:8080".to_string(),
+            }
+        });
         let jwt_secret = match std::env::var("JWT_SECRET") {
             Ok(value) => value,
             Err(_) => {
