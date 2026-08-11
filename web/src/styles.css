@@ -1036,3 +1036,254 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .review-chat__input button { padding: .6rem 1.2rem; border-radius: 8px; background: var(--accent); color: var(--on-accent); border: none; cursor: pointer; font-weight: 600; }
 .review-chat__input button:disabled { opacity: .5; }
 .review-chat__submit { margin-top: 1rem; width: 100%; }
+
+/* ─── Splash / Login Animation ─────────────────────────────────────────────── */
+
+@keyframes splash-in {
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Base layout */
+.page-splash {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0D0F12;
+  transition: background 0.6s ease, justify-content 0.6s ease, padding-top 0.6s ease;
+  padding: 0 1rem;
+}
+
+/* Logo component base */
+.remo-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.remo-wordmark {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+}
+
+/* Brand wrapper */
+.splash-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Phase: logo (initial) */
+.phase-logo .splash-logo {
+  opacity: 0;
+  transform: scale(0.95);
+  color: #ECEDE9;
+  animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+.phase-logo .splash-name {
+  opacity: 0;
+}
+
+.phase-logo .splash-form {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+}
+
+/* Phase: name */
+.phase-name .splash-logo {
+  color: #ECEDE9;
+}
+
+.phase-name .splash-name {
+  opacity: 0;
+  transform: scale(0.95);
+  animation: splash-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.phase-name .splash-form {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+}
+
+/* Phase: form */
+.phase-form {
+  background: var(--paper);
+  justify-content: flex-start;
+  padding-top: 56px;
+}
+
+.phase-form .splash-brand {
+  transform: scale(0.7);
+}
+
+.phase-form .splash-logo {
+  color: var(--ink);
+  transition: color 0.6s ease;
+}
+
+.phase-form .splash-name {
+  opacity: 1;
+  color: var(--ink);
+  transition: color 0.6s ease;
+}
+
+.phase-form .splash-form {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition: opacity 0.5s ease 0.1s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  margin-top: 32px;
+}
+
+/* Splash form inner styles */
+.splash-form {
+  width: 100%;
+  max-width: 380px;
+}
+
+.splash-form h1 {
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  letter-spacing: -0.03em;
+  margin-top: 12px;
+}
+
+.splash-sub {
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+
+.splash-form form {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.splash-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.splash-form .frow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.splash-form .field a.small {
+  font-size: 0.76rem;
+  color: var(--accent-txt);
+}
+
+.splash-form input {
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  padding: 11px 13px;
+  border-radius: 2px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.splash-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.splash-form select {
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  padding: 11px 13px;
+  border-radius: 2px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.splash-form select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.splash-form .btn-ghost {
+  width: 100%;
+}
+
+.splash-form .sep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.splash-form .sep::before,
+.splash-form .sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.splash-form .driver-note {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.splash-form .driver-note a {
+  color: var(--accent-txt);
+  font-weight: 500;
+}
+
+.splash-form .demo {
+  margin-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+  padding-bottom: 40px;
+}
+
+.splash-form .msg {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  padding: 10px 14px;
+  border-radius: 2px;
+}
+
+.splash-form .msg.ok {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.splash-form .msg.error {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+
+@media (max-width: 375px) {
+  .phase-form {
+    padding-top: 32px;
+  }
+  .splash-form {
+    max-width: 100%;
+  }
+}
