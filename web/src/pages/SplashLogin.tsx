@@ -73,12 +73,13 @@ export default function SplashLogin() {
     <div className={`page-splash phase-${phase}`}>
       <div className="splash-brand">
         <div className="splash-letters">
-          <span className="splash-letter" style={{ animationDelay: "2.0s" }}>r</span>
-          <span className="splash-letter" style={{ animationDelay: "2.12s" }}>e</span>
-          <span className="splash-letter" style={{ animationDelay: "2.24s" }}>m</span>
-          <span className="splash-letter" style={{ animationDelay: "2.36s" }}>o</span>
+          <span className="splash-letter sl-r" style={{ animationDelay: "2.0s" }}>r</span>
+          <span className="splash-letter sl-e" style={{ animationDelay: "2.12s" }}>e</span>
+          <span className="splash-letter sl-m" style={{ animationDelay: "2.24s" }}>m</span>
+          <span className="splash-letter sl-o" style={{ animationDelay: "2.36s" }}>o</span>
         </div>
-        <RemoLogo size={120} className="splash-logo" />
+        <span className="splash-chain" />
+        <RemoLogo size={200} className="splash-logo" />
       </div>
 
       <div className="splash-form">

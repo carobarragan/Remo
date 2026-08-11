@@ -1081,18 +1081,52 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   overflow: hidden;
 }
 
-/* Each letter — starts off-screen left, slides in staggered */
+/* Chain connector — dashed line between letters and truck */
+.splash-chain {
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #F5A623 0px, #F5A623 4px,
+    transparent 4px, transparent 7px
+  );
+  align-self: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  margin: 0 4px;
+}
+
+.phase-name .splash-chain,
+.phase-form .splash-chain {
+  opacity: 1;
+  transition: opacity 0.4s ease 2.5s;
+}
+
+.phase-logo .splash-chain {
+  width: 0;
+  margin: 0;
+}
+
+/* Each letter — starts off-screen right, slides in staggered */
 .splash-letter {
   font-family: var(--font-sans);
-  font-size: 3.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 4.8rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
   color: #ECEDE9;
   display: inline-block;
   opacity: 0;
   transform: translateX(40px);
   transition: color 0.6s ease;
+  text-transform: lowercase;
 }
+
+/* Individual letter accents for personality */
+.sl-r { font-style: italic; }
+.sl-e { position: relative; top: -2px; }
+.sl-m { letter-spacing: -0.06em; }
+.sl-o { color: #F5A623; }
 
 @keyframes tow-in {
   0% { opacity: 0; transform: translateX(40px); }
@@ -1100,7 +1134,12 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   100% { opacity: 1; transform: translateX(0); }
 }
 
-/* Phase: logo — hook fades in centered, letters hidden */
+/* Phase: logo — hook fades in centered, letters collapsed */
+.phase-logo .splash-letters {
+  width: 0;
+  overflow: hidden;
+}
+
 .phase-logo .splash-logo {
   opacity: 0;
   transform: scale(0.95);
@@ -1143,7 +1182,7 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 }
 
 .phase-form .splash-brand {
-  transform: scale(0.45);
+  transform: scale(0.35);
   flex-shrink: 0;
 }
 
@@ -1154,6 +1193,10 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 
 .phase-form .splash-letter {
   color: var(--ink);
+}
+
+.phase-form .splash-letter.sl-o {
+  color: #F5A623;
 }
 
 .phase-form .splash-form {
