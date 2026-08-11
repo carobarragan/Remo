@@ -166,7 +166,7 @@ impl IntakeService {
     }
 
     fn clean_expired(&self) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(mut convos) = self.conversations.lock() else { return };
         convos.retain(|_, entry| entry.created.elapsed().as_secs() < CONVERSATION_TTL_SECS);
     }
 
@@ -177,7 +177,9 @@ impl IntakeService {
         location: Option<LocationInput>,
         image: Option<ImageInput>,
     ) -> (Vec<Value>, Option<LocationInput>, usize) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(mut convos) = self.conversations.lock() else {
+            return (Vec::new(), None, 0);
+        };
         let entry = convos
             .entry(conversation_id.to_string())
             .or_insert_with(|| ConversationEntry {
@@ -215,7 +217,7 @@ impl IntakeService {
     }
 
     fn get_partial(&self, conversation_id: &str) -> HashMap<String, Value> {
-        let convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(convos) = self.conversations.lock() else { return HashMap::new() };
         convos
             .get(conversation_id)
             .map(|e| e.partial.clone())
@@ -223,14 +225,14 @@ impl IntakeService {
     }
 
     fn increment_followup(&self, conversation_id: &str) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(mut convos) = self.conversations.lock() else { return };
         if let Some(entry) = convos.get_mut(conversation_id) {
             entry.followup_count += 1;
         }
     }
 
     fn store_assistant_message(&self, conversation_id: &str, content: &str) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(mut convos) = self.conversations.lock() else { return };
         if let Some(entry) = convos.get_mut(conversation_id) {
             entry.messages.push(serde_json::json!({
                 "role": "model",
@@ -240,7 +242,7 @@ impl IntakeService {
     }
 
     fn store_partial(&self, conversation_id: &str, key: &str, value: &Value) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(mut convos) = self.conversations.lock() else { return };
         if let Some(entry) = convos.get_mut(conversation_id) {
             entry.partial.insert(key.to_string(), value.clone());
         }
@@ -248,7 +250,7 @@ impl IntakeService {
 
     /// Returns collected photos for this conversation.
     fn get_photos(&self, conversation_id: &str) -> Vec<Value> {
-        let convos = self.conversations.lock().expect("lock poisoned");
+        let Ok(convos) = self.conversations.lock() else { return Vec::new() };
         convos
             .get(conversation_id)
             .map(|e| e.photos.clone())
@@ -257,14 +259,13 @@ impl IntakeService {
 
     /// Adds a description from the LLM to the most recent photo.
     fn tag_last_photo(&self, conversation_id: &str, description: &str, tags: &[String]) {
-        let mut convos = self.conversations.lock().expect("lock poisoned");
-        if let Some(entry) = convos.get_mut(conversation_id) {
-            if let Some(last) = entry.photos.last_mut() {
-                if let Some(obj) = last.as_object_mut() {
-                    obj.insert("description".to_string(), Value::String(description.to_string()));
-                    obj.insert("tags".to_string(), serde_json::json!(tags));
-                }
-            }
+        let Ok(mut convos) = self.conversations.lock() else { return };
+        if let Some(entry) = convos.get_mut(conversation_id)
+            && let Some(last) = entry.photos.last_mut()
+            && let Some(obj) = last.as_object_mut()
+        {
+            obj.insert("description".to_string(), Value::String(description.to_string()));
+            obj.insert("tags".to_string(), serde_json::json!(tags));
         }
     }
 
@@ -342,8 +343,7 @@ impl IntakeService {
         // flow and jumping straight to the form.
         let has_describe_photo = parts.iter().any(|p| {
             p.get("functionCall")
-                .and_then(|fc| fc["name"].as_str())
-                .map_or(false, |n| n == "describe_photo")
+                .and_then(|fc| fc["name"].as_str()) == Some("describe_photo")
         });
 
         for part in parts {
@@ -625,8 +625,9 @@ impl IntakeService {
                     text,
                     conversation_id: conversation_id.to_string(),
                 });
-            } else if let Some(fc) = part.get("functionCall") {
-                if fc["name"].as_str() == Some("extract_review") {
+            } else if let Some(fc) = part.get("functionCall")
+                && fc["name"].as_str() == Some("extract_review")
+            {
                     let args = &fc["args"];
                     let sentiment = args["sentiment"].as_str().unwrap_or("neutral").to_string();
                     let score = args["score"].as_i64().unwrap_or(5) as i32;
@@ -646,7 +647,6 @@ impl IntakeService {
                         tags,
                         summary,
                     });
-                }
             }
         }
 

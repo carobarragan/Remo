@@ -26,7 +26,6 @@ pub struct IntakeState {
 }
 
 /// Mounts the intake route.
-#[must_use]
 pub fn router() -> Router<IntakeState> {
     Router::new()
         .route(PATH_INTAKE, post(intake))
@@ -39,7 +38,7 @@ async fn intake(
     Json(request): Json<IntakeRequest>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, AppError> {
     let service = match &state.service {
-        Some(s) => s.clone(),
+        Some(s) => Arc::clone(s),
         None => return Err(AppError::Internal("LLM intake not configured".to_string())),
     };
 
@@ -59,7 +58,7 @@ async fn feedback_chat(
     Json(request): Json<IntakeRequest>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, AppError> {
     let service = match &state.service {
-        Some(s) => s.clone(),
+        Some(s) => Arc::clone(s),
         None => return Err(AppError::Internal("LLM feedback not configured".to_string())),
     };
 
