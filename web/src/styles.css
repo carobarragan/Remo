@@ -1088,6 +1088,7 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 
 .phase-logo .splash-name {
   opacity: 0;
+  color: #ECEDE9;
 }
 
 .phase-logo .splash-form {
@@ -1104,6 +1105,7 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .phase-name .splash-name {
   opacity: 0;
   transform: scale(0.95);
+  color: #ECEDE9;
   animation: splash-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -1117,7 +1119,7 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .phase-form {
   background: var(--paper);
   justify-content: flex-start;
-  padding-top: 56px;
+  padding-top: clamp(48px, 10vh, 100px);
 }
 
 .phase-form .splash-brand {
@@ -1197,6 +1199,8 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.splash-form input::placeholder { color: var(--faint); }
+
 .splash-form input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -1226,10 +1230,12 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .splash-form .sep {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  margin: 22px 0 18px;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: 0.7rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
