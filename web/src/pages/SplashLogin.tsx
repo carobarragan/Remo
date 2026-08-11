@@ -72,8 +72,8 @@ export default function SplashLogin() {
   return (
     <div className={`page-splash phase-${phase}`}>
       <div className="splash-brand">
-        <RemoLogo size={64} className="splash-logo" />
-        <span className="splash-name">REMO</span>
+        <RemoLogo size={120} className="splash-logo" />
+        <span className="splash-name">remo</span>
       </div>
 
       <div className="splash-form">

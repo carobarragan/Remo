@@ -1058,37 +1058,40 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 /* Logo component base */
 .remo-logo {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
 }
 
-.remo-wordmark {
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-}
-
-/* Brand wrapper */
+/* Brand wrapper — horizontal like Flow: icon + name side by side */
 .splash-brand {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 16px;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              gap 0.6s ease;
 }
 
-/* Phase: logo (initial) */
+/* The wordmark next to the logo */
+.splash-name {
+  font-family: var(--font-sans);
+  font-size: 3.2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #ECEDE9;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 0;
+  transition: max-width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.6s ease;
+}
+
+/* Phase: logo (initial) — big logo centered, name hidden */
 .phase-logo .splash-logo {
   opacity: 0;
   transform: scale(0.95);
   color: #ECEDE9;
   animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
-}
-
-.phase-logo .splash-name {
-  opacity: 0;
-  color: #ECEDE9;
 }
 
 .phase-logo .splash-form {
@@ -1097,16 +1100,14 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   pointer-events: none;
 }
 
-/* Phase: name */
+/* Phase: name — name reveals to the right like Flow */
 .phase-name .splash-logo {
   color: #ECEDE9;
 }
 
 .phase-name .splash-name {
-  opacity: 0;
-  transform: scale(0.95);
+  max-width: 220px;
   color: #ECEDE9;
-  animation: splash-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .phase-name .splash-form {
@@ -1115,7 +1116,7 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   pointer-events: none;
 }
 
-/* Phase: form */
+/* Phase: form — brand shrinks and moves up, form appears */
 .phase-form {
   background: var(--paper);
   justify-content: flex-start;
@@ -1123,7 +1124,8 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 }
 
 .phase-form .splash-brand {
-  transform: scale(0.7);
+  transform: scale(0.4);
+  gap: 10px;
 }
 
 .phase-form .splash-logo {
@@ -1132,9 +1134,9 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 }
 
 .phase-form .splash-name {
-  opacity: 1;
+  max-width: 220px;
   color: var(--ink);
-  transition: color 0.6s ease;
+  font-size: 3.2rem;
 }
 
 .phase-form .splash-form {
@@ -1142,13 +1144,15 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   transform: translateY(0);
   pointer-events: auto;
   transition: opacity 0.5s ease 0.1s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
-  margin-top: 32px;
+  margin-top: 24px;
 }
 
 /* Splash form inner styles */
 .splash-form {
   width: 100%;
   max-width: 380px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 40px);
 }
 
 .splash-form h1 {
@@ -1285,11 +1289,8 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
-@media (max-width: 375px) {
+@media (max-width: 480px) {
   .phase-form {
     padding-top: 32px;
-  }
-  .splash-form {
-    max-width: 100%;
   }
 }
