@@ -1046,13 +1046,15 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 /* Base layout */
 .page-splash {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: #0D0F12;
-  transition: background 0.6s ease, justify-content 0.6s ease, padding-top 0.6s ease;
+  transition: background 0.6s ease;
   padding: 0 1rem;
+  overflow: hidden;
 }
 
 /* Logo component base */
@@ -1062,31 +1064,43 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   justify-content: center;
 }
 
-/* Brand wrapper — horizontal like Flow: icon + name side by side */
+/* Brand wrapper — letters on left, hook on right (hook "tows" the letters) */
 .splash-brand {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 16px;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-              gap 0.6s ease;
+  gap: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The wordmark next to the logo */
-.splash-name {
-  font-family: var(--font-sans);
-  font-size: 3.2rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #ECEDE9;
+/* Letters container — sits to the LEFT of the hook */
+.splash-letters {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
   overflow: hidden;
-  white-space: nowrap;
-  max-width: 0;
-  transition: max-width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-              color 0.6s ease;
 }
 
-/* Phase: logo (initial) — big logo centered, name hidden */
+/* Each letter — starts off-screen left, slides in staggered */
+.splash-letter {
+  font-family: var(--font-sans);
+  font-size: 3.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ECEDE9;
+  display: inline-block;
+  opacity: 0;
+  transform: translateX(40px);
+  transition: color 0.6s ease;
+}
+
+@keyframes tow-in {
+  0% { opacity: 0; transform: translateX(40px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Phase: logo — hook fades in centered, letters hidden */
 .phase-logo .splash-logo {
   opacity: 0;
   transform: scale(0.95);
@@ -1098,34 +1112,39 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   opacity: 0;
   transform: translateY(20px);
   pointer-events: none;
+  position: absolute;
+  visibility: hidden;
 }
 
-/* Phase: name — name reveals to the right like Flow */
+/* Phase: name — hook "tows" letters in from the right, staggered */
 .phase-name .splash-logo {
   color: #ECEDE9;
 }
 
-.phase-name .splash-name {
-  max-width: 220px;
-  color: #ECEDE9;
+.phase-name .splash-letter,
+.phase-form .splash-letter {
+  animation: tow-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .phase-name .splash-form {
   opacity: 0;
   transform: translateY(20px);
   pointer-events: none;
+  position: absolute;
+  visibility: hidden;
 }
 
 /* Phase: form — brand shrinks and moves up, form appears */
 .phase-form {
   background: var(--paper);
   justify-content: flex-start;
-  padding-top: clamp(48px, 10vh, 100px);
+  padding-top: clamp(40px, 8vh, 80px);
+  overflow-y: auto;
 }
 
 .phase-form .splash-brand {
-  transform: scale(0.4);
-  gap: 10px;
+  transform: scale(0.45);
+  flex-shrink: 0;
 }
 
 .phase-form .splash-logo {
@@ -1133,16 +1152,16 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   transition: color 0.6s ease;
 }
 
-.phase-form .splash-name {
-  max-width: 220px;
+.phase-form .splash-letter {
   color: var(--ink);
-  font-size: 3.2rem;
 }
 
 .phase-form .splash-form {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+  position: static;
+  visibility: visible;
   transition: opacity 0.5s ease 0.1s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
   margin-top: 24px;
 }

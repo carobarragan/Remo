@@ -31,7 +31,7 @@ export default function SplashLogin() {
     if (auth.user) return; // no timers needed when redirecting
 
     const t1 = setTimeout(() => setPhase("name"), 2000);
-    const t2 = setTimeout(() => setPhase("form"), 3000);
+    const t2 = setTimeout(() => setPhase("form"), 3600);
 
     return () => {
       clearTimeout(t1);
@@ -72,8 +72,13 @@ export default function SplashLogin() {
   return (
     <div className={`page-splash phase-${phase}`}>
       <div className="splash-brand">
+        <div className="splash-letters">
+          <span className="splash-letter" style={{ animationDelay: "2.0s" }}>r</span>
+          <span className="splash-letter" style={{ animationDelay: "2.12s" }}>e</span>
+          <span className="splash-letter" style={{ animationDelay: "2.24s" }}>m</span>
+          <span className="splash-letter" style={{ animationDelay: "2.36s" }}>o</span>
+        </div>
         <RemoLogo size={120} className="splash-logo" />
-        <span className="splash-name">remo</span>
       </div>
 
       <div className="splash-form">
