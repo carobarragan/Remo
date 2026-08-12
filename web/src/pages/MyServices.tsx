@@ -277,7 +277,7 @@ function OfferCard({
   const urgent = remaining <= 10 && !expired;
 
   return (
-    <div className={`ms-card${expired ? " ms-card--expired" : ""}${urgent ? " ms-card--urgent" : ""}`}>
+    <div className={`ms-card state-bar${expired ? " state-bar--expired ms-card--expired" : urgent ? " state-bar--urgent" : " state-bar--active"}`}>
       <div className="ms-card__header">
         <span className="ms-card__label">{t("ms.dispatch")}</span>
         <code className="ms-card__id">{offer.dispatch_id.slice(0, 8)}</code>

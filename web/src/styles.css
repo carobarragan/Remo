@@ -856,15 +856,10 @@ input:focus, select:focus, textarea:focus {
 .ms-empty { color: var(--fg2); margin-top: 2rem; text-align: center; }
 .ms-cards { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; max-width: 480px; margin-inline: auto; }
 .ms-card {
-  background: var(--surface, #1e1e2e); border: 1px solid var(--border, #333); border-radius: 12px;
+  background: var(--surface, #1e1e2e); border: 1px solid var(--border, #333); border-radius: 2px;
   padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;
 }
 .ms-card--expired { opacity: 0.5; }
-.ms-card--urgent { animation: ms-pulse 1s ease-in-out infinite; }
-@keyframes ms-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 62, 62, 0); }
-  50% { box-shadow: 0 0 12px 2px rgba(229, 62, 62, 0.35); }
-}
 .ms-card__header { display: flex; align-items: center; gap: 0.5rem; }
 .ms-card__label { font-size: 0.85rem; color: var(--fg2); }
 .ms-card__id { font-size: 0.85rem; color: var(--accent); }
@@ -1023,19 +1018,18 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   gap: 1rem;
   margin-top: 2rem;
   padding: 1.25rem 1.5rem;
-  background: linear-gradient(135deg, var(--accent), #6366f1);
-  border-radius: 16px;
-  color: #fff;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, .25);
+  background: var(--accent);
+  border-left: 4px solid var(--accent);
+  border-radius: 2px;
+  color: var(--on-accent);
 }
 .fb-cta-icon {
   flex-shrink: 0;
   width: 48px; height: 48px;
-  background: rgba(255,255,255,.2);
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0.85;
 }
 .fb-cta-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 .25rem; }
 .fb-cta-text { font-size: .85rem; margin: 0; opacity: .9; }
