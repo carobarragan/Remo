@@ -365,18 +365,6 @@ input:focus, select:focus, textarea:focus {
   position: relative;
   overflow: hidden;
 }
-.page-request .rq-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 80px),
-    repeating-linear-gradient(0deg, var(--line) 0 1px, transparent 1px 80px);
-  opacity: 0.3;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent 0%, black 40%, black 60%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 40%, black 60%, transparent 100%);
-}
 .page-request .rq-hero-text { position: relative; }
 .page-request .rq-hero h1 {
   font-family: var(--font-display);
@@ -398,11 +386,11 @@ input:focus, select:focus, textarea:focus {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--accent) 12%, transparent) 45%,
-    color-mix(in srgb, var(--accent) 6%, transparent) 55%,
+    color-mix(in srgb, var(--accent) 8%, transparent) 45%,
+    color-mix(in srgb, var(--accent) 4%, transparent) 55%,
     transparent 100%
   );
-  animation: rq-scan 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  animation: rq-scan 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s 1 forwards;
   pointer-events: none;
 }
 .page-request .rq-hero .sub {
@@ -594,7 +582,6 @@ input:focus, select:focus, textarea:focus {
   color: var(--on-accent);
   box-shadow: 0 4px 20px -4px color-mix(in srgb, var(--accent) 40%, transparent);
 }
-.page-request .rq-submit:hover::after { opacity: 0.15; }
 .page-request .rq-submit:active { transform: translateY(1px); }
 .page-request .rq-submit:disabled {
   cursor: wait;
