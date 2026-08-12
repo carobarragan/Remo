@@ -53,7 +53,8 @@ a { color: inherit; text-decoration: none; }
 /* ── header / chrome (global) ─────────────────────────────── */
 header { position: sticky; top: 0; z-index: 30; background: var(--paper); border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; gap: 16px; height: 58px; }
-.brand { display: flex; align-items: baseline; gap: 9px; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
+.brand-logo { height: 30px; width: auto; object-fit: contain; }
 .brand .co { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--faint); font-weight: 500; }
 .header-badge { background: #ef4444; color: white; font-size: .65rem; font-weight: 700; border-radius: 50%; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; position: relative; top: -8px; margin-left: 4px; }
 .head-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
@@ -94,6 +95,48 @@ footer { border-top: 1px solid var(--line); }
 .foot { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; align-items: baseline; padding-block: 30px; }
 .foot .note { color: var(--muted); font-size: 0.84rem; max-width: 56ch; }
 .foot .sig { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; color: var(--faint); text-transform: uppercase; }
+
+/* == PULSE STATE SYSTEM ================================================= */
+@keyframes pulse-state {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@keyframes pulse-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+.state-bar { border-left: 3px solid var(--faint); transition: border-left-color 0.3s ease; }
+.state-bar--active { border-left-color: var(--accent); animation: pulse-state 2s ease-in-out infinite; }
+.state-bar--urgent { border-left-color: var(--bad); animation: pulse-state 0.8s ease-in-out infinite; }
+.state-bar--done { border-left-color: var(--ok); }
+.state-bar--expired { border-left-color: var(--line); opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .state-bar--active,
+  .state-bar--urgent { animation: none; opacity: 1; }
+}
+
+/* == MICRO-INTERACTIONS ================================================= */
+/* Card hover — lift + border intensify */
+.state-bar:hover { transform: translateY(-1px); transition: transform 0.15s ease, border-left-color 0.15s ease; }
+.state-bar:hover.state-bar--active,
+.state-bar:hover.state-bar--urgent { animation: none; opacity: 1; }
+
+/* Table row hover — background only, no lift */
+.tbl tbody tr:hover { background: var(--surface-2); }
+
+/* Primary button tactile feedback */
+.btn-primary:active { transform: translateY(1px); }
+
+/* Input focus — Pulse language */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  border-left: 2px solid var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
 
 /* ══ LANDING ══════════════════════════════════════════════ */
 .page-landing .hero { padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(48px, 7vw, 88px); }
@@ -1057,114 +1100,26 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
   overflow: hidden;
 }
 
-/* Logo component base */
-.remo-logo {
+/* Brand wrapper */
+.splash-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* Brand wrapper — letters on left, hook on right (hook "tows" the letters) */
-.splash-brand {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Letters container — sits to the LEFT of the hook */
-.splash-letters {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  overflow: hidden;
-}
-
-/* Chain connector — dashed line between letters and truck */
-.splash-chain {
-  display: inline-block;
-  width: 24px;
-  height: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    #F5A623 0px, #F5A623 4px,
-    transparent 4px, transparent 7px
-  );
-  align-self: center;
+.splash-logo-img {
+  max-width: 320px;
+  width: 80vw;
+  height: auto;
+  object-fit: contain;
   opacity: 0;
-  transition: opacity 0.4s ease;
-  margin: 0 4px;
+  transform: scale(0.9);
+  animation: splash-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
 }
 
-.phase-name .splash-chain,
-.phase-form .splash-chain {
-  opacity: 1;
-  transition: opacity 0.4s ease 2.5s;
-}
-
-.phase-logo .splash-chain {
-  width: 0;
-  margin: 0;
-}
-
-/* Each letter — starts off-screen right, slides in staggered */
-.splash-letter {
-  font-family: var(--font-sans);
-  font-size: 4.8rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: #ECEDE9;
-  display: inline-block;
-  opacity: 0;
-  transform: translateX(40px);
-  transition: color 0.6s ease;
-  text-transform: lowercase;
-}
-
-/* Individual letter accents for personality */
-.sl-r { font-style: italic; }
-.sl-e { position: relative; top: -2px; }
-.sl-m { letter-spacing: -0.06em; }
-.sl-o { color: #F5A623; }
-
-@keyframes tow-in {
-  0% { opacity: 0; transform: translateX(40px); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: translateX(0); }
-}
-
-/* Phase: logo — hook fades in centered, letters collapsed */
-.phase-logo .splash-letters {
-  width: 0;
-  overflow: hidden;
-}
-
-.phase-logo .splash-logo {
-  opacity: 0;
-  transform: scale(0.95);
-  color: #ECEDE9;
-  animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
-}
-
-.phase-logo .splash-form {
-  opacity: 0;
-  transform: translateY(20px);
-  pointer-events: none;
-  position: absolute;
-  visibility: hidden;
-}
-
-/* Phase: name — hook "tows" letters in from the right, staggered */
-.phase-name .splash-logo {
-  color: #ECEDE9;
-}
-
-.phase-name .splash-letter,
-.phase-form .splash-letter {
-  animation: tow-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
+/* Phase: logo + name — form hidden */
+.phase-logo .splash-form,
 .phase-name .splash-form {
   opacity: 0;
   transform: translateY(20px);
@@ -1177,26 +1132,14 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .phase-form {
   background: var(--paper);
   justify-content: flex-start;
-  padding-top: clamp(40px, 8vh, 80px);
+  padding-top: clamp(28px, 5vh, 60px);
   overflow-y: auto;
 }
 
 .phase-form .splash-brand {
-  transform: scale(0.35);
+  transform: scale(0.4);
   flex-shrink: 0;
-}
-
-.phase-form .splash-logo {
-  color: var(--ink);
-  transition: color 0.6s ease;
-}
-
-.phase-form .splash-letter {
-  color: var(--ink);
-}
-
-.phase-form .splash-letter.sl-o {
-  color: #F5A623;
+  margin-bottom: -20px;
 }
 
 .phase-form .splash-form {
