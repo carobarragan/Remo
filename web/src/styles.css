@@ -231,12 +231,9 @@ input:focus, select:focus, textarea:focus {
 .page-console .id { font-family: var(--font-mono); color: var(--muted); }
 .page-console .veh { font-weight: 500; }
 .page-console .veh small { display: block; color: var(--muted); font-weight: 400; font-family: var(--font-mono); font-size: 0.72rem; }
-.page-console .st { display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; white-space: nowrap; }
-.page-console .st .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.page-console .st.live .dot { background: var(--accent); }
-.page-console .st.ok .dot { background: var(--ok); }
-.page-console .st.bad .dot { background: var(--bad); }
-.page-console .st.off .dot { background: var(--faint); }
+.page-console .st { font-size: 0.78rem; white-space: nowrap; }
+.page-console .tbl tbody tr.state-bar { border-left: 3px solid var(--faint); }
+.page-console .tbl tbody tr.state-bar:hover { transform: none; }
 .page-console .sla-ok { color: var(--ok); }
 .page-console .sla-bad { color: var(--bad); }
 .page-console .acct-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
