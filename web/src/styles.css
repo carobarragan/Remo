@@ -1036,3 +1036,323 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .review-chat__input button { padding: .6rem 1.2rem; border-radius: 8px; background: var(--accent); color: var(--on-accent); border: none; cursor: pointer; font-weight: 600; }
 .review-chat__input button:disabled { opacity: .5; }
 .review-chat__submit { margin-top: 1rem; width: 100%; }
+
+/* ─── Splash / Login Animation ─────────────────────────────────────────────── */
+
+@keyframes splash-in {
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Base layout */
+.page-splash {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0D0F12;
+  transition: background 0.6s ease;
+  padding: 0 1rem;
+  overflow: hidden;
+}
+
+/* Logo component base */
+.remo-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Brand wrapper — letters on left, hook on right (hook "tows" the letters) */
+.splash-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Letters container — sits to the LEFT of the hook */
+.splash-letters {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  overflow: hidden;
+}
+
+/* Chain connector — dashed line between letters and truck */
+.splash-chain {
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #F5A623 0px, #F5A623 4px,
+    transparent 4px, transparent 7px
+  );
+  align-self: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  margin: 0 4px;
+}
+
+.phase-name .splash-chain,
+.phase-form .splash-chain {
+  opacity: 1;
+  transition: opacity 0.4s ease 2.5s;
+}
+
+.phase-logo .splash-chain {
+  width: 0;
+  margin: 0;
+}
+
+/* Each letter — starts off-screen right, slides in staggered */
+.splash-letter {
+  font-family: var(--font-sans);
+  font-size: 4.8rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #ECEDE9;
+  display: inline-block;
+  opacity: 0;
+  transform: translateX(40px);
+  transition: color 0.6s ease;
+  text-transform: lowercase;
+}
+
+/* Individual letter accents for personality */
+.sl-r { font-style: italic; }
+.sl-e { position: relative; top: -2px; }
+.sl-m { letter-spacing: -0.06em; }
+.sl-o { color: #F5A623; }
+
+@keyframes tow-in {
+  0% { opacity: 0; transform: translateX(40px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Phase: logo — hook fades in centered, letters collapsed */
+.phase-logo .splash-letters {
+  width: 0;
+  overflow: hidden;
+}
+
+.phase-logo .splash-logo {
+  opacity: 0;
+  transform: scale(0.95);
+  color: #ECEDE9;
+  animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+.phase-logo .splash-form {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+}
+
+/* Phase: name — hook "tows" letters in from the right, staggered */
+.phase-name .splash-logo {
+  color: #ECEDE9;
+}
+
+.phase-name .splash-letter,
+.phase-form .splash-letter {
+  animation: tow-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.phase-name .splash-form {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+}
+
+/* Phase: form — brand shrinks and moves up, form appears */
+.phase-form {
+  background: var(--paper);
+  justify-content: flex-start;
+  padding-top: clamp(40px, 8vh, 80px);
+  overflow-y: auto;
+}
+
+.phase-form .splash-brand {
+  transform: scale(0.35);
+  flex-shrink: 0;
+}
+
+.phase-form .splash-logo {
+  color: var(--ink);
+  transition: color 0.6s ease;
+}
+
+.phase-form .splash-letter {
+  color: var(--ink);
+}
+
+.phase-form .splash-letter.sl-o {
+  color: #F5A623;
+}
+
+.phase-form .splash-form {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  position: static;
+  visibility: visible;
+  transition: opacity 0.5s ease 0.1s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  margin-top: 24px;
+}
+
+/* Splash form inner styles */
+.splash-form {
+  width: 100%;
+  max-width: 380px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 40px);
+}
+
+.splash-form h1 {
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  letter-spacing: -0.03em;
+  margin-top: 12px;
+}
+
+.splash-sub {
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+
+.splash-form form {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.splash-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.splash-form .frow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.splash-form .field a.small {
+  font-size: 0.76rem;
+  color: var(--accent-txt);
+}
+
+.splash-form input {
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  padding: 11px 13px;
+  border-radius: 2px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.splash-form input::placeholder { color: var(--faint); }
+
+.splash-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.splash-form select {
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  padding: 11px 13px;
+  border-radius: 2px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.splash-form select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.splash-form .btn-ghost {
+  width: 100%;
+}
+
+.splash-form .sep {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 18px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.splash-form .sep::before,
+.splash-form .sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.splash-form .driver-note {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.splash-form .driver-note a {
+  color: var(--accent-txt);
+  font-weight: 500;
+}
+
+.splash-form .demo {
+  margin-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+  padding-bottom: 40px;
+}
+
+.splash-form .msg {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  padding: 10px 14px;
+  border-radius: 2px;
+}
+
+.splash-form .msg.ok {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.splash-form .msg.error {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+
+@media (max-width: 480px) {
+  .phase-form {
+    padding-top: 32px;
+  }
+}
