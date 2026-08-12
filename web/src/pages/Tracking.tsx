@@ -38,12 +38,26 @@ export default function Tracking() {
             <div className="stack">
               <div className="panel">
                 <div className="panel-h"><h2>{t("tr.stepsTitle")}</h2></div>
-                <div className="steps">
-                  <div className="step done"><div className="marker"><span className="node"></span><span className="line"></span></div><div className="body"><h3>{t("tr.st1t")}</h3><div className="t">14:02</div></div></div>
-                  <div className="step done"><div className="marker"><span className="node"></span><span className="line"></span></div><div className="body"><h3>{t("tr.st2t")}</h3><div className="t">14:05 · Plancha · TOW-07</div></div></div>
-                  <div className="step active"><div className="marker"><span className="node"></span><span className="line"></span></div><div className="body"><h3>{t("tr.st3t")}</h3><div className="t">{t("tr.st3d")}</div></div></div>
-                  <div className="step pending"><div className="marker"><span className="node"></span><span className="line"></span></div><div className="body"><h3>{t("tr.st4t")}</h3><div className="t">{t("tr.soon")}</div></div></div>
-                  <div className="step pending"><div className="marker"><span className="node"></span><span className="line"></span></div><div className="body"><h3>{t("tr.st5t")}</h3><div className="t">{t("tr.pend")}</div></div></div>
+                <div className="timeline">
+                  <div className="timeline-bar">
+                    <div className="timeline-fill timeline-fill--active" style={{ width: "55%" }} />
+                    <span className="timeline-mark" style={{ left: "0%" }} />
+                    <span className="timeline-mark" style={{ left: "25%" }} />
+                    <span className="timeline-mark" style={{ left: "50%" }} />
+                    <span className="timeline-mark" style={{ left: "75%" }} />
+                    <span className="timeline-mark" style={{ left: "100%" }} />
+                  </div>
+                  <div className="timeline-labels">
+                    <span className="m">{t("tr.st3t")}</span>
+                    <span className="m" style={{ color: "var(--accent-txt)" }}>ETA {eta} {t("tr.min")}</span>
+                  </div>
+                  <div className="timeline-steps">
+                    <div className="timeline-step timeline-step--done"><span className="m">14:02</span> {t("tr.st1t")}</div>
+                    <div className="timeline-step timeline-step--done"><span className="m">14:05</span> {t("tr.st2t")}</div>
+                    <div className="timeline-step timeline-step--active"><span className="m">—</span> {t("tr.st3t")}</div>
+                    <div className="timeline-step"><span className="m">—</span> {t("tr.st4t")}</div>
+                    <div className="timeline-step"><span className="m">—</span> {t("tr.st5t")}</div>
+                  </div>
                 </div>
               </div>
 
@@ -52,7 +66,7 @@ export default function Tracking() {
                 <div className="driver">
                   <div className="avatar" aria-hidden="true">MG</div>
                   <div className="info"><div className="nm">Martín G.</div><div className="rl m">TOW-07 · {t("tr.flatbed")}</div></div>
-                  <div className="rating">4.9 ★<small>{t("tr.trips")}</small></div>
+                  <div className="rating">4.9 / 5<small>{t("tr.trips")}</small></div>
                 </div>
                 <div className="actions">
                   <button type="button" className="primary"><span aria-hidden="true">✆</span> {t("tr.call")}</button>
