@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import RemoLogo from "../components/RemoLogo";
 import { useLang } from "../i18n";
 import { register } from "../api";
 import { useAuth, roleHome } from "../auth";
@@ -26,18 +25,22 @@ export default function SplashLogin() {
     }
   }, [auth.user, nav]);
 
-  // Phase state machine — logo → name at 2s, name → form at 3s
+  // Phase state machine — logo → name at 2.5s, name → form at 3.5s
   useEffect(() => {
-    if (auth.user) return; // no timers needed when redirecting
+    if (auth.user) return;
 
-    const t1 = setTimeout(() => setPhase("name"), 2000);
-    const t2 = setTimeout(() => setPhase("form"), 3600);
+    const t1 = setTimeout(() => setPhase("name"), 2500);
+    const t2 = setTimeout(() => setPhase("form"), 3500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
   }, [auth.user]);
+
+  function skipToForm() {
+    if (phase !== "form") setPhase("form");
+  }
 
   async function doLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -71,15 +74,8 @@ export default function SplashLogin() {
 
   return (
     <div className={`page-splash phase-${phase}`}>
-      <div className="splash-brand">
-        <div className="splash-letters">
-          <span className="splash-letter sl-r" style={{ animationDelay: "2.0s" }}>r</span>
-          <span className="splash-letter sl-e" style={{ animationDelay: "2.12s" }}>e</span>
-          <span className="splash-letter sl-m" style={{ animationDelay: "2.24s" }}>m</span>
-          <span className="splash-letter sl-o" style={{ animationDelay: "2.36s" }}>o</span>
-        </div>
-        <span className="splash-chain" />
-        <RemoLogo size={200} className="splash-logo" />
+      <div className="splash-brand" onClick={skipToForm} style={{ cursor: phase !== "form" ? "pointer" : "default" }}>
+        <img src="/logo.jpg" alt="Remo" className="splash-logo-img" />
       </div>
 
       <div className="splash-form">
