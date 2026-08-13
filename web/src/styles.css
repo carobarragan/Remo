@@ -56,7 +56,9 @@ header.header--urgent { border-bottom-color: var(--accent); animation: pulse-sta
 @media (prefers-reduced-motion: reduce) { header.header--urgent { animation: none; } }
 .bar { display: flex; align-items: center; gap: 16px; height: 58px; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
-.brand-logo { height: 30px; width: auto; object-fit: contain; }
+.brand-logo { height: 40px; width: auto; object-fit: contain; border-radius: 6px; }
+:root[data-theme="dark"] .brand-logo { mix-blend-mode: lighten; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo { mix-blend-mode: lighten; } }
 .brand .co { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--faint); font-weight: 500; }
 .header-badge { background: #ef4444; color: white; font-size: .65rem; font-weight: 700; border-radius: 50%; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; position: relative; top: -8px; margin-left: 4px; animation: pulse-state 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .header-badge { animation: none; } }
@@ -70,7 +72,7 @@ header.header--urgent { border-bottom-color: var(--accent); animation: pulse-sta
 .views { display: flex; gap: 15px; }
 .views a { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 4px 0; border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
 .views a:hover { color: var(--ink); }
-.views a.active { color: var(--accent-txt); background: color-mix(in srgb, var(--accent) 8%, transparent); border-bottom-color: transparent; border-radius: 2px; padding: 4px 8px; }
+.views a.active { color: var(--ink); border-bottom-color: var(--accent); }
 @media (max-width: 620px) { .views { gap: 10px; } .views a { font-size: 0.64rem; } }
 .nav-logout { background: none; border: none; color: var(--fg2); font: inherit; cursor: pointer; padding: 0.25rem 0.5rem; opacity: 0.7; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .nav-logout:hover { opacity: 1; }

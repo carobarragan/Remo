@@ -22,7 +22,7 @@ export default function Header({
     <header className={isUrgent ? "header--urgent" : ""}>
       <div className="wrap bar">
         <Link className="brand" to="/">
-          <img src="/logo.svg" alt="Remo" className="brand-logo" />
+          <img src="/logo.jpg" alt="Remo" className="brand-logo" />
           <span className="co">{tag}</span>
           {isUrgent && <span className="header-badge">{badgeCount}</span>}
         </Link>
