@@ -214,49 +214,11 @@ pub async fn vote_suggestion(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dtos::review_dto::{ReviewStats, TagCount};
     use crate::enums::role_enum::Role;
     use crate::services::review_service::MockReviewServiceTrait;
+    use crate::stub::review_stub::{make_review, make_review_stats, make_suggestion};
     use axum::response::IntoResponse;
-    use chrono::Utc;
     use std::sync::Arc;
-
-    fn stub_review_model() -> crate::models::review_models::Review {
-        crate::models::review_models::Review {
-            id: Uuid::new_v4(),
-            dispatch_id: Uuid::new_v4(),
-            user_id: Uuid::new_v4(),
-            unit_id: None,
-            sentiment: "positive".to_string(),
-            score: 5,
-            tags: vec![],
-            summary: None,
-            conversation: None,
-            created_at: Utc::now(),
-        }
-    }
-
-    fn stub_suggestion_model() -> crate::models::review_models::Suggestion {
-        crate::models::review_models::Suggestion {
-            id: Uuid::new_v4(),
-            user_id: Uuid::new_v4(),
-            category: "ui".to_string(),
-            message: "dark mode".to_string(),
-            votes: 3,
-            created_at: Utc::now(),
-        }
-    }
-
-    fn stub_stats() -> ReviewStats {
-        ReviewStats {
-            avg_score: 4.0,
-            total: 5,
-            positive: 4,
-            neutral: 1,
-            negative: 0,
-            top_tags: vec![TagCount { tag: "fast".to_string(), count: 3 }],
-        }
-    }
 
     fn stub_state(mock: MockReviewServiceTrait) -> ReviewState {
         ReviewState { service: Arc::new(mock) }
@@ -278,7 +240,7 @@ mod tests {
     async fn when_create_review_succeeds_should_return_created() {
         let mut mock = MockReviewServiceTrait::new();
         mock.expect_create_review()
-            .return_once(|_, _| Ok(stub_review_model()));
+            .return_once(|_, _| Ok(make_review()));
 
         let body = CreateReviewBody {
             dispatch_id: Uuid::new_v4(),
@@ -304,7 +266,7 @@ mod tests {
     async fn when_get_review_stats_succeeds_should_return_ok() {
         let mut mock = MockReviewServiceTrait::new();
         mock.expect_review_stats()
-            .return_once(|_| Ok(stub_stats()));
+            .return_once(|_| Ok(make_review_stats()));
 
         let response = get_review_stats(
             State(stub_state(mock)),
@@ -325,7 +287,7 @@ mod tests {
     async fn when_create_suggestion_succeeds_should_return_created() {
         let mut mock = MockReviewServiceTrait::new();
         mock.expect_create_suggestion()
-            .return_once(|_, _| Ok(stub_suggestion_model()));
+            .return_once(|_, _| Ok(make_suggestion()));
 
         let body = CreateSuggestionBody {
             category: "ui".to_string(),
@@ -347,7 +309,7 @@ mod tests {
     async fn when_list_suggestions_should_return_ok_with_voted_flag() {
         let mut mock = MockReviewServiceTrait::new();
         mock.expect_list_suggestions()
-            .return_once(|_, _| Ok(vec![stub_suggestion_model()]));
+            .return_once(|_, _| Ok(vec![make_suggestion()]));
         mock.expect_user_voted_suggestions()
             .return_once(|_| Ok(vec![]));
 

@@ -694,6 +694,10 @@ mod tests {
         IntakeService::new("test-key".to_string())
     }
 
+    /// Scenario:
+    /// Se crea una conversación nueva con un mensaje
+    /// Expectation:
+    /// El mensaje se almacena y el followup_count arranca en 0
     #[test]
     fn when_creating_conversation_should_store_message() {
         let svc = stub_service();
@@ -702,6 +706,10 @@ mod tests {
         assert_eq!(0, count);
     }
 
+    /// Scenario:
+    /// Se incrementan los followups más allá del máximo
+    /// Expectation:
+    /// El count se reporta correctamente
     #[test]
     fn when_followup_exceeds_max_should_report_count() {
         let svc = stub_service();

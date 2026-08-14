@@ -148,13 +148,9 @@ fn build_new_unit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::enums::{tow_type_enum::TowType, unit_status_enum::UnitStatus};
-    use crate::models::tow_unit_models::TowUnit;
     use crate::repositories::tow_unit_repository::MockTowUnitRepository;
-    use chrono::{TimeZone, Utc};
+    use crate::stub::tow_unit_stub::{make_tow_unit, STUB_UNIT_PLATE};
     use uuid::Uuid;
-
-    const STUB_PLATE: &str = "AB123CD";
 
     // ── register ────────────────────────────────────────────────────────────────
 
@@ -166,7 +162,7 @@ mod tests {
     async fn when_register_with_valid_request_should_return_response() {
         let mut mock = MockTowUnitRepository::new();
         mock.expect_create()
-            .return_once(|unit| Ok(make_unit(&unit.plate)));
+            .return_once(|_| Ok(make_tow_unit()));
         let service = TowUnitService::new(Arc::new(mock));
 
         let response = service
@@ -174,7 +170,7 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(STUB_PLATE, response.plate);
+        assert_eq!(STUB_UNIT_PLATE, response.plate);
         assert_eq!("flatbed", response.tow_type);
     }
 
@@ -219,29 +215,11 @@ mod tests {
     /// Builds a [`CreateTowUnitRequest`] with the given tow type and capabilities.
     fn make_request(tow_type: &str, capabilities: Vec<String>) -> CreateTowUnitRequest {
         CreateTowUnitRequest {
-            plate: STUB_PLATE.to_string(),
+            plate: STUB_UNIT_PLATE.to_string(),
             tow_type: tow_type.to_string(),
             capabilities,
             lat: -34.6,
             lon: -58.4,
-        }
-    }
-
-    /// Builds a stored [`TowUnit`] stub for the given plate.
-    fn make_unit(plate: &str) -> TowUnit {
-        let stub_dt = Utc.timestamp_millis_opt(1705315800000).unwrap();
-        TowUnit {
-            id: Uuid::new_v4(),
-            plate: plate.to_string(),
-            tow_type: TowType::Flatbed,
-            capabilities: vec![],
-            lat: -34.6,
-            lon: -58.4,
-            status: UnitStatus::Available,
-            operator_user_id: None,
-            available: true,
-            dttm_created: stub_dt,
-            dttm_updated: stub_dt,
         }
     }
 
