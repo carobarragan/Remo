@@ -116,61 +116,76 @@ impl OfferService {
         };
 
         let next_pos = cycle.position + 1;
-        if next_pos < cycle.candidates.len() as i32 {
-            // advance within current attempt
-            let updated = self
-                .offer_repository
-                .advance_cycle_position(dispatch_id)
-                .await?;
-            let unit_id = updated.candidates[updated.position as usize];
-            let expires_at = Utc::now() + Duration::seconds(OFFER_TTL_SECS);
-            self.offer_repository
-                .create_offer(&NewOffer {
-                    dispatch_id,
-                    unit_id,
-                    expires_at,
-                })
-                .await?;
-            gauge!("offers_pending").increment(1.0);
-            info!("advance_to_next - offered unit {unit_id} for dispatch {dispatch_id}");
-        } else if cycle.attempt < OFFER_MAX_ATTEMPTS {
-            // start a new attempt by re-running matching
-            let candidates = self
-                .matching_service
-                .candidates(&AccessScope::Unrestricted, dispatch_id)
-                .await?;
-            if candidates.is_empty() {
+        match (next_pos < cycle.candidates.len() as i32, cycle.attempt < OFFER_MAX_ATTEMPTS) {
+            (true, _) => {
+                self.offer_next_candidate(dispatch_id).await?;
+            }
+            (false, true) => {
+                self.retry_matching(dispatch_id, cycle.attempt).await?;
+            }
+            (false, false) => {
+                self.dispatch_repository
+                    .set_status(dispatch_id, DispatchStatus::Unserviceable)
+                    .await?;
+                info!("advance_to_next - all attempts exhausted, dispatch {dispatch_id} unserviceable");
+            }
+        }
+        Ok(())
+    }
+
+    /// Advances the cycle position and creates an offer for the next candidate.
+    async fn offer_next_candidate(&self, dispatch_id: Uuid) -> Result<(), AppError> {
+        let updated = self
+            .offer_repository
+            .advance_cycle_position(dispatch_id)
+            .await?;
+        let unit_id = updated.candidates[updated.position as usize];
+        let expires_at = Utc::now() + Duration::seconds(OFFER_TTL_SECS);
+        self.offer_repository
+            .create_offer(&NewOffer {
+                dispatch_id,
+                unit_id,
+                expires_at,
+            })
+            .await?;
+        gauge!("offers_pending").increment(1.0);
+        info!("advance_to_next - offered unit {unit_id} for dispatch {dispatch_id}");
+        Ok(())
+    }
+
+    /// Re-runs matching for a new attempt. Marks unserviceable if no candidates found.
+    async fn retry_matching(&self, dispatch_id: Uuid, current_attempt: i32) -> Result<(), AppError> {
+        let candidates = self
+            .matching_service
+            .candidates(&AccessScope::Unrestricted, dispatch_id)
+            .await?;
+        match candidates.is_empty() {
+            true => {
                 self.dispatch_repository
                     .set_status(dispatch_id, DispatchStatus::Unserviceable)
                     .await?;
                 info!("advance_to_next - no candidates on retry, dispatch {dispatch_id} unserviceable");
                 return Ok(());
             }
-            let candidate_ids: Vec<Uuid> =
-                candidates.iter().map(|c| c.unit_id).collect();
-            self.offer_repository
-                .upsert_cycle(dispatch_id, cycle.attempt + 1, &candidate_ids)
-                .await?;
-            let expires_at = Utc::now() + Duration::seconds(OFFER_TTL_SECS);
-            self.offer_repository
-                .create_offer(&NewOffer {
-                    dispatch_id,
-                    unit_id: candidate_ids[0],
-                    expires_at,
-                })
-                .await?;
-            gauge!("offers_pending").increment(1.0);
-            info!(
-                "advance_to_next - retry attempt {} for dispatch {dispatch_id}",
-                cycle.attempt + 1
-            );
-        } else {
-            // all attempts exhausted
-            self.dispatch_repository
-                .set_status(dispatch_id, DispatchStatus::Unserviceable)
-                .await?;
-            info!("advance_to_next - all attempts exhausted, dispatch {dispatch_id} unserviceable");
+            false => {}
         }
+        let candidate_ids: Vec<Uuid> = candidates.iter().map(|c| c.unit_id).collect();
+        self.offer_repository
+            .upsert_cycle(dispatch_id, current_attempt + 1, &candidate_ids)
+            .await?;
+        let expires_at = Utc::now() + Duration::seconds(OFFER_TTL_SECS);
+        self.offer_repository
+            .create_offer(&NewOffer {
+                dispatch_id,
+                unit_id: candidate_ids[0],
+                expires_at,
+            })
+            .await?;
+        gauge!("offers_pending").increment(1.0);
+        info!(
+            "advance_to_next - retry attempt {} for dispatch {dispatch_id}",
+            current_attempt + 1
+        );
         Ok(())
     }
 }
@@ -183,12 +198,15 @@ impl OfferServiceTrait for OfferService {
             .matching_service
             .candidates(&AccessScope::Unrestricted, dispatch_id)
             .await?;
-        if candidates.is_empty() {
-            self.dispatch_repository
-                .set_status(dispatch_id, DispatchStatus::Unserviceable)
-                .await?;
-            info!("start_cycle - no candidates, dispatch {dispatch_id} unserviceable");
-            return Ok(());
+        match candidates.is_empty() {
+            true => {
+                self.dispatch_repository
+                    .set_status(dispatch_id, DispatchStatus::Unserviceable)
+                    .await?;
+                info!("start_cycle - no candidates, dispatch {dispatch_id} unserviceable");
+                return Ok(());
+            }
+            false => {}
         }
         let candidate_ids: Vec<Uuid> = candidates.iter().map(|c| c.unit_id).collect();
         self.offer_repository
@@ -224,10 +242,13 @@ impl OfferServiceTrait for OfferService {
             .offer_repository
             .find_pending_by_operator(user_id)
             .await?;
-        if !pending.iter().any(|o| o.id == offer_id) {
-            return Err(AppError::NotFound(format!(
-                "no pending offer `{offer_id}` for this operator"
-            )));
+        match pending.iter().any(|o| o.id == offer_id) {
+            true => {}
+            false => {
+                return Err(AppError::NotFound(format!(
+                    "no pending offer `{offer_id}` for this operator"
+                )));
+            }
         }
 
         let outcome = match action {
@@ -272,19 +293,22 @@ impl OfferServiceTrait for OfferService {
         let expired = self.offer_repository.find_expired_pending().await?;
         let mut count = 0u64;
         for offer in expired {
-            if self
+            match self
                 .offer_repository
                 .set_outcome(offer.id, OfferOutcome::Expired)
                 .await?
-                .is_some()
             {
-                gauge!("offers_pending").decrement(1.0);
-                self.advance_to_next(offer.dispatch_id).await?;
-                count += 1;
+                Some(_) => {
+                    gauge!("offers_pending").decrement(1.0);
+                    self.advance_to_next(offer.dispatch_id).await?;
+                    count += 1;
+                }
+                None => {}
             }
         }
-        if count > 0 {
-            info!("expire_stale - expired {count} offers");
+        match count > 0 {
+            true => info!("expire_stale - expired {count} offers"),
+            false => {}
         }
         Ok(count)
     }

@@ -97,15 +97,18 @@ impl MatchingServiceTrait for MatchingService {
             }
         };
         // matching only makes sense for dispatches still awaiting assignment
-        if dispatch.status != DispatchStatus::Requested {
-            warn!(
-                "candidates - dispatch {dispatch_id} has status `{}`, expected `requested`",
-                dispatch.status
-            );
-            return Err(AppError::Conflict(format!(
-                "dispatch `{dispatch_id}` is `{}`, candidates require `requested`",
-                dispatch.status
-            )));
+        match dispatch.status == DispatchStatus::Requested {
+            true => {}
+            false => {
+                warn!(
+                    "candidates - dispatch {dispatch_id} has status `{}`, expected `requested`",
+                    dispatch.status
+                );
+                return Err(AppError::Conflict(format!(
+                    "dispatch `{dispatch_id}` is `{}`, candidates require `requested`",
+                    dispatch.status
+                )));
+            }
         }
         // the incident location is required to rank by ETA
         let incident = match incident_coord(&dispatch) {
@@ -168,17 +171,20 @@ impl MatchingServiceTrait for MatchingService {
                 return Err(e);
             }
         };
-        if compatible.len() != etas.len() {
-            error!(
-                "candidates - length mismatch: {} units vs {} ETAs",
-                compatible.len(),
-                etas.len()
-            );
-            return Err(AppError::Internal(format!(
-                "route engine returned {} ETAs for {} units",
-                etas.len(),
-                compatible.len()
-            )));
+        match compatible.len() == etas.len() {
+            true => {}
+            false => {
+                error!(
+                    "candidates - length mismatch: {} units vs {} ETAs",
+                    compatible.len(),
+                    etas.len()
+                );
+                return Err(AppError::Internal(format!(
+                    "route engine returned {} ETAs for {} units",
+                    etas.len(),
+                    compatible.len()
+                )));
+            }
         }
         let ranked = rank_candidates(compatible, etas, &origins, incident);
         info!(

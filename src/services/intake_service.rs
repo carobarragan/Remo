@@ -22,7 +22,6 @@ const MAX_FOLLOWUPS: usize = 2;
 #[async_trait]
 pub trait IntakeServiceTrait: Send + Sync {
     /// Processes a user message: calls Gemini, parses function calls, geocodes if needed.
-    /// Returns the sequence of SSE events to emit.
     /// # Errors
     /// [`AppError::Internal`] if the Gemini API call or response parsing fails.
     async fn process(&self, request: IntakeRequest) -> Result<Vec<IntakeEvent>, AppError>;
@@ -144,8 +143,16 @@ impl IntakeServiceTrait for IntakeService {
     }
 }
 
+// ─── Private helpers (single-purpose) ────────────────────────────────────────
+
+/// Internal enum for extract flow control.
+enum ExtractResult {
+    Complete,
+    NeedsMoreInfo,
+}
+
 impl IntakeService {
-    /// Parses a Gemini response into SSE events.
+    /// Top-level response parser: dispatches each part to a dedicated handler.
     async fn parse_response(
         &self,
         response: &Value,
@@ -155,9 +162,6 @@ impl IntakeService {
         let parts = extract_parts(response)?;
         let mut events = Vec::new();
 
-        // Pre-scan: if Gemini returned describe_photo in ANY part, we must
-        // handle only the photo description and ignore extract_service_request
-        // in the same response.
         let has_describe_photo = parts.iter().any(|p| {
             p.get("functionCall")
                 .and_then(|fc| fc["name"].as_str()) == Some("describe_photo")
@@ -166,60 +170,15 @@ impl IntakeService {
         for part in parts {
             match (part["text"].as_str(), part.get("functionCall")) {
                 (Some(text), _) => {
-                    debug!("intake_parse - text response");
-                    let text = text.to_string();
-                    self.store.store_assistant_message(conversation_id, &text);
-                    self.store.increment_followup(conversation_id);
-                    events.push(IntakeEvent::Question {
-                        text,
-                        conversation_id: conversation_id.to_string(),
-                    });
+                    self.handle_text_part(text, conversation_id, &mut events);
                 }
                 (_, Some(fc)) => {
-                    let fn_name = fc["name"].as_str().unwrap_or("");
-                    match fn_name {
-                        "describe_photo" => {
-                            debug!("intake_parse - describe_photo call");
-                            let args = &fc["args"];
-                            let description = args["description"].as_str().unwrap_or("").to_string();
-                            let tags: Vec<String> = args["tags"]
-                                .as_array()
-                                .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
-                                .unwrap_or_default();
-                            self.store.tag_last_photo(conversation_id, &description, &tags);
-                            let reply = format!(
-                                "Recibi tu foto. {}. ¿Cual es la patente de tu vehiculo?",
-                                description
-                            );
-                            self.store.store_assistant_message(conversation_id, &reply);
-                            self.store.increment_followup(conversation_id);
-                            events.push(IntakeEvent::Question {
-                                text: reply,
-                                conversation_id: conversation_id.to_string(),
-                            });
-                        }
-                        "extract_service_request" if has_describe_photo => {
-                            debug!("intake_parse - extract skipped (describe_photo present)");
-                            let args = &fc["args"];
-                            let empty_map = serde_json::Map::new();
-                            let fields = args.as_object().unwrap_or(&empty_map);
-                            for (key, value) in fields {
-                                self.store.store_partial(conversation_id, key, value);
-                            }
-                        }
-                        "extract_service_request" => {
-                            debug!("intake_parse - extract_service_request call");
-                            let result = self
-                                .handle_extract(fc, conversation_id, location.clone(), &mut events)
-                                .await?;
-                            match result {
-                                ExtractResult::Complete => {}
-                                ExtractResult::NeedsMoreInfo => return Ok(events),
-                            }
-                        }
-                        _ => {
-                            warn!("intake_parse - unknown function call: {fn_name}");
-                        }
+                    let result = self
+                        .handle_function_call(fc, conversation_id, location.clone(), has_describe_photo, &mut events)
+                        .await?;
+                    match result {
+                        ExtractResult::NeedsMoreInfo => return Ok(events),
+                        ExtractResult::Complete => {}
                     }
                 }
                 _ => {}
@@ -229,40 +188,117 @@ impl IntakeService {
         Ok(events)
     }
 
-    /// Handles the `extract_service_request` function call.
-    async fn handle_extract(
+    /// Stores a text follow-up from Gemini as a Question event.
+    fn handle_text_part(&self, text: &str, conversation_id: &str, events: &mut Vec<IntakeEvent>) {
+        debug!("intake_parse - text response");
+        let text = text.to_string();
+        self.store.store_assistant_message(conversation_id, &text);
+        self.store.increment_followup(conversation_id);
+        events.push(IntakeEvent::Question {
+            text,
+            conversation_id: conversation_id.to_string(),
+        });
+    }
+
+    /// Routes a function call to the appropriate handler.
+    async fn handle_function_call(
         &self,
         fc: &Value,
         conversation_id: &str,
         location: Option<LocationInput>,
+        has_describe_photo: bool,
         events: &mut Vec<IntakeEvent>,
     ) -> Result<ExtractResult, AppError> {
-        let args = &fc["args"];
+        let fn_name = fc["name"].as_str().unwrap_or("");
+        match fn_name {
+            "describe_photo" => {
+                self.handle_describe_photo(&fc["args"], conversation_id, events);
+                Ok(ExtractResult::Complete)
+            }
+            "extract_service_request" if has_describe_photo => {
+                debug!("intake_parse - extract skipped (describe_photo present)");
+                self.store_partial_fields(&fc["args"], conversation_id);
+                Ok(ExtractResult::Complete)
+            }
+            "extract_service_request" => {
+                self.handle_extract(&fc["args"], conversation_id, location, events).await
+            }
+            _ => {
+                warn!("intake_parse - unknown function call: {fn_name}");
+                Ok(ExtractResult::Complete)
+            }
+        }
+    }
+
+    /// Tags the last photo with a description and emits a follow-up question.
+    fn handle_describe_photo(&self, args: &Value, conversation_id: &str, events: &mut Vec<IntakeEvent>) {
+        debug!("intake_parse - describe_photo call");
+        let description = args["description"].as_str().unwrap_or("").to_string();
+        let tags: Vec<String> = args["tags"]
+            .as_array()
+            .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .unwrap_or_default();
+        self.store.tag_last_photo(conversation_id, &description, &tags);
+        let reply = format!("Recibi tu foto. {}. ¿Cual es la patente de tu vehiculo?", description);
+        self.store.store_assistant_message(conversation_id, &reply);
+        self.store.increment_followup(conversation_id);
+        events.push(IntakeEvent::Question {
+            text: reply,
+            conversation_id: conversation_id.to_string(),
+        });
+    }
+
+    /// Stores all fields from a function call as partial data.
+    fn store_partial_fields(&self, args: &Value, conversation_id: &str) {
+        let empty_map = serde_json::Map::new();
+        let fields = args.as_object().unwrap_or(&empty_map);
+        for (key, value) in fields {
+            self.store.store_partial(conversation_id, key, value);
+        }
+    }
+
+    /// Validates the plate, resolves location, and builds the service request.
+    async fn handle_extract(
+        &self,
+        args: &Value,
+        conversation_id: &str,
+        location: Option<LocationInput>,
+        events: &mut Vec<IntakeEvent>,
+    ) -> Result<ExtractResult, AppError> {
+        debug!("intake_parse - extract_service_request call");
         let plate = args["plate"].as_str().unwrap_or("").to_string();
 
-        // Guard: don't complete without a plate
         match plate.len() >= 4 {
             false => {
-                let empty_map = serde_json::Map::new();
-                let fields = args.as_object().unwrap_or(&empty_map);
-                for (key, value) in fields {
-                    self.store.store_partial(conversation_id, key, value);
-                }
-                let reply = "Ya casi! Necesito la patente de tu vehiculo para completar la solicitud. ¿Cual es?".to_string();
-                self.store.store_assistant_message(conversation_id, &reply);
-                self.store.increment_followup(conversation_id);
-                events.push(IntakeEvent::Question {
-                    text: reply,
-                    conversation_id: conversation_id.to_string(),
-                });
+                self.store_partial_fields(args, conversation_id);
+                self.ask_question(
+                    conversation_id,
+                    "Ya casi! Necesito la patente de tu vehiculo para completar la solicitud. ¿Cual es?",
+                    events,
+                );
                 return Ok(ExtractResult::NeedsMoreInfo);
             }
             true => {}
         }
 
+        self.emit_field_events(args, conversation_id, events);
+
+        let (lat, lon) = match self.resolve_location(args, conversation_id, location, events).await {
+            Some(coords) => coords,
+            None => return Ok(ExtractResult::NeedsMoreInfo),
+        };
+
+        events.push(IntakeEvent::Complete {
+            request: self.build_service_request(args, plate, lat, lon, conversation_id),
+        });
+
+        Ok(ExtractResult::Complete)
+    }
+
+    /// Emits Field events for each key-value pair in the function call args.
+    fn emit_field_events(&self, args: &Value, conversation_id: &str, events: &mut Vec<IntakeEvent>) {
         let empty_map = serde_json::Map::new();
         let fields = args.as_object().unwrap_or(&empty_map);
-
         for (key, value) in fields {
             let display = match value {
                 Value::String(s) => s.clone(),
@@ -275,17 +311,19 @@ impl IntakeService {
                 value: display,
             });
         }
+    }
 
-        let class = args["class"].as_str().unwrap_or("car").to_string();
-        let fuel = args["fuel"].as_str().unwrap_or("combustion").to_string();
-        let drivetrain = args["drivetrain"].as_str().unwrap_or("fwd").to_string();
-        let transmission = args["transmission"].as_str().unwrap_or("manual").to_string();
-        let low_clearance = args["low_clearance"].as_bool().unwrap_or(false);
-        let summary = args["summary"].as_str().map(String::from);
-        let priority = args["priority"].as_str().unwrap_or("normal").to_string();
-
-        let (lat, lon) = match location {
-            Some(ref loc) => (loc.lat, loc.lon),
+    /// Resolves the incident location from GPS, address geocoding, or asks the user.
+    /// Returns `None` if a follow-up question was emitted instead.
+    async fn resolve_location(
+        &self,
+        args: &Value,
+        conversation_id: &str,
+        location: Option<LocationInput>,
+        events: &mut Vec<IntakeEvent>,
+    ) -> Option<(f64, f64)> {
+        match location {
+            Some(ref loc) => Some((loc.lat, loc.lon)),
             None => {
                 match args["address"].as_str() {
                     Some(address) => {
@@ -295,56 +333,71 @@ impl IntakeService {
                                     key: "location".to_string(),
                                     value: format!("{lat:.4}, {lon:.4}"),
                                 });
-                                (lat, lon)
+                                Some((lat, lon))
                             }
                             Err(_) => {
-                                self.store.increment_followup(conversation_id);
-                                events.push(IntakeEvent::Question {
-                                    text: "No pude encontrar esa dirección. ¿Podés darme la intersección más cercana?".to_string(),
-                                    conversation_id: conversation_id.to_string(),
-                                });
-                                return Ok(ExtractResult::NeedsMoreInfo);
+                                self.ask_question(
+                                    conversation_id,
+                                    "No pude encontrar esa dirección. ¿Podés darme la intersección más cercana?",
+                                    events,
+                                );
+                                None
                             }
                         }
                     }
                     None => {
-                        self.store.increment_followup(conversation_id);
-                        events.push(IntakeEvent::Question {
-                            text: "¿Dónde estás? Decime la calle o activá el GPS."
-                                .to_string(),
-                            conversation_id: conversation_id.to_string(),
-                        });
-                        return Ok(ExtractResult::NeedsMoreInfo);
+                        self.ask_question(
+                            conversation_id,
+                            "¿Dónde estás? Decime la calle o activá el GPS.",
+                            events,
+                        );
+                        None
                     }
                 }
             }
-        };
+        }
+    }
 
+    /// Builds the final `ServiceRequest` from the extracted args.
+    fn build_service_request(
+        &self,
+        args: &Value,
+        plate: String,
+        lat: f64,
+        lon: f64,
+        conversation_id: &str,
+    ) -> ServiceRequest {
         let photos = self.store.get_photos(conversation_id);
         let photos_json = match photos.is_empty() {
             true => None,
             false => Some(Value::Array(photos)),
         };
-
-        events.push(IntakeEvent::Complete {
-            request: ServiceRequest {
-                plate,
-                class,
-                fuel,
-                drivetrain,
-                transmission,
-                low_clearance,
-                incident_lat: lat,
-                incident_lon: lon,
-                summary,
-                priority,
-                photos: photos_json,
-            },
-        });
-
-        Ok(ExtractResult::Complete)
+        ServiceRequest {
+            plate,
+            class: args["class"].as_str().unwrap_or("car").to_string(),
+            fuel: args["fuel"].as_str().unwrap_or("combustion").to_string(),
+            drivetrain: args["drivetrain"].as_str().unwrap_or("fwd").to_string(),
+            transmission: args["transmission"].as_str().unwrap_or("manual").to_string(),
+            low_clearance: args["low_clearance"].as_bool().unwrap_or(false),
+            incident_lat: lat,
+            incident_lon: lon,
+            summary: args["summary"].as_str().map(String::from),
+            priority: args["priority"].as_str().unwrap_or("normal").to_string(),
+            photos: photos_json,
+        }
     }
 
+    /// Emits a follow-up question and increments the followup counter.
+    fn ask_question(&self, conversation_id: &str, text: &str, events: &mut Vec<IntakeEvent>) {
+        self.store.store_assistant_message(conversation_id, text);
+        self.store.increment_followup(conversation_id);
+        events.push(IntakeEvent::Question {
+            text: text.to_string(),
+            conversation_id: conversation_id.to_string(),
+        });
+    }
+
+    /// Parses a feedback response into `FeedbackEvent`s.
     fn parse_feedback_response(
         &self,
         response: &Value,
@@ -367,25 +420,7 @@ impl IntakeService {
                 }
                 (_, Some(fc)) if fc["name"].as_str() == Some("extract_review") => {
                     debug!("feedback_parse - extract_review call");
-                    let args = &fc["args"];
-                    let sentiment = args["sentiment"].as_str().unwrap_or("neutral").to_string();
-                    let score = args["score"].as_i64().unwrap_or(5) as i32;
-                    let tags = args["tags"]
-                        .as_array()
-                        .map(|arr| {
-                            arr.iter()
-                                .filter_map(|v| v.as_str().map(String::from))
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    let summary = args["summary"].as_str().unwrap_or("").to_string();
-
-                    events.push(FeedbackEvent::ReviewComplete {
-                        sentiment,
-                        score,
-                        tags,
-                        summary,
-                    });
+                    events.push(self.build_review_event(&fc["args"]));
                 }
                 _ => {}
             }
@@ -393,12 +428,19 @@ impl IntakeService {
 
         Ok(events)
     }
-}
 
-/// Internal enum for extract flow control.
-enum ExtractResult {
-    Complete,
-    NeedsMoreInfo,
+    /// Builds a `ReviewComplete` event from the extract_review args.
+    fn build_review_event(&self, args: &Value) -> FeedbackEvent {
+        FeedbackEvent::ReviewComplete {
+            sentiment: args["sentiment"].as_str().unwrap_or("neutral").to_string(),
+            score: args["score"].as_i64().unwrap_or(5) as i32,
+            tags: args["tags"]
+                .as_array()
+                .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .unwrap_or_default(),
+            summary: args["summary"].as_str().unwrap_or("").to_string(),
+        }
+    }
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -474,20 +516,11 @@ mod tests {
                 }
             }]
         });
-        let location = Some(LocationInput {
-            lat: -34.6,
-            lon: -58.4,
-        });
-        let events = svc
-            .parse_response(&response, "c1", location)
-            .await
-            .unwrap();
+        let location = Some(LocationInput { lat: -34.6, lon: -58.4 });
+        let events = svc.parse_response(&response, "c1", location).await.unwrap();
 
-        let complete = events
-            .iter()
-            .find(|e| matches!(e, IntakeEvent::Complete { .. }));
+        let complete = events.iter().find(|e| matches!(e, IntakeEvent::Complete { .. }));
         assert!(complete.is_some(), "expected Complete event");
-
         match complete {
             Some(IntakeEvent::Complete { request }) => {
                 assert_eq!("AB123CD", request.plate);
@@ -507,14 +540,11 @@ mod tests {
         let response = serde_json::json!({
             "candidates": [{
                 "content": {
-                    "parts": [{
-                        "text": "¿Cuál es la patente de tu vehículo?"
-                    }]
+                    "parts": [{ "text": "¿Cuál es la patente de tu vehículo?" }]
                 }
             }]
         });
         let events = svc.parse_response(&response, "c1", None).await.unwrap();
-
         assert_eq!(1, events.len());
         assert!(matches!(&events[0], IntakeEvent::Question { .. }));
     }
@@ -532,19 +562,14 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "extract_service_request",
-                            "args": {
-                                "plate": "AB123CD",
-                                "class": "car"
-                            }
+                            "args": { "plate": "AB123CD", "class": "car" }
                         }
                     }]
                 }
             }]
         });
         let events = svc.parse_response(&response, "c1", None).await.unwrap();
-        let question = events
-            .iter()
-            .find(|e| matches!(e, IntakeEvent::Question { .. }));
+        let question = events.iter().find(|e| matches!(e, IntakeEvent::Question { .. }));
         assert!(question.is_some(), "should ask for location");
     }
 
@@ -561,12 +586,7 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "extract_service_request",
-                            "args": {
-                                "plate": "XY999ZZ",
-                                "class": "car",
-                                "priority": "urgent",
-                                "summary": "Accidente en autopista"
-                            }
+                            "args": { "plate": "XY999ZZ", "class": "car", "priority": "urgent", "summary": "Accidente" }
                         }
                     }]
                 }
@@ -575,11 +595,8 @@ mod tests {
         let location = Some(LocationInput { lat: -34.6, lon: -58.4 });
         let events = svc.parse_response(&response, "c1", location).await.unwrap();
         let complete = events.iter().find(|e| matches!(e, IntakeEvent::Complete { .. }));
-        assert!(complete.is_some());
         match complete {
-            Some(IntakeEvent::Complete { request }) => {
-                assert_eq!("urgent", request.priority);
-            }
+            Some(IntakeEvent::Complete { request }) => assert_eq!("urgent", request.priority),
             _ => panic!("expected Complete event"),
         }
     }
@@ -597,10 +614,7 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "extract_service_request",
-                            "args": {
-                                "plate": "AB123CD",
-                                "class": "car"
-                            }
+                            "args": { "plate": "AB123CD", "class": "car" }
                         }
                     }]
                 }
@@ -609,11 +623,8 @@ mod tests {
         let location = Some(LocationInput { lat: -34.6, lon: -58.4 });
         let events = svc.parse_response(&response, "c1", location).await.unwrap();
         let complete = events.iter().find(|e| matches!(e, IntakeEvent::Complete { .. }));
-        assert!(complete.is_some());
         match complete {
-            Some(IntakeEvent::Complete { request }) => {
-                assert_eq!("normal", request.priority);
-            }
+            Some(IntakeEvent::Complete { request }) => assert_eq!("normal", request.priority),
             _ => panic!("expected Complete event"),
         }
     }
@@ -661,7 +672,6 @@ mod tests {
     #[tokio::test]
     async fn when_describe_photo_should_emit_question_with_description() {
         let svc = stub_service();
-        // First, store a photo so tag_last_photo has something to tag
         svc.store.get_or_create("c1", "foto", None, Some(crate::dtos::intake_dto::ImageInput {
             mime_type: "image/jpeg".to_string(),
             data: "base64".to_string(),
@@ -673,10 +683,7 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "describe_photo",
-                            "args": {
-                                "description": "Auto con rueda pinchada",
-                                "tags": ["flat_tire", "damage"]
-                            }
+                            "args": { "description": "Auto con rueda pinchada", "tags": ["flat_tire", "damage"] }
                         }
                     }]
                 }
@@ -685,9 +692,7 @@ mod tests {
         let events = svc.parse_response(&response, "c1", None).await.unwrap();
         assert_eq!(1, events.len());
         match &events[0] {
-            IntakeEvent::Question { text, .. } => {
-                assert!(text.contains("Auto con rueda pinchada"));
-            }
+            IntakeEvent::Question { text, .. } => assert!(text.contains("Auto con rueda pinchada")),
             _ => panic!("expected Question event"),
         }
     }
@@ -705,12 +710,7 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "extract_review",
-                            "args": {
-                                "sentiment": "positive",
-                                "score": 9,
-                                "tags": ["puntual", "amable"],
-                                "summary": "Excelente servicio"
-                            }
+                            "args": { "sentiment": "positive", "score": 9, "tags": ["puntual", "amable"], "summary": "Excelente servicio" }
                         }
                     }]
                 }
@@ -742,10 +742,7 @@ mod tests {
                     "parts": [{
                         "functionCall": {
                             "name": "extract_service_request",
-                            "args": {
-                                "plate": "AB",
-                                "class": "car"
-                            }
+                            "args": { "plate": "AB", "class": "car" }
                         }
                     }]
                 }
@@ -755,6 +752,55 @@ mod tests {
         let events = svc.parse_response(&response, "c1", location).await.unwrap();
         let question = events.iter().find(|e| matches!(e, IntakeEvent::Question { .. }));
         assert!(question.is_some(), "should ask for plate");
+    }
+
+    /// Scenario:
+    /// build_review_event is called with valid args
+    /// Expectation:
+    /// Returns a correctly populated ReviewComplete event
+    #[test]
+    fn when_build_review_event_should_populate_fields() {
+        let svc = stub_service();
+        let args = serde_json::json!({
+            "sentiment": "negative",
+            "score": 3,
+            "tags": ["tardo"],
+            "summary": "Llegó tarde"
+        });
+        match svc.build_review_event(&args) {
+            FeedbackEvent::ReviewComplete { sentiment, score, .. } => {
+                assert_eq!("negative", sentiment);
+                assert_eq!(3, score);
+            }
+            _ => panic!("expected ReviewComplete"),
+        }
+    }
+
+    /// Scenario:
+    /// build_service_request is called with complete args
+    /// Expectation:
+    /// Returns a correctly populated ServiceRequest
+    #[test]
+    fn when_build_service_request_should_populate_all_fields() {
+        let svc = stub_service();
+        let args = serde_json::json!({
+            "class": "motorcycle",
+            "fuel": "electric",
+            "drivetrain": "rwd",
+            "transmission": "automatic",
+            "low_clearance": true,
+            "summary": "Batería agotada",
+            "priority": "urgent"
+        });
+        let req = svc.build_service_request(&args, "XY999ZZ".to_string(), -34.6, -58.4, "c1");
+        assert_eq!("XY999ZZ", req.plate);
+        assert_eq!("motorcycle", req.class);
+        assert_eq!("electric", req.fuel);
+        assert_eq!("rwd", req.drivetrain);
+        assert_eq!("automatic", req.transmission);
+        assert!(req.low_clearance);
+        assert_eq!("urgent", req.priority);
+        assert_eq!(Some("Batería agotada".to_string()), req.summary);
     }
 }
 
