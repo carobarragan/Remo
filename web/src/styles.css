@@ -361,11 +361,14 @@ input:focus, select:focus, textarea:focus {
 
 /* hero strip */
 .page-request .rq-hero {
-  padding-top: clamp(28px, 5vw, 48px);
-  padding-bottom: clamp(20px, 3vw, 32px);
+  padding-top: clamp(16px, 3vw, 48px);
+  padding-bottom: clamp(12px, 2vw, 32px);
   border-bottom: 1px solid var(--line);
   position: relative;
   overflow: hidden;
+}
+@media (max-width: 600px) {
+  .page-request .rq-hero { display: none; }
 }
 .page-request .rq-hero-text { position: relative; }
 .page-request .rq-hero h1 {
