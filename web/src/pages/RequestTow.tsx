@@ -316,19 +316,6 @@ export default function RequestTow() {
                 ))}
                 <div ref={messagesEndRef} />
               </div>
-              <VoiceInput onResult={sendMessage} disabled={processing} />
-              <button
-                type="button"
-                className="photo-btn"
-                aria-label="Adjuntar foto"
-                onClick={() => fileRef.current?.click()}
-                disabled={processing}
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                  <circle cx="12" cy="13" r="4"/>
-                </svg>
-              </button>
               <input
                 ref={fileRef}
                 type="file"
@@ -337,21 +324,39 @@ export default function RequestTow() {
                 style={{ display: "none" }}
                 onChange={handlePhoto}
               />
-              <div className="rq-chat-text">
+              <div className="rq-input-bar">
+                <button
+                  type="button"
+                  className="rq-input-icon"
+                  aria-label="Adjuntar foto"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={processing}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                </button>
                 <input
                   type="text"
-                  placeholder="Escribí acá o usá el micrófono..."
+                  placeholder="Escribí o usá el mic..."
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
                   disabled={processing}
                 />
+                <VoiceInput onResult={sendMessage} disabled={processing} />
                 <button
                   type="button"
+                  className="rq-input-send"
                   onClick={() => sendMessage(textInput)}
                   disabled={processing || !textInput.trim()}
+                  aria-label="Enviar"
                 >
-                  Enviar
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  </svg>
                 </button>
               </div>
               <button

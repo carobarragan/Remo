@@ -957,21 +957,77 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .co-locate-btn { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; cursor: pointer; font-size: 0.8rem; margin-right: 4px; }
 
 /* ── Intake Chat ─────────────────────────────── */
-.rq-chat { text-align: center; padding: 3rem 0; }
+.rq-chat { padding: clamp(16px, 3vw, 32px) 0; }
+.rq-chat-prompt { max-width: 600px; margin-inline: auto; }
 .rq-chat-prompt h2 { font-size: 1.5rem; margin-bottom: 1.5rem; }
-.rq-chat-text { display: flex; gap: 0.5rem; max-width: 500px; margin: 1rem auto; }
-.rq-chat-text input { flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; background: var(--bg); color: var(--fg); }
-.rq-chat-text button { padding: 0.75rem 1.5rem; border-radius: 8px; background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-.rq-chat-text button:disabled { opacity: 0.5; }
-.rq-link-form { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; margin-top: 1rem; font-size: 0.875rem; }
+.rq-link-form { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; margin-top: 1rem; font-size: 0.875rem; display: block; text-align: center; }
 
-/* ── Voice Input ─────────────────────────────── */
-.voice-input { margin-bottom: 1rem; }
-.voice-btn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; margin: 0 auto; transition: all 0.2s; color: var(--fg); }
-.voice-btn:hover { border-color: var(--accent); }
-.voice-btn--active { background: #ef4444; border-color: #ef4444; color: #fff; animation: pulse-mic 1.5s infinite; }
-.voice-interim { color: var(--muted); font-style: italic; margin-top: 0.5rem; }
-@keyframes pulse-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 0 12px rgba(239,68,68,0); } }
+/* ── Input bar (compact, WhatsApp-style) ─────── */
+.rq-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  padding: 4px 6px;
+  margin-top: 12px;
+  transition: border-color 0.15s;
+}
+.rq-input-bar:focus-within { border-color: var(--accent); }
+.rq-input-bar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--ink);
+  padding: 8px 6px;
+  outline: none;
+}
+.rq-input-bar input::placeholder { color: var(--faint); }
+.rq-input-icon {
+  appearance: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 2px;
+  transition: color 0.15s, background 0.15s;
+}
+.rq-input-icon:hover { color: var(--ink); background: var(--surface-2); }
+.rq-input-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+.rq-input-icon--active { color: #ef4444; animation: pulse-mic 1.5s infinite; }
+@keyframes pulse-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+.rq-input-send {
+  appearance: none;
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
+  color: var(--on-accent);
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 2px;
+  transition: opacity 0.15s;
+}
+.rq-input-send:disabled { opacity: 0.35; cursor: not-allowed; }
+.voice-interim { color: var(--muted); font-style: italic; font-size: 0.82rem; margin-top: 6px; text-align: center; }
+
+/* reply bar in streaming mode */
+.rq-chat-reply { max-width: 600px; margin-inline: auto; }
+.rq-chat-text { display: flex; gap: 0.5rem; max-width: 600px; margin: 1rem auto; }
+.rq-chat-text input { flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 2px; font-size: 0.95rem; background: var(--surface); color: var(--ink); }
+.rq-chat-text button { padding: 0.75rem 1.5rem; border-radius: 2px; background: var(--accent); color: var(--on-accent); border: none; cursor: pointer; font-weight: 600; }
+.rq-chat-text button:disabled { opacity: 0.5; }
 
 /* ── Streaming Messages ──────────────────────── */
 .rq-streaming { max-width: 600px; margin: 0 auto; padding: 2rem 0; }
@@ -995,10 +1051,8 @@ td.elapsed { font-family: var(--font-mono); font-size: 0.82rem; color: var(--mut
 .intake-card__confirm:hover { background: #16a34a; }
 .intake-card__confirm:disabled { opacity: 0.6; }
 
-/* ── Photo upload button & image preview ──── */
-.photo-btn { background: none; border: none; color: var(--text2); cursor: pointer; padding: .5rem; }
-.photo-btn:hover { color: var(--accent); }
-.rq-msg__img { max-width: 200px; border-radius: 8px; margin-top: .5rem; }
+/* ── Image preview in messages ──── */
+.rq-msg__img { max-width: 200px; border-radius: 4px; margin-top: .5rem; }
 
 /* ── Feedback / Suggestion Wall ──────────────────────────────────────────── */
 .reaction-cards { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
