@@ -348,8 +348,13 @@ mod tests {
     #[rstest]
     #[case(DispatchStatus::Requested, "requested")]
     #[case(DispatchStatus::Offered, "offered")]
+    #[case(DispatchStatus::Assigned, "assigned")]
     #[case(DispatchStatus::OnRoute, "on_route")]
+    #[case(DispatchStatus::OnSite, "on_site")]
+    #[case(DispatchStatus::Towing, "towing")]
+    #[case(DispatchStatus::Delivered, "delivered")]
     #[case(DispatchStatus::EnteredShop, "entered_shop")]
+    #[case(DispatchStatus::ExitedShop, "exited_shop")]
     #[case(DispatchStatus::Cancelled, "cancelled")]
     #[case(DispatchStatus::Unserviceable, "unserviceable")]
     fn when_display_status_should_render_canonical_form(
@@ -358,6 +363,21 @@ mod tests {
     ) {
         assert_eq!(expected, status.as_str());
         assert_eq!(expected, status.to_string());
+    }
+
+    #[rstest]
+    #[case("requested", DispatchStatus::Requested)]
+    #[case("assigned", DispatchStatus::Assigned)]
+    #[case("on_route", DispatchStatus::OnRoute)]
+    #[case("towing", DispatchStatus::Towing)]
+    #[case("exited_shop", DispatchStatus::ExitedShop)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: DispatchStatus) {
+        assert_eq!(Ok(expected), DispatchStatus::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(DispatchStatus::try_from("flying".to_string()).is_err());
     }
 }
 

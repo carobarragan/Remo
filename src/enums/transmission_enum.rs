@@ -86,6 +86,25 @@ mod tests {
     fn when_parsing_unknown_transmission_should_fail() {
         assert!(Transmission::parse("cvt_maybe").is_err());
     }
+
+    #[rstest]
+    #[case(Transmission::Manual, "manual")]
+    #[case(Transmission::Automatic, "automatic")]
+    fn when_displaying_should_match_canonical(#[case] t: Transmission, #[case] text: &str) {
+        assert_eq!(text, format!("{t}"));
+    }
+
+    #[rstest]
+    #[case("manual", Transmission::Manual)]
+    #[case("automatic", Transmission::Automatic)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: Transmission) {
+        assert_eq!(Ok(expected), Transmission::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(Transmission::try_from("cvt".to_string()).is_err());
+    }
 }
 
 // End of File

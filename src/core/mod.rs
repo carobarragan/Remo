@@ -8,6 +8,7 @@ pub mod require_role;
 pub mod errors;
 pub mod jwt;
 pub mod metrics_layer;
+pub mod openapi;
 pub mod wiring;
 
 // End of File

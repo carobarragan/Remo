@@ -1,7 +1,15 @@
 //! src/core/config.rs
 //! Runtime configuration read from the environment (or a local `.env`).
+//! All variable names and defaults live in [`crate::constant::constants`].
 
-use crate::core::errors::AppError;
+use crate::{
+    constant::constants::{
+        DEFAULT_ALLOWED_ORIGIN, DEFAULT_BIND_ADDR, DEFAULT_BIND_HOST, DEFAULT_JWT_TTL_SECS,
+        ENV_ALLOWED_ORIGIN, ENV_BIND_ADDR, ENV_DATABASE_URL, ENV_GEMINI_API_KEY, ENV_JWT_SECRET,
+        ENV_JWT_TTL_SECONDS, ENV_OSRM_URL, ENV_PORT,
+    },
+    core::errors::AppError,
+};
 
 /// Everything the server needs to start.
 #[derive(Debug, Clone)]
@@ -25,39 +33,39 @@ pub struct Config {
 impl Config {
     /// Reads the configuration from environment variables.
     /// # Errors
-    /// [`AppError::Internal`] if `DATABASE_URL` is missing.
+    /// [`AppError::Internal`] if `DATABASE_URL` or `JWT_SECRET` is missing.
     pub fn from_env() -> Result<Self, AppError> {
-        let database_url = match std::env::var("DATABASE_URL") {
+        let database_url = match std::env::var(ENV_DATABASE_URL) {
             Ok(value) => value,
             Err(_) => {
-                return Err(AppError::Internal(
-                    "DATABASE_URL is not set (see .env.example)".to_string(),
-                ));
+                return Err(AppError::Internal(format!(
+                    "{ENV_DATABASE_URL} is not set (see .env.example)"
+                )));
             }
         };
-        let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| {
+        let bind_addr = std::env::var(ENV_BIND_ADDR).unwrap_or_else(|_| {
             // Render injects PORT; default to 0.0.0.0:PORT in production, 127.0.0.1:8080 in dev.
-            match std::env::var("PORT") {
-                Ok(port) => format!("0.0.0.0:{port}"),
-                Err(_) => "127.0.0.1:8080".to_string(),
+            match std::env::var(ENV_PORT) {
+                Ok(port) => format!("{DEFAULT_BIND_HOST}:{port}"),
+                Err(_) => DEFAULT_BIND_ADDR.to_string(),
             }
         });
-        let jwt_secret = match std::env::var("JWT_SECRET") {
+        let jwt_secret = match std::env::var(ENV_JWT_SECRET) {
             Ok(value) => value,
             Err(_) => {
-                return Err(AppError::Internal(
-                    "JWT_SECRET is not set (see .env.example)".to_string(),
-                ));
+                return Err(AppError::Internal(format!(
+                    "{ENV_JWT_SECRET} is not set (see .env.example)"
+                )));
             }
         };
-        let jwt_ttl_secs = std::env::var("JWT_TTL_SECONDS")
+        let jwt_ttl_secs = std::env::var(ENV_JWT_TTL_SECONDS)
             .ok()
             .and_then(|value| value.parse().ok())
-            .unwrap_or(900);
-        let allowed_origin =
-            std::env::var("ALLOWED_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".to_string());
-        let osrm_url = std::env::var("OSRM_URL").ok();
-        let gemini_api_key = std::env::var("GEMINI_API_KEY").ok();
+            .unwrap_or(DEFAULT_JWT_TTL_SECS);
+        let allowed_origin = std::env::var(ENV_ALLOWED_ORIGIN)
+            .unwrap_or_else(|_| DEFAULT_ALLOWED_ORIGIN.to_string());
+        let osrm_url = std::env::var(ENV_OSRM_URL).ok();
+        let gemini_api_key = std::env::var(ENV_GEMINI_API_KEY).ok();
         Ok(Self {
             database_url,
             bind_addr,

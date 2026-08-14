@@ -91,6 +91,29 @@ mod tests {
     fn when_parsing_unknown_outcome_should_fail() {
         assert!(OfferOutcome::parse("maybe").is_err());
     }
+
+    #[rstest]
+    #[case(OfferOutcome::Pending, "pending")]
+    #[case(OfferOutcome::Accepted, "accepted")]
+    #[case(OfferOutcome::Rejected, "rejected")]
+    #[case(OfferOutcome::Expired, "expired")]
+    fn when_displaying_should_match_canonical(#[case] outcome: OfferOutcome, #[case] text: &str) {
+        assert_eq!(text, format!("{outcome}"));
+    }
+
+    #[rstest]
+    #[case("pending", OfferOutcome::Pending)]
+    #[case("accepted", OfferOutcome::Accepted)]
+    #[case("rejected", OfferOutcome::Rejected)]
+    #[case("expired", OfferOutcome::Expired)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: OfferOutcome) {
+        assert_eq!(Ok(expected), OfferOutcome::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(OfferOutcome::try_from("maybe".to_string()).is_err());
+    }
 }
 
 // End of File

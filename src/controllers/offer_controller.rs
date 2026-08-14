@@ -1,5 +1,5 @@
 //! src/controllers/offer_controller.rs
-//! HTTP handlers for offer endpoints.
+//! HTTP handlers for offer endpoints. Handlers only route; logic lives in the service.
 
 use axum::{
     Json, Router,
@@ -9,14 +9,16 @@ use axum::{
 use uuid::Uuid;
 
 use crate::{
-    constant::constants::{PATH_DISPATCH_OFFERS, PATH_OFFERS_PENDING, PATH_OFFER_RESPOND},
+    constant::constants::{
+        PATH_API_V1_DISPATCH_OFFERS, PATH_API_V1_OFFER_RESPOND, PATH_API_V1_OFFERS_PENDING,
+        PATH_DISPATCH_OFFERS, PATH_OFFERS_PENDING, PATH_OFFER_RESPOND,
+    },
     core::{
         errors::AppError,
         require_role::{OnlyDispatcher, OnlyTowOperator, RequireRole},
     },
     dtos::offer_dto::{
-        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse,
-        PendingOfferResponse,
+        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse, PendingOfferResponse,
     },
     services::offer_service::DynOfferService,
 };
@@ -29,21 +31,45 @@ pub fn router() -> Router<DynOfferService> {
         .route(PATH_DISPATCH_OFFERS, get(list_dispatch_offers))
 }
 
-async fn respond_to_offer(
+/// Responds to an offer (accept or reject).
+/// # Errors
+/// [`AppError`] as mapped by the service.
+#[utoipa::path(
+    post,
+    path = PATH_API_V1_OFFER_RESPOND,
+    request_body = OfferRespondRequest,
+    responses(
+        (status = OK, body = OfferRespondResponse, description = "Offer responded"),
+        (status = BAD_REQUEST, description = "Unknown action"),
+        (status = NOT_FOUND, description = "No pending offer for this operator"),
+        (status = CONFLICT, description = "Offer already processed")
+    ),
+    tag = "offers"
+)]
+pub async fn respond_to_offer(
     guard: RequireRole<OnlyTowOperator>,
     State(service): State<DynOfferService>,
     Path(id): Path<Uuid>,
     Json(body): Json<OfferRespondRequest>,
 ) -> Result<Json<OfferRespondResponse>, AppError> {
     let offer = service.respond(id, guard.user_id, &body.action).await?;
-    Ok(Json(OfferRespondResponse {
-        offer_id: offer.id,
-        outcome: offer.outcome.as_str().to_string(),
-        dispatch_id: offer.dispatch_id,
-    }))
+    Ok(Json(OfferRespondResponse::from(offer)))
 }
 
-async fn list_pending(
+/// Lists pending offers for the authenticated tow operator.
+/// # Errors
+/// [`AppError`] as mapped by the service.
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_OFFERS_PENDING,
+    responses(
+        (status = OK, body = Vec<PendingOfferResponse>, description = "Pending offers"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Lookup failed")
+    ),
+    tag = "offers"
+)]
+pub async fn list_pending(
     guard: RequireRole<OnlyTowOperator>,
     State(service): State<DynOfferService>,
 ) -> Result<Json<Vec<PendingOfferResponse>>, AppError> {
@@ -51,7 +77,20 @@ async fn list_pending(
     Ok(Json(response))
 }
 
-async fn list_dispatch_offers(
+/// Lists all offers for a dispatch, ordered by offered_at.
+/// # Errors
+/// [`AppError`] as mapped by the service.
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_DISPATCH_OFFERS,
+    responses(
+        (status = OK, body = Vec<OfferHistoryResponse>, description = "Offer history"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Lookup failed")
+    ),
+    tag = "offers"
+)]
+pub async fn list_dispatch_offers(
     _guard: RequireRole<OnlyDispatcher>,
     State(service): State<DynOfferService>,
     Path(id): Path<Uuid>,
@@ -60,6 +99,103 @@ async fn list_dispatch_offers(
     let response: Vec<OfferHistoryResponse> =
         offers.iter().map(OfferHistoryResponse::from_offer).collect();
     Ok(Json(response))
+}
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+/// Unit test cases
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::enums::role_enum::Role;
+    use crate::services::offer_service::MockOfferServiceTrait;
+    use crate::stub::offer_stub::{make_offer_with_outcome, make_offer};
+    use crate::enums::offer_outcome_enum::OfferOutcome;
+    use axum::extract::State;
+    use axum::response::IntoResponse;
+    use axum::http::StatusCode;
+    use std::sync::Arc;
+
+    fn stub_service(mock: MockOfferServiceTrait) -> DynOfferService {
+        Arc::new(mock)
+    }
+
+    fn stub_operator() -> RequireRole<OnlyTowOperator> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator])
+    }
+
+    fn stub_dispatcher() -> RequireRole<OnlyDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
+    }
+
+    /// Scenario:
+    /// An operator responds to an offer with accept
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_respond_to_offer_succeeds_should_return_ok() {
+        let dispatch_id = Uuid::new_v4();
+        let unit_id = Uuid::new_v4();
+        let offer_id = Uuid::new_v4();
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_respond()
+            .return_once(move |_, _, _| Ok(make_offer_with_outcome(offer_id, dispatch_id, unit_id, OfferOutcome::Accepted)));
+
+        let body = OfferRespondRequest { action: "accept".to_string() };
+        let response = respond_to_offer(
+            stub_operator(),
+            State(stub_service(mock)),
+            Path(offer_id),
+            Json(body),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// An operator lists their pending offers
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_list_pending_succeeds_should_return_ok() {
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_pending_for_operator()
+            .return_once(|_| Ok(vec![]));
+
+        let response = list_pending(
+            stub_operator(),
+            State(stub_service(mock)),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// A dispatcher lists the offer history for a dispatch
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_list_dispatch_offers_succeeds_should_return_ok() {
+        let dispatch_id = Uuid::new_v4();
+        let unit_id = Uuid::new_v4();
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_history_for_dispatch()
+            .return_once(move |_| Ok(vec![make_offer(dispatch_id, unit_id)]));
+
+        let response = list_dispatch_offers(
+            stub_dispatcher(),
+            State(stub_service(mock)),
+            Path(dispatch_id),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
 }
 
 // End of File

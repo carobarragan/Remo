@@ -17,12 +17,14 @@ export default function Header({
   rightExtra?: ReactNode;
   badgeCount?: number;
 }) {
+  const isUrgent = (badgeCount ?? 0) > 0;
   return (
-    <header>
+    <header className={isUrgent ? "header--urgent" : ""}>
       <div className="wrap bar">
         <Link className="brand" to="/">
-          Remo<span className="co">{tag}</span>
-          {(badgeCount ?? 0) > 0 && <span className="header-badge">{badgeCount}</span>}
+          <img src="/logo.jpg" alt="Remo" className="brand-logo" />
+          <span className="co">{tag}</span>
+          {isUrgent && <span className="header-badge">{badgeCount}</span>}
         </Link>
         {leftExtra}
         <div className="head-right">

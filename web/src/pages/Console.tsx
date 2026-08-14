@@ -218,6 +218,11 @@ export default function Console() {
                       ))}
                     </tbody>
                   </table>
+                  {sorted.length === 0 && (
+                    <div style={{ padding: "20px 16px", fontFamily: "var(--font-mono)", fontSize: "0.82rem", color: "var(--faint)" }}>
+                      Sin despachos activos
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -324,17 +329,24 @@ function DispatchRow({
   t: (k: string) => string;
 }) {
   const cls = STATUS_CLASS[d.status] ?? "off";
+  const PULSE_CLASS: Record<string, string> = {
+    live: "active",
+    ok: "done",
+    bad: "urgent",
+    off: "expired",
+  };
+  const stateClass = PULSE_CLASS[cls] ?? "expired";
   const cancellable = CANCELLABLE.has(d.status);
   const isLive = cls === "live";
   const date = new Date(d.dttm_created).toLocaleDateString();
 
   return (
     <>
-      <tr className={`co-row${isLive ? " co-row--live" : ""}`} onClick={onToggle} style={{ cursor: "pointer" }}>
+      <tr key={d.id} className={`co-row state-bar state-bar--${stateClass}`} onClick={onToggle} style={{ cursor: "pointer" }}>
         <td className="id">{d.id.slice(0, 8)}</td>
         <td className="veh">{d.vehicle.plate}</td>
         <td>
-          <span className={`st ${cls}`}><span className="dot"></span>{d.status}</span>
+          <span className="st">{d.status}</span>
         </td>
         <td className="elapsed">{isLive ? elapsed(d.dttm_created) : "—"}</td>
         <td>{date}</td>

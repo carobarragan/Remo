@@ -12,13 +12,20 @@ use tokio::net::TcpListener;
 use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder, key_extractor::SmartIpKeyExtractor};
 use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use tracing::{debug, error, info};
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 
 use tokio::sync::broadcast;
 
 use metrics_exporter_prometheus::PrometheusBuilder;
 use remo::core::metrics_layer::MetricsLayer;
+use remo::core::openapi::ApiDoc;
 use remo::{
-    constant::constants::{PATH_API_V1, PATH_API_V1_AUTH},
+    constant::constants::{
+        DEFAULT_SIM_UNIT_COUNT, ENV_SIM_ENABLED, ENV_SIM_UNIT_COUNT, PATH_API_V1,
+        PATH_API_V1_AUTH, RATE_AUTH_BURST, RATE_AUTH_PER_SECOND, RATE_MATCHING_BURST,
+        RATE_MATCHING_PER_SECOND,
+    },
     controllers::{
         auth_controller, dispatch_controller, intake_controller,
         intake_controller::IntakeState, matching_controller, offer_controller,
@@ -95,11 +102,11 @@ async fn main() {
         .allow_methods(AllowMethods::any())
         .allow_headers(AllowHeaders::any());
 
-    // ── Rate limiting on auth endpoints (10 req/min per IP) ──────────────────
+    // ── Rate limiting on auth endpoints ──────────────────────────────────────
     let governor_config = Arc::new(
         match GovernorConfigBuilder::default()
-            .per_second(6)
-            .burst_size(10)
+            .per_second(RATE_AUTH_PER_SECOND)
+            .burst_size(RATE_AUTH_BURST)
             .key_extractor(SmartIpKeyExtractor)
             .finish()
         {
@@ -108,11 +115,11 @@ async fn main() {
         },
     );
 
-    // ── Rate limiting on matching endpoint (30 req/min per IP) ─────────────
+    // ── Rate limiting on matching endpoint ───────────────────────────────────
     let matching_governor = Arc::new(
         match GovernorConfigBuilder::default()
-            .per_second(2)
-            .burst_size(30)
+            .per_second(RATE_MATCHING_PER_SECOND)
+            .burst_size(RATE_MATCHING_BURST)
             .key_extractor(SmartIpKeyExtractor)
             .finish()
         {
@@ -177,6 +184,7 @@ async fn main() {
     let app = Router::new()
         .route("/health", get(health))
         .route("/metrics", get(metrics_handler))
+        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .nest(PATH_API_V1, api)
         .nest(
             PATH_API_V1_AUTH,
@@ -202,15 +210,17 @@ async fn main() {
         }
     };
     info!("listening on http://{}", config.bind_addr);
+    info!("swagger UI available at http://{}/swagger-ui/", config.bind_addr);
 
     // Auto-launch the fleet simulator if SIM_ENABLED=true
-    if std::env::var("SIM_ENABLED").unwrap_or_default() == "true" {
-        let sim_count = std::env::var("SIM_UNIT_COUNT").unwrap_or_else(|_| "3".to_string());
+    if std::env::var(ENV_SIM_ENABLED).unwrap_or_default() == "true" {
+        let sim_count =
+            std::env::var(ENV_SIM_UNIT_COUNT).unwrap_or_else(|_| DEFAULT_SIM_UNIT_COUNT.to_string());
         info!("launching simulator with {sim_count} units...");
         let exe = std::env::current_exe().unwrap_or_default();
         let sim_path = exe.with_file_name(if cfg!(windows) { "simulator.exe" } else { "simulator" });
         match std::process::Command::new(&sim_path)
-            .env("SIM_UNIT_COUNT", &sim_count)
+            .env(ENV_SIM_UNIT_COUNT, &sim_count)
             .env("REMO_API_URL", format!("http://{}", config.bind_addr))
             .stdout(std::process::Stdio::inherit())
             .stderr(std::process::Stdio::inherit())
@@ -221,12 +231,47 @@ async fn main() {
         }
     }
 
-    match axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await {
-        Ok(()) => {}
+    // ── Graceful shutdown ────────────────────────────────────────────────────
+    let server = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal());
+
+    match server.await {
+        Ok(()) => info!("server shut down gracefully"),
         Err(e) => {
             error!("server error: {e}");
             std::process::exit(1);
         }
+    }
+}
+
+/// Listens for termination signals (Ctrl+C / SIGTERM) and returns when one arrives.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        match tokio::signal::ctrl_c().await {
+            Ok(()) => {}
+            Err(e) => error!("failed to install Ctrl+C handler: {e}"),
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(e) => error!("failed to install SIGTERM handler: {e}"),
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        () = ctrl_c => info!("received Ctrl+C, initiating shutdown…"),
+        () = terminate => info!("received SIGTERM, initiating shutdown…"),
     }
 }
 

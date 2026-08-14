@@ -2,10 +2,13 @@
 //! Request/response shapes for the review and suggestion endpoints.
 
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::models::review_models::{Review, Suggestion};
+
 /// Request body for `POST /reviews`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateReviewBody {
     /// The dispatch being reviewed.
     pub dispatch_id: Uuid,
@@ -24,7 +27,7 @@ pub struct CreateReviewBody {
 }
 
 /// API response for a single review.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ReviewResponse {
     /// Review id.
     pub id: Uuid,
@@ -42,8 +45,23 @@ pub struct ReviewResponse {
     pub created_at: String,
 }
 
+/// Maps a [`Review`] model to its API response.
+impl From<Review> for ReviewResponse {
+    fn from(r: Review) -> Self {
+        Self {
+            id: r.id,
+            dispatch_id: r.dispatch_id,
+            sentiment: r.sentiment,
+            score: r.score,
+            tags: r.tags,
+            summary: r.summary,
+            created_at: r.created_at.to_rfc3339(),
+        }
+    }
+}
+
 /// Aggregate statistics for a set of reviews.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ReviewStats {
     /// Mean score across the window.
     pub avg_score: f64,
@@ -60,7 +78,7 @@ pub struct ReviewStats {
 }
 
 /// A tag together with how many times it appeared.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct TagCount {
     /// The tag string.
     pub tag: String,
@@ -69,7 +87,7 @@ pub struct TagCount {
 }
 
 /// Request body for `POST /suggestions`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateSuggestionBody {
     /// Category label.
     pub category: String,
@@ -78,7 +96,7 @@ pub struct CreateSuggestionBody {
 }
 
 /// API response for a single suggestion.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct SuggestionResponse {
     /// Suggestion id.
     pub id: Uuid,
@@ -92,6 +110,21 @@ pub struct SuggestionResponse {
     pub created_at: String,
     /// Whether the requesting user has already voted.
     pub voted_by_me: bool,
+}
+
+impl SuggestionResponse {
+    /// Builds the response from a [`Suggestion`] model and a `voted_by_me` flag.
+    #[must_use]
+    pub fn from_parts(s: Suggestion, voted_by_me: bool) -> Self {
+        Self {
+            id: s.id,
+            category: s.category,
+            message: s.message,
+            votes: s.votes,
+            created_at: s.created_at.to_rfc3339(),
+            voted_by_me,
+        }
+    }
 }
 
 // End of File

@@ -91,6 +91,27 @@ mod tests {
     fn when_parsing_unknown_status_should_fail() {
         assert!(UnitStatus::parse("napping").is_err());
     }
+
+    #[rstest]
+    #[case(UnitStatus::Available, "available")]
+    #[case(UnitStatus::InService, "in_service")]
+    #[case(UnitStatus::OffShift, "off_shift")]
+    fn when_displaying_should_match_canonical(#[case] status: UnitStatus, #[case] text: &str) {
+        assert_eq!(text, format!("{status}"));
+    }
+
+    #[rstest]
+    #[case("available", UnitStatus::Available)]
+    #[case("in_service", UnitStatus::InService)]
+    #[case("off_shift", UnitStatus::OffShift)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: UnitStatus) {
+        assert_eq!(Ok(expected), UnitStatus::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(UnitStatus::try_from("napping".to_string()).is_err());
+    }
 }
 
 // End of File

@@ -162,17 +162,19 @@ impl DispatchServiceTrait for DispatchService {
         gauge!("dispatches_active").increment(1.0);
         // auto-start the offer cycle (best-effort: don't fail the dispatch)
         let mut cycle_started = false;
-        if let Some(ref offer_service) = self.offer_service {
-            match offer_service.start_cycle(dispatch.id).await {
-                Ok(()) => cycle_started = true,
-                Err(e) => warn!("create_dispatch - offer cycle failed to start: {e:?}"),
+        match self.offer_service {
+            Some(ref offer_service) => {
+                match offer_service.start_cycle(dispatch.id).await {
+                    Ok(()) => cycle_started = true,
+                    Err(e) => warn!("create_dispatch - offer cycle failed to start: {e:?}"),
+                }
             }
+            None => {}
         }
         // reload the dispatch so the response reflects the status change from start_cycle
-        let dispatch = if cycle_started {
-            self.load_dispatch(scope, dispatch.id).await.unwrap_or(dispatch)
-        } else {
-            dispatch
+        let dispatch = match cycle_started {
+            true => self.load_dispatch(scope, dispatch.id).await.unwrap_or(dispatch),
+            false => dispatch,
         };
         Ok(DispatchResponse::from_parts(dispatch, vehicle))
     }
@@ -243,8 +245,9 @@ impl DispatchServiceTrait for DispatchService {
             Ok(vehicle) => vehicle,
             Err(e) => return Err(e),
         };
-        if updated.status.is_terminal() {
-            gauge!("dispatches_active").decrement(1.0);
+        match updated.status.is_terminal() {
+            true => gauge!("dispatches_active").decrement(1.0),
+            false => {}
         }
         info!("transition - completed id={id} status={}", updated.status);
         Ok(DispatchResponse::from_parts(updated, vehicle))

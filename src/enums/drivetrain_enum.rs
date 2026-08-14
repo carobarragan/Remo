@@ -91,6 +91,39 @@ mod tests {
     fn when_parsing_unknown_drivetrain_should_fail() {
         assert!(Drivetrain::parse("6wd").is_err());
     }
+
+    /// Scenario:
+    /// Display is used to format the variant
+    /// Expectation:
+    /// Matches the canonical text
+    #[rstest]
+    #[case(Drivetrain::Fwd, "fwd")]
+    #[case(Drivetrain::Rwd, "rwd")]
+    #[case(Drivetrain::Awd, "awd")]
+    fn when_displaying_should_match_canonical(#[case] drivetrain: Drivetrain, #[case] text: &str) {
+        assert_eq!(text, format!("{drivetrain}"));
+    }
+
+    /// Scenario:
+    /// TryFrom<String> is used to convert
+    /// Expectation:
+    /// Round-trips and rejects unknown
+    #[rstest]
+    #[case("fwd", Drivetrain::Fwd)]
+    #[case("rwd", Drivetrain::Rwd)]
+    #[case("awd", Drivetrain::Awd)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: Drivetrain) {
+        assert_eq!(Ok(expected), Drivetrain::try_from(text.to_string()));
+    }
+
+    /// Scenario:
+    /// TryFrom<String> with unknown input
+    /// Expectation:
+    /// Returns error
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(Drivetrain::try_from("6wd".to_string()).is_err());
+    }
 }
 
 // End of File
