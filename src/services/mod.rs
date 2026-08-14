@@ -3,7 +3,6 @@
 
 pub mod auth_service;
 pub mod conversation_store;
-pub mod feedback_service;
 pub mod gemini_client;
 pub mod geocoder;
 pub mod intake_service;

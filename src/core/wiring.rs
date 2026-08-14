@@ -9,7 +9,6 @@ use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 use crate::{
     constant::constants::DB_MAX_CONNECTIONS,
     core::errors::AppError,
-    services::intake_service::IntakeService,
     repositories::{
         dispatch_repository::PgDispatchRepository,
         offer_repository::PgOfferRepository,
@@ -21,6 +20,8 @@ use crate::{
     services::{
         auth_service::{AuthService, DynAuthService},
         dispatch_service::{DispatchService, DynDispatchService},
+        gemini_client::{DynGeminiClient, GeminiClient},
+        intake_service::{DynIntakeService, IntakeService},
         matching_service::{DynMatchingService, MatchingService},
         offer_service::{DynOfferService, OfferService},
         review_service::{DynReviewService, ReviewService},
@@ -133,10 +134,13 @@ pub fn build_review_service(pool: PgPool) -> DynReviewService {
     Arc::new(ReviewService::new(Arc::new(PgReviewRepository::new(pool))))
 }
 
-/// Builds the intake service if an Anthropic API key is configured.
+/// Builds the intake service if a Gemini API key is configured.
 #[must_use]
-pub fn build_intake_service(api_key: Option<String>) -> Option<Arc<IntakeService>> {
-    api_key.map(|key| Arc::new(IntakeService::new(key)))
+pub fn build_intake_service(api_key: Option<String>) -> Option<DynIntakeService> {
+    api_key.map(|key| {
+        let gemini: DynGeminiClient = Arc::new(GeminiClient::new(key));
+        Arc::new(IntakeService::new(gemini)) as DynIntakeService
+    })
 }
 
 // End of File

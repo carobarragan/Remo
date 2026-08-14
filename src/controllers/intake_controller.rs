@@ -15,14 +15,14 @@ use crate::{
     constant::constants::{PATH_FEEDBACK_CHAT, PATH_INTAKE},
     core::errors::AppError,
     dtos::intake_dto::{FeedbackEvent, IntakeRequest},
-    services::intake_service::IntakeService,
+    services::intake_service::DynIntakeService,
 };
 
 /// Shared state for the intake route.
 #[derive(Clone)]
 pub struct IntakeState {
-    /// The intake service, wrapped in Arc. `None` if no API key is configured.
-    pub service: Option<Arc<IntakeService>>,
+    /// The intake service. `None` if no API key is configured.
+    pub service: Option<DynIntakeService>,
 }
 
 /// Mounts the intake route.
