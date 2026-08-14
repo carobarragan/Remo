@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import ViewSwitcher from "./ViewSwitcher";
 import LangToggle from "./LangToggle";
 import ThemeToggle from "./ThemeToggle";
 
-// Shared header: brand + view switcher + language and theme toggles.
-// `leftExtra` sits next to the brand (e.g. the org); `rightExtra` joins the right group.
 export default function Header({
   tag,
   leftExtra,
@@ -17,6 +15,7 @@ export default function Header({
   rightExtra?: ReactNode;
   badgeCount?: number;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const isUrgent = (badgeCount ?? 0) > 0;
   return (
     <header className={isUrgent ? "header--urgent" : ""}>
@@ -27,12 +26,20 @@ export default function Header({
           {isUrgent && <span className="header-badge">{badgeCount}</span>}
         </Link>
         {leftExtra}
-        <div className="head-right">
-          <ViewSwitcher />
+        <div className={`head-right ${menuOpen ? "head-right--open" : ""}`}>
+          <ViewSwitcher onNavigate={() => setMenuOpen(false)} />
           {rightExtra}
           <LangToggle />
           <ThemeToggle />
         </div>
+        <button
+          type="button"
+          className="menu-toggle"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Menu"
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
       </div>
     </header>
   );
