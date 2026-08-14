@@ -91,6 +91,27 @@ mod tests {
     fn when_parsing_unknown_fuel_should_fail() {
         assert!(FuelType::parse("nuclear").is_err());
     }
+
+    #[rstest]
+    #[case(FuelType::Combustion, "combustion")]
+    #[case(FuelType::Electric, "electric")]
+    #[case(FuelType::PluginHybrid, "plugin_hybrid")]
+    fn when_displaying_should_match_canonical(#[case] fuel: FuelType, #[case] text: &str) {
+        assert_eq!(text, format!("{fuel}"));
+    }
+
+    #[rstest]
+    #[case("combustion", FuelType::Combustion)]
+    #[case("electric", FuelType::Electric)]
+    #[case("plugin_hybrid", FuelType::PluginHybrid)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: FuelType) {
+        assert_eq!(Ok(expected), FuelType::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(FuelType::try_from("nuclear".to_string()).is_err());
+    }
 }
 
 // End of File

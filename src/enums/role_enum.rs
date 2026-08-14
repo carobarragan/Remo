@@ -95,6 +95,29 @@ mod tests {
     fn when_parsing_unknown_role_should_fail() {
         assert!(Role::parse("boss").is_err());
     }
+
+    #[rstest]
+    #[case(Role::Driver, "driver")]
+    #[case(Role::TowOperator, "tow_operator")]
+    #[case(Role::ShopStaff, "shop_staff")]
+    #[case(Role::Dispatcher, "dispatcher")]
+    fn when_displaying_should_match_canonical(#[case] role: Role, #[case] text: &str) {
+        assert_eq!(text, format!("{role}"));
+    }
+
+    #[rstest]
+    #[case("driver", Role::Driver)]
+    #[case("tow_operator", Role::TowOperator)]
+    #[case("shop_staff", Role::ShopStaff)]
+    #[case("dispatcher", Role::Dispatcher)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: Role) {
+        assert_eq!(Ok(expected), Role::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(Role::try_from("boss".to_string()).is_err());
+    }
 }
 
 // End of File

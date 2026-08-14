@@ -100,10 +100,14 @@ impl Args {
     where
         T: Send + for<'q> Encode<'q, sqlx::Postgres> + Type<sqlx::Postgres>,
     {
-        if self.error.is_none() {
-            use sqlx::Arguments;
-            if let Err(e) = self.args.add(value) {
-                self.error = Some(e.to_string());
+        match self.error {
+            Some(_) => {}
+            None => {
+                use sqlx::Arguments;
+                match self.args.add(value) {
+                    Ok(()) => {}
+                    Err(e) => self.error = Some(e.to_string()),
+                }
             }
         }
         self
@@ -156,6 +160,54 @@ mod tests {
             .push("hello".to_string())
             .push(None::<String>)
             .build()?;
+        Ok(())
+    }
+
+    /// Scenario:
+    /// Args::default() is used
+    /// Expectation:
+    /// The build succeeds (same as new)
+    #[test]
+    fn when_using_default_should_succeed() -> Result<(), AppError> {
+        let _args = Args::default().build()?;
+        Ok(())
+    }
+
+    /// Scenario:
+    /// Various types are pushed (uuid, bool, f64, i64)
+    /// Expectation:
+    /// The build succeeds
+    #[test]
+    fn when_pushing_various_types_should_succeed() -> Result<(), AppError> {
+        let _args = Args::new()
+            .push(uuid::Uuid::new_v4())
+            .push(true)
+            .push(3.14f64)
+            .push(42i64)
+            .push(None::<uuid::Uuid>)
+            .build()?;
+        Ok(())
+    }
+
+    /// Scenario:
+    /// A Vec of UUIDs is pushed
+    /// Expectation:
+    /// The build succeeds
+    #[test]
+    fn when_pushing_vec_of_uuids_should_succeed() -> Result<(), AppError> {
+        let ids = vec![uuid::Uuid::new_v4(), uuid::Uuid::new_v4()];
+        let _args = Args::new().push(&ids[..]).build()?;
+        Ok(())
+    }
+
+    /// Scenario:
+    /// chrono DateTime is pushed
+    /// Expectation:
+    /// The build succeeds
+    #[test]
+    fn when_pushing_datetime_should_succeed() -> Result<(), AppError> {
+        let now = chrono::Utc::now();
+        let _args = Args::new().push(now).build()?;
         Ok(())
     }
 }

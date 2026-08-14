@@ -101,4 +101,101 @@ pub async fn list_dispatch_offers(
     Ok(Json(response))
 }
 
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+/// Unit test cases
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::enums::role_enum::Role;
+    use crate::services::offer_service::MockOfferServiceTrait;
+    use crate::stub::offer_stub::{make_offer_with_outcome, make_offer};
+    use crate::enums::offer_outcome_enum::OfferOutcome;
+    use axum::extract::State;
+    use axum::response::IntoResponse;
+    use axum::http::StatusCode;
+    use std::sync::Arc;
+
+    fn stub_service(mock: MockOfferServiceTrait) -> DynOfferService {
+        Arc::new(mock)
+    }
+
+    fn stub_operator() -> RequireRole<OnlyTowOperator> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator])
+    }
+
+    fn stub_dispatcher() -> RequireRole<OnlyDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
+    }
+
+    /// Scenario:
+    /// An operator responds to an offer with accept
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_respond_to_offer_succeeds_should_return_ok() {
+        let dispatch_id = Uuid::new_v4();
+        let unit_id = Uuid::new_v4();
+        let offer_id = Uuid::new_v4();
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_respond()
+            .return_once(move |_, _, _| Ok(make_offer_with_outcome(offer_id, dispatch_id, unit_id, OfferOutcome::Accepted)));
+
+        let body = OfferRespondRequest { action: "accept".to_string() };
+        let response = respond_to_offer(
+            stub_operator(),
+            State(stub_service(mock)),
+            Path(offer_id),
+            Json(body),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// An operator lists their pending offers
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_list_pending_succeeds_should_return_ok() {
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_pending_for_operator()
+            .return_once(|_| Ok(vec![]));
+
+        let response = list_pending(
+            stub_operator(),
+            State(stub_service(mock)),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// A dispatcher lists the offer history for a dispatch
+    /// Expectation:
+    /// The handler responds 200 OK
+    #[tokio::test]
+    async fn when_list_dispatch_offers_succeeds_should_return_ok() {
+        let dispatch_id = Uuid::new_v4();
+        let unit_id = Uuid::new_v4();
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_history_for_dispatch()
+            .return_once(move |_| Ok(vec![make_offer(dispatch_id, unit_id)]));
+
+        let response = list_dispatch_offers(
+            stub_dispatcher(),
+            State(stub_service(mock)),
+            Path(dispatch_id),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+}
+
 // End of File

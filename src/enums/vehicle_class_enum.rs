@@ -91,6 +91,27 @@ mod tests {
     fn when_parsing_unknown_class_should_fail() {
         assert!(VehicleClass::parse("spaceship").is_err());
     }
+
+    #[rstest]
+    #[case(VehicleClass::Car, "car")]
+    #[case(VehicleClass::Motorcycle, "motorcycle")]
+    #[case(VehicleClass::HeavyVehicle, "heavy_vehicle")]
+    fn when_displaying_should_match_canonical(#[case] class: VehicleClass, #[case] text: &str) {
+        assert_eq!(text, format!("{class}"));
+    }
+
+    #[rstest]
+    #[case("car", VehicleClass::Car)]
+    #[case("motorcycle", VehicleClass::Motorcycle)]
+    #[case("heavy_vehicle", VehicleClass::HeavyVehicle)]
+    fn when_try_from_string_should_convert(#[case] text: &str, #[case] expected: VehicleClass) {
+        assert_eq!(Ok(expected), VehicleClass::try_from(text.to_string()));
+    }
+
+    #[test]
+    fn when_try_from_unknown_string_should_fail() {
+        assert!(VehicleClass::try_from("spaceship".to_string()).is_err());
+    }
 }
 
 // End of File
