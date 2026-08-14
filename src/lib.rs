@@ -24,6 +24,8 @@ pub mod enums;
 pub mod models;
 pub mod repositories;
 pub mod services;
+#[cfg(test)]
+pub mod stub;
 pub mod utils;
 
 // End of File

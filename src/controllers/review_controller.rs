@@ -1,5 +1,5 @@
 //! src/controllers/review_controller.rs
-//! HTTP surface for the review and suggestion resources.
+//! HTTP surface for the review and suggestion resources. Handlers only route; logic lives in the service.
 
 use axum::{
     Json, Router,
@@ -11,7 +11,11 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
-    constant::constants::{PATH_REVIEWS, PATH_REVIEWS_STATS, PATH_SUGGESTION_VOTE, PATH_SUGGESTIONS},
+    constant::constants::{
+        PATH_API_V1_REVIEWS, PATH_API_V1_REVIEWS_STATS, PATH_API_V1_SUGGESTION_VOTE,
+        PATH_API_V1_SUGGESTIONS, PATH_REVIEWS, PATH_REVIEWS_STATS, PATH_SUGGESTION_VOTE,
+        PATH_SUGGESTIONS,
+    },
     core::{
         errors::AppError,
         require_role::{AnyAuthenticated, OnlyDispatcher, RequireRole},
@@ -57,54 +61,63 @@ pub fn router() -> Router<ReviewState> {
 /// Creates a review for the authenticated user; `201 Created` on success.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn create_review(
+#[utoipa::path(
+    post,
+    path = PATH_API_V1_REVIEWS,
+    request_body = CreateReviewBody,
+    responses(
+        (status = CREATED, body = ReviewResponse, description = "Review created"),
+        (status = BAD_REQUEST, description = "Invalid input"),
+        (status = INTERNAL_SERVER_ERROR, description = "Create failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn create_review(
     State(state): State<ReviewState>,
     guard: RequireRole<AnyAuthenticated>,
     Json(body): Json<CreateReviewBody>,
 ) -> Result<(StatusCode, Json<ReviewResponse>), AppError> {
     let review = state.service.create_review(guard.user_id, &body).await?;
-    Ok((
-        StatusCode::CREATED,
-        Json(ReviewResponse {
-            id: review.id,
-            dispatch_id: review.dispatch_id,
-            sentiment: review.sentiment,
-            score: review.score,
-            tags: review.tags,
-            summary: review.summary,
-            created_at: review.created_at.to_rfc3339(),
-        }),
-    ))
+    Ok((StatusCode::CREATED, Json(ReviewResponse::from(review))))
 }
 
 /// Lists reviews (dispatcher only). Optional `?days=N` filter.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn list_reviews(
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_REVIEWS,
+    responses(
+        (status = OK, body = Vec<ReviewResponse>, description = "Review list"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Lookup failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn list_reviews(
     State(state): State<ReviewState>,
     _guard: RequireRole<OnlyDispatcher>,
     Query(params): Query<ReviewsQuery>,
 ) -> Result<Json<Vec<ReviewResponse>>, AppError> {
     let reviews = state.service.list_reviews(params.days).await?;
-    let response = reviews
-        .into_iter()
-        .map(|r| ReviewResponse {
-            id: r.id,
-            dispatch_id: r.dispatch_id,
-            sentiment: r.sentiment,
-            score: r.score,
-            tags: r.tags,
-            summary: r.summary,
-            created_at: r.created_at.to_rfc3339(),
-        })
-        .collect();
+    let response: Vec<ReviewResponse> = reviews.into_iter().map(ReviewResponse::from).collect();
     Ok(Json(response))
 }
 
 /// Returns aggregate review statistics (dispatcher only). Optional `?days=N`.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn get_review_stats(
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_REVIEWS_STATS,
+    responses(
+        (status = OK, body = ReviewStats, description = "Aggregate statistics"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Lookup failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn get_review_stats(
     State(state): State<ReviewState>,
     _guard: RequireRole<OnlyDispatcher>,
     Query(params): Query<ReviewsQuery>,
@@ -116,7 +129,18 @@ async fn get_review_stats(
 /// Creates a suggestion for the authenticated user; `201 Created` on success.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn create_suggestion(
+#[utoipa::path(
+    post,
+    path = PATH_API_V1_SUGGESTIONS,
+    request_body = CreateSuggestionBody,
+    responses(
+        (status = CREATED, body = SuggestionResponse, description = "Suggestion created"),
+        (status = BAD_REQUEST, description = "Invalid input"),
+        (status = INTERNAL_SERVER_ERROR, description = "Create failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn create_suggestion(
     State(state): State<ReviewState>,
     guard: RequireRole<AnyAuthenticated>,
     Json(body): Json<CreateSuggestionBody>,
@@ -124,14 +148,7 @@ async fn create_suggestion(
     let suggestion = state.service.create_suggestion(guard.user_id, &body).await?;
     Ok((
         StatusCode::CREATED,
-        Json(SuggestionResponse {
-            id: suggestion.id,
-            category: suggestion.category,
-            message: suggestion.message,
-            votes: suggestion.votes,
-            created_at: suggestion.created_at.to_rfc3339(),
-            voted_by_me: false,
-        }),
+        Json(SuggestionResponse::from_parts(suggestion, false)),
     ))
 }
 
@@ -139,7 +156,17 @@ async fn create_suggestion(
 /// Each item includes a `voted_by_me` flag based on the caller's vote history.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn list_suggestions(
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_SUGGESTIONS,
+    responses(
+        (status = OK, body = Vec<SuggestionResponse>, description = "Suggestion list"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Lookup failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn list_suggestions(
     State(state): State<ReviewState>,
     guard: RequireRole<AnyAuthenticated>,
     Query(params): Query<SuggestionsQuery>,
@@ -152,14 +179,7 @@ async fn list_suggestions(
         .into_iter()
         .map(|s| {
             let voted_by_me = voted.contains(&s.id);
-            SuggestionResponse {
-                id: s.id,
-                category: s.category,
-                message: s.message,
-                votes: s.votes,
-                created_at: s.created_at.to_rfc3339(),
-                voted_by_me,
-            }
+            SuggestionResponse::from_parts(s, voted_by_me)
         })
         .collect();
     Ok(Json(response))
@@ -168,7 +188,18 @@ async fn list_suggestions(
 /// Records a vote for a suggestion on behalf of the authenticated user; `200 OK` on success.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn vote_suggestion(
+#[utoipa::path(
+    post,
+    path = PATH_API_V1_SUGGESTION_VOTE,
+    responses(
+        (status = OK, description = "Vote recorded"),
+        (status = NOT_FOUND, description = "Suggestion not found"),
+        (status = CONFLICT, description = "Already voted"),
+        (status = INTERNAL_SERVER_ERROR, description = "Vote failed")
+    ),
+    tag = "reviews"
+)]
+pub async fn vote_suggestion(
     State(state): State<ReviewState>,
     guard: RequireRole<AnyAuthenticated>,
     Path(id): Path<Uuid>,

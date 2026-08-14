@@ -10,6 +10,7 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 use crate::{
+    constant::constants::{OFFER_MAX_ATTEMPTS, OFFER_TTL_SECS},
     core::{access_scope::AccessScope, errors::AppError},
     dtos::offer_dto::PendingOfferResponse,
     enums::{
@@ -24,9 +25,6 @@ use crate::{
     },
     services::matching_service::DynMatchingService,
 };
-
-const OFFER_TTL_SECS: i64 = 45;
-const MAX_ATTEMPTS: i32 = 3;
 
 /// Actions an operator can take on an offer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,7 +133,7 @@ impl OfferService {
                 .await?;
             gauge!("offers_pending").increment(1.0);
             info!("advance_to_next - offered unit {unit_id} for dispatch {dispatch_id}");
-        } else if cycle.attempt < MAX_ATTEMPTS {
+        } else if cycle.attempt < OFFER_MAX_ATTEMPTS {
             // start a new attempt by re-running matching
             let candidates = self
                 .matching_service
@@ -324,19 +322,18 @@ impl OfferServiceTrait for OfferService {
 mod tests {
     use super::*;
     use crate::{
-        dtos::matching_dto::CandidateResponse,
-        models::offer_models::{Offer, OfferCycle},
+        models::offer_models::Offer,
         repositories::{
             dispatch_repository::MockDispatchRepository,
             offer_repository::MockOfferRepository,
             vehicle_repository::MockVehicleRepository,
         },
         services::matching_service::MockMatchingServiceTrait,
+        stub::dispatch_stub::{make_dispatch, STUB_DTTM_MS},
+        stub::offer_stub::{make_cycle, make_offer, make_offer_with_id, make_offer_with_outcome},
+        stub::tow_unit_stub::make_candidate,
     };
     use chrono::{TimeZone, Utc};
-    use mockall::predicate::*;
-
-    const STUB_DTTM_MS: i64 = 1705315800000;
 
     /// Scenario:
     /// start_cycle is called for a dispatch with 2 matching candidates
@@ -686,91 +683,7 @@ mod tests {
         assert!(matches!(result, Err(AppError::Conflict(_))));
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────────
-
-    fn make_candidate(unit_id: Uuid) -> CandidateResponse {
-        CandidateResponse {
-            unit_id,
-            plate: "TOW001".to_string(),
-            tow_type: "flatbed".to_string(),
-            eta_seconds: 120,
-            distance_km: 5.0,
-        }
-    }
-
-    fn make_cycle(
-        dispatch_id: Uuid,
-        attempt: i32,
-        candidates: Vec<Uuid>,
-        position: i32,
-    ) -> OfferCycle {
-        OfferCycle {
-            dispatch_id,
-            attempt,
-            candidates,
-            position,
-            started_at: Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap(),
-        }
-    }
-
-    fn make_offer(dispatch_id: Uuid, unit_id: Uuid) -> Offer {
-        let stub_dt = Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap();
-        Offer {
-            id: Uuid::new_v4(),
-            dispatch_id,
-            unit_id,
-            offered_at: stub_dt,
-            expires_at: stub_dt,
-            outcome: OfferOutcome::Pending,
-            responded_at: None,
-        }
-    }
-
-    fn make_offer_with_id(id: Uuid, dispatch_id: Uuid, unit_id: Uuid) -> Offer {
-        let stub_dt = Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap();
-        Offer {
-            id,
-            dispatch_id,
-            unit_id,
-            offered_at: stub_dt,
-            expires_at: stub_dt,
-            outcome: OfferOutcome::Pending,
-            responded_at: None,
-        }
-    }
-
-    fn make_offer_with_outcome(
-        id: Uuid,
-        dispatch_id: Uuid,
-        unit_id: Uuid,
-        outcome: OfferOutcome,
-    ) -> Offer {
-        let stub_dt = Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap();
-        Offer {
-            id,
-            dispatch_id,
-            unit_id,
-            offered_at: stub_dt,
-            expires_at: stub_dt,
-            outcome,
-            responded_at: Some(stub_dt),
-        }
-    }
-
-    fn make_dispatch(status: DispatchStatus) -> crate::models::dispatch_models::Dispatch {
-        let stub_dt = Utc.timestamp_millis_opt(STUB_DTTM_MS).unwrap();
-        crate::models::dispatch_models::Dispatch {
-            id: Uuid::new_v4(),
-            vehicle_id: Uuid::new_v4(),
-            status,
-            incident_lat: Some(-34.6),
-            incident_lon: Some(-58.4),
-            assigned_unit_id: None,
-            photos: None,
-            dttm_created: stub_dt,
-            dttm_updated: stub_dt,
-        }
-    }
+    // Helpers: shared stubs imported from crate::stub::{dispatch_stub, offer_stub, tow_unit_stub}
 }
 
 // End of File

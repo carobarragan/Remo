@@ -164,15 +164,12 @@ async fn my_history(
 mod tests {
     use super::*;
     use crate::core::require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, OnlyTowOperator, RequireRole};
-    use crate::dtos::vehicle_dto::VehicleResponse;
     use crate::enums::role_enum::Role;
     use crate::services::dispatch_service::MockDispatchServiceTrait;
+    use crate::stub::dispatch_stub::{make_create_request, make_dispatch_response, STUB_PLATE, STUB_STATUS};
     use axum::response::IntoResponse;
-    use chrono::Utc;
     use std::sync::Arc;
 
-    const STUB_PLATE: &str = "AB123CD";
-    const STUB_STATUS: &str = "requested";
     const STUB_INVALID_PLATE: &str = "!!!";
     const STUB_BAD_REQUEST_MSG: &str = "invalid plate";
 
@@ -186,12 +183,12 @@ mod tests {
     async fn when_create_dispatch_succeeds_should_return_created() {
         let mut mock = MockDispatchServiceTrait::new();
         mock.expect_create_dispatch()
-            .return_once(|_, _| Ok(stub_response()));
+            .return_once(|_, _| Ok(make_dispatch_response()));
 
         let response = create_dispatch(
             State(Arc::new(mock)),
             stub_auth(),
-            Json(make_request(STUB_PLATE)),
+            Json(make_create_request(STUB_PLATE)),
         )
         .await
         .into_response();
@@ -212,7 +209,7 @@ mod tests {
         let response = create_dispatch(
             State(Arc::new(mock)),
             stub_auth(),
-            Json(make_request(STUB_INVALID_PLATE)),
+            Json(make_create_request(STUB_INVALID_PLATE)),
         )
         .await
         .into_response();
@@ -249,7 +246,7 @@ mod tests {
     async fn when_transition_succeeds_should_return_ok() {
         let mut mock = MockDispatchServiceTrait::new();
         mock.expect_transition()
-            .return_once(|_, _, _| Ok(stub_response()));
+            .return_once(|_, _, _| Ok(make_dispatch_response()));
 
         let response = transition_dispatch(
             State(Arc::new(mock)),
@@ -318,7 +315,7 @@ mod tests {
     async fn when_my_history_succeeds_should_return_ok() {
         let mut mock = MockDispatchServiceTrait::new();
         mock.expect_find_by_operator()
-            .return_once(|_| Ok(vec![stub_response()]));
+            .return_once(|_| Ok(vec![make_dispatch_response()]));
 
         let response = my_history(stub_operator_auth(), State(Arc::new(mock)))
             .await
@@ -344,44 +341,6 @@ mod tests {
         RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator])
     }
 
-    /// Builds a valid [`CreateDispatchRequest`] for the given plate.
-    fn make_request(plate: &str) -> CreateDispatchRequest {
-        CreateDispatchRequest {
-            plate: plate.to_string(),
-            class: "car".to_string(),
-            fuel: "combustion".to_string(),
-            drivetrain: "fwd".to_string(),
-            transmission: "manual".to_string(),
-            low_clearance: false,
-            incident_lat: -34.6,
-            incident_lon: -58.4,
-            photos: None,
-        }
-    }
-
-    /// Builds a [`DispatchResponse`] stub for handler tests.
-    fn stub_response() -> DispatchResponse {
-        DispatchResponse {
-            id: Uuid::new_v4(),
-            status: STUB_STATUS.to_string(),
-            dttm_created: Utc::now(),
-            dttm_updated: Utc::now(),
-            vehicle: VehicleResponse {
-                plate: STUB_PLATE.to_string(),
-                class: "car".to_string(),
-                fuel: "combustion".to_string(),
-                drivetrain: "fwd".to_string(),
-                transmission: "manual".to_string(),
-                low_clearance: false,
-                required_tow_types: vec!["flatbed".to_string(), "wheel_lift".to_string()],
-                capabilities_needed: vec![],
-            },
-            assigned_unit_id: None,
-            incident_lat: Some(-34.6037),
-            incident_lon: Some(-58.3816),
-            photos: None,
-        }
-    }
 }
 
 // End of File

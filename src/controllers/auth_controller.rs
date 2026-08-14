@@ -105,13 +105,11 @@ pub async fn me(
 mod tests {
     use super::*;
     use crate::services::auth_service::MockAuthServiceTrait;
+    use crate::stub::auth_stub::{
+        make_login_request, make_register_request, make_token_response, make_user_response,
+    };
     use axum::response::IntoResponse;
     use std::sync::Arc;
-    use uuid::Uuid;
-
-    const STUB_EMAIL: &str = "a@b.com";
-    const STUB_PASSWORD: &str = "secret12";
-    const STUB_TOKEN: &str = "a.b.c";
 
     // ── register ────────────────────────────────────────────────────────────────
 
@@ -122,9 +120,9 @@ mod tests {
     #[tokio::test]
     async fn when_register_succeeds_should_return_created() {
         let mut mock = MockAuthServiceTrait::new();
-        mock.expect_register().return_once(|_| Ok(stub_user()));
+        mock.expect_register().return_once(|_| Ok(make_user_response()));
 
-        let response = register(State(Arc::new(mock)), Json(stub_register()))
+        let response = register(State(Arc::new(mock)), Json(make_register_request()))
             .await
             .into_response();
 
@@ -141,7 +139,7 @@ mod tests {
         mock.expect_register()
             .return_once(|_| Err(AppError::Conflict("email already registered".to_string())));
 
-        let response = register(State(Arc::new(mock)), Json(stub_register()))
+        let response = register(State(Arc::new(mock)), Json(make_register_request()))
             .await
             .into_response();
 
@@ -157,15 +155,9 @@ mod tests {
     #[tokio::test]
     async fn when_login_succeeds_should_return_ok() {
         let mut mock = MockAuthServiceTrait::new();
-        mock.expect_login().return_once(|_| {
-            Ok(TokenResponse {
-                token: STUB_TOKEN.to_string(),
-                token_type: "Bearer".to_string(),
-                expires_in: 3600,
-            })
-        });
+        mock.expect_login().return_once(|_| Ok(make_token_response()));
 
-        let response = login(State(Arc::new(mock)), Json(stub_login()))
+        let response = login(State(Arc::new(mock)), Json(make_login_request()))
             .await
             .into_response();
 
@@ -182,40 +174,14 @@ mod tests {
         mock.expect_login()
             .return_once(|_| Err(AppError::Unauthorized("invalid credentials".to_string())));
 
-        let response = login(State(Arc::new(mock)), Json(stub_login()))
+        let response = login(State(Arc::new(mock)), Json(make_login_request()))
             .await
             .into_response();
 
         assert_eq!(StatusCode::UNAUTHORIZED, response.status());
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────────
-
-    /// Builds a [`RegisterRequest`] stub for handler tests.
-    fn stub_register() -> RegisterRequest {
-        RegisterRequest {
-            email: STUB_EMAIL.to_string(),
-            password: STUB_PASSWORD.to_string(),
-            role: "driver".to_string(),
-        }
-    }
-
-    /// Builds a [`LoginRequest`] stub for handler tests.
-    fn stub_login() -> LoginRequest {
-        LoginRequest {
-            email: STUB_EMAIL.to_string(),
-            password: STUB_PASSWORD.to_string(),
-        }
-    }
-
-    /// Builds a [`UserResponse`] stub for handler tests.
-    fn stub_user() -> UserResponse {
-        UserResponse {
-            id: Uuid::new_v4(),
-            email: STUB_EMAIL.to_string(),
-            roles: vec!["driver".to_string()],
-        }
-    }
+    // Helpers: shared stubs imported from crate::stub::auth_stub
 }
 
 // End of File

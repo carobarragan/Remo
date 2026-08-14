@@ -7,6 +7,7 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 
 use crate::{
+    constant::constants::DB_MAX_CONNECTIONS,
     core::errors::AppError,
     services::intake_service::IntakeService,
     repositories::{
@@ -44,7 +45,7 @@ pub async fn build_pool(database_url: &str) -> Result<PgPool, AppError> {
     // level (`ALTER DATABASE remo SET lc_messages TO 'C'`); a non-superuser role cannot set it
     // per-connection, so it must be a database default.
     match PgPoolOptions::new()
-        .max_connections(5)
+        .max_connections(DB_MAX_CONNECTIONS)
         .connect(database_url)
         .await
     {

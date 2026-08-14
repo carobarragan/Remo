@@ -25,6 +25,17 @@ pub struct OfferRespondResponse {
     pub dispatch_id: Uuid,
 }
 
+/// Maps an [`Offer`] model to its respond response.
+impl From<Offer> for OfferRespondResponse {
+    fn from(offer: Offer) -> Self {
+        Self {
+            offer_id: offer.id,
+            outcome: offer.outcome.as_str().to_string(),
+            dispatch_id: offer.dispatch_id,
+        }
+    }
+}
+
 /// A pending offer visible to the operator, enriched with dispatch details.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PendingOfferResponse {

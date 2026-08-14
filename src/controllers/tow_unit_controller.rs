@@ -3,10 +3,11 @@
 
 use axum::{Json, Router, extract::{Path, State}, http::StatusCode, routing::{post, put}};
 use serde::Deserialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_TOW_UNIT_AVAILABILITY, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS},
+    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_API_V1_TOW_UNIT_AVAILABILITY, PATH_API_V1_TOW_UNIT_POSITION, PATH_TOW_UNIT_AVAILABILITY, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS},
     core::{errors::AppError, require_role::{RequireRole, OnlyTowOperator, TowOperatorOrDispatcher}},
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse, UpdatePositionRequest},
     models::position_models::PositionUpdate,
@@ -23,7 +24,7 @@ pub struct TowUnitState {
 }
 
 /// Request body for the availability toggle endpoint.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct AvailabilityBody {
     /// `true` to mark the operator as available; `false` to go offline.
     pub available: bool,
@@ -67,7 +68,19 @@ pub async fn register_tow_unit(
 /// Broadcasts the new position to any active SSE subscribers.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn update_position(
+#[utoipa::path(
+    put,
+    path = PATH_API_V1_TOW_UNIT_POSITION,
+    request_body = UpdatePositionRequest,
+    responses(
+        (status = OK, description = "Position updated"),
+        (status = NOT_FOUND, description = "Unit not found"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+        (status = INTERNAL_SERVER_ERROR, description = "Update failed")
+    ),
+    tag = "fleet"
+)]
+pub async fn update_position(
     guard: RequireRole<OnlyTowOperator>,
     State(state): State<TowUnitState>,
     Path(id): Path<Uuid>,
@@ -88,7 +101,18 @@ async fn update_position(
 /// Sets the operator availability flag on a tow unit; `204 No Content` on success.
 /// # Errors
 /// [`AppError`] as mapped by the service.
-async fn set_availability(
+#[utoipa::path(
+    put,
+    path = PATH_API_V1_TOW_UNIT_AVAILABILITY,
+    request_body = AvailabilityBody,
+    responses(
+        (status = NO_CONTENT, description = "Availability updated"),
+        (status = NOT_FOUND, description = "Unit not found"),
+        (status = INTERNAL_SERVER_ERROR, description = "Update failed")
+    ),
+    tag = "fleet"
+)]
+pub async fn set_availability(
     State(state): State<TowUnitState>,
     Path(id): Path<Uuid>,
     Json(body): Json<AvailabilityBody>,
@@ -104,15 +128,13 @@ async fn set_availability(
 mod tests {
     use super::*;
     use crate::core::require_role::{RequireRole, TowOperatorOrDispatcher};
-    use crate::dtos::tow_unit_dto::TowUnitResponse;
     use crate::enums::role_enum::Role;
     use crate::services::tow_unit_service::MockTowUnitServiceTrait;
+    use crate::stub::tow_unit_stub::{make_create_tow_unit_request, make_tow_unit_response};
     use axum::response::IntoResponse;
     use std::sync::Arc;
     use tokio::sync::broadcast;
     use uuid::Uuid;
-
-    const STUB_PLATE: &str = "AB123CD";
 
     /// Builds a [`TowUnitState`] with the given mock service and a fresh broadcast channel.
     fn stub_state(mock: MockTowUnitServiceTrait) -> TowUnitState {
@@ -130,12 +152,12 @@ mod tests {
     #[tokio::test]
     async fn when_register_unit_succeeds_should_return_created() {
         let mut mock = MockTowUnitServiceTrait::new();
-        mock.expect_register().return_once(|_, _| Ok(stub_response()));
+        mock.expect_register().return_once(|_, _| Ok(make_tow_unit_response()));
 
         let response = register_tow_unit(
             State(stub_state(mock)),
             stub_auth(Role::TowOperator),
-            Json(stub_request()),
+            Json(make_create_tow_unit_request()),
         )
         .await
         .into_response();
@@ -156,7 +178,7 @@ mod tests {
         let response = register_tow_unit(
             State(stub_state(mock)),
             stub_auth(Role::Dispatcher),
-            Json(stub_request()),
+            Json(make_create_tow_unit_request()),
         )
         .await
         .into_response();
@@ -253,29 +275,6 @@ mod tests {
         RequireRole::stub(Uuid::new_v4(), vec![role])
     }
 
-    /// Builds a [`CreateTowUnitRequest`] stub.
-    fn stub_request() -> CreateTowUnitRequest {
-        CreateTowUnitRequest {
-            plate: STUB_PLATE.to_string(),
-            tow_type: "flatbed".to_string(),
-            capabilities: vec![],
-            lat: -34.6,
-            lon: -58.4,
-        }
-    }
-
-    /// Builds a [`TowUnitResponse`] stub.
-    fn stub_response() -> TowUnitResponse {
-        TowUnitResponse {
-            id: Uuid::new_v4(),
-            plate: STUB_PLATE.to_string(),
-            tow_type: "flatbed".to_string(),
-            capabilities: vec![],
-            lat: -34.6,
-            lon: -58.4,
-            status: "available".to_string(),
-        }
-    }
 }
 
 // End of File
