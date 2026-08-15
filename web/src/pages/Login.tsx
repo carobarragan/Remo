@@ -1,29 +1,55 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import { useLang } from "../i18n";
-import { register } from "../api";
 import { useAuth, roleHome } from "../auth";
+
+type Step = "email" | "code" | "role";
 
 export default function Login() {
   const { t } = useLang();
   const nav = useNavigate();
   const auth = useAuth();
-  const [email, setEmail] = useState("admin@remo.test");
-  const [password, setPassword] = useState("secret12");
+
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [demoRole, setDemoRole] = useState("driver");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
-  async function doLogin() {
+  const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  async function doSendCode(e: React.FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      const user = await auth.login(email, password);
-      setMsg({ kind: "ok", text: t("lg.msgOk") });
-      nav(roleHome(user));
-    } catch (e) {
-      setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+      await auth.sendOtp(email);
+      setStep("code");
+      setMsg({ kind: "ok", text: `${t("lg.codeSent")} ${email}` });
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doVerify() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const fullCode = code.join("");
+      const { needsRole } = await auth.verifyOtp(email, fullCode);
+      if (needsRole) {
+        setStep("role");
+        setMsg(null);
+      } else {
+        setMsg({ kind: "ok", text: t("lg.msgOk") });
+        if (auth.user) nav(roleHome(auth.user));
+      }
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
@@ -33,14 +59,39 @@ export default function Login() {
     setBusy(true);
     setMsg(null);
     try {
-      await register(email, password, demoRole);
-      const user = await auth.login(email, password);
+      const user = await auth.completeRegistration(email, demoRole);
       setMsg({ kind: "ok", text: t("lg.msgOk") });
       nav(roleHome(user));
-    } catch (e) {
-      setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  function handleCodeChange(index: number, value: string) {
+    if (!/^\d*$/.test(value)) return;
+    const next = [...code];
+    next[index] = value.slice(-1);
+    setCode(next);
+    if (value && index < 5) {
+      codeRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleCodeKeyDown(index: number, e: React.KeyboardEvent) {
+    if (e.key === "Backspace" && !code[index] && index > 0) {
+      codeRefs.current[index - 1]?.focus();
+    }
+  }
+
+  function handleCodePaste(e: React.ClipboardEvent) {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasted.length === 6) {
+      e.preventDefault();
+      const next = pasted.split("");
+      setCode(next);
+      codeRefs.current[5]?.focus();
     }
   }
 
@@ -71,32 +122,61 @@ export default function Login() {
             <h1>{t("lg.title")}</h1>
             <p className="sub">{t("lg.subtitle")}</p>
 
-            <form onSubmit={(e) => { e.preventDefault(); doLogin(); }}>
-              <div className="field">
-                <label className="lbl" htmlFor="email">{t("lg.email")}</label>
-                <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nombre@organizacion.com" />
-              </div>
-              <div className="field">
-                <div className="frow">
-                  <label className="lbl" htmlFor="pass">{t("lg.pass")}</label>
-                  <a className="small" href="#">{t("lg.forgot")}</a>
+            {step === "email" && (
+              <form onSubmit={doSendCode}>
+                <div className="field">
+                  <label className="lbl" htmlFor="email">{t("lg.email")}</label>
+                  <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nombre@organizacion.com" />
                 </div>
-                <input id="pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••" />
+                <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "..." : t("lg.sendCode")}</button>
+              </form>
+            )}
+
+            {step === "code" && (
+              <div>
+                <div className="field">
+                  <label className="lbl">{t("lg.code")}</label>
+                  <div className="otp-inputs" onPaste={handleCodePaste}>
+                    {code.map((digit, i) => (
+                      <input
+                        key={i}
+                        ref={(el) => { codeRefs.current[i] = el; }}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleCodeChange(i, e.target.value)}
+                        onKeyDown={(e) => handleCodeKeyDown(i, e)}
+                        className="otp-digit"
+                        autoFocus={i === 0}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <button type="button" className="btn btn-primary" onClick={doVerify} disabled={busy || code.join("").length < 6}>
+                  {busy ? "..." : t("lg.verify")}
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={doSendCode} disabled={busy}>
+                  {t("lg.resend")}
+                </button>
               </div>
-              <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "…" : t("lg.signin")}</button>
-            </form>
+            )}
 
-            <div className="sep">{t("lg.sep")}</div>
-
-            <div className="field">
-              <label className="lbl" htmlFor="demo-role">{t("lg.roleLabel")}</label>
-              <select id="demo-role" value={demoRole} onChange={(e) => setDemoRole(e.target.value)}>
-                <option value="driver">{t("lg.roleDriver")}</option>
-                <option value="tow_operator">{t("lg.roleTowOp")}</option>
-                <option value="dispatcher">{t("lg.roleDispatcher")}</option>
-              </select>
-            </div>
-            <button type="button" className="btn btn-ghost" onClick={doRegister} disabled={busy}>{t("lg.createDemo")}</button>
+            {step === "role" && (
+              <div>
+                <div className="field">
+                  <label className="lbl" htmlFor="demo-role">{t("lg.chooseRole")}</label>
+                  <select id="demo-role" value={demoRole} onChange={(e) => setDemoRole(e.target.value)}>
+                    <option value="driver">{t("lg.roleDriver")}</option>
+                    <option value="tow_operator">{t("lg.roleTowOp")}</option>
+                    <option value="dispatcher">{t("lg.roleDispatcher")}</option>
+                  </select>
+                </div>
+                <button type="button" className="btn btn-primary" onClick={doRegister} disabled={busy}>
+                  {busy ? "..." : t("lg.createAccount")}
+                </button>
+              </div>
+            )}
 
             {msg && <p className={`msg ${msg.kind}`}>{msg.text}</p>}
 

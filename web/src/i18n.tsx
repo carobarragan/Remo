@@ -61,6 +61,8 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.navGoogle": "Google Maps", "ms.navWaze": "Waze",
     "ms.activeService": "Servicio activo",
     "lg.roleLabel": "Rol de demo", "lg.roleDriver": "Conductor", "lg.roleTowOp": "Grúero", "lg.roleDispatcher": "Despachante",
+    "lg.sendCode": "Enviar codigo", "lg.codeSent": "Te enviamos un codigo a", "lg.code": "Codigo de verificacion",
+    "lg.verify": "Verificar", "lg.resend": "Reenviar codigo", "lg.chooseRole": "Elegi tu rol", "lg.createAccount": "Crear cuenta",
 
     // Console
     "co.title": "Operaciones y balance", "co.subtitle": "Todos los despachos, su cumplimiento de SLA y el costo por aseguradora.",
@@ -157,6 +159,8 @@ const STRINGS: Record<Lang, Dict> = {
     "ms.navGoogle": "Google Maps", "ms.navWaze": "Waze",
     "ms.activeService": "Active service",
     "lg.roleLabel": "Demo role", "lg.roleDriver": "Driver", "lg.roleTowOp": "Tow operator", "lg.roleDispatcher": "Dispatcher",
+    "lg.sendCode": "Send code", "lg.codeSent": "We sent a code to", "lg.code": "Verification code",
+    "lg.verify": "Verify", "lg.resend": "Resend code", "lg.chooseRole": "Choose your role", "lg.createAccount": "Create account",
 
     "co.title": "Operations & balance", "co.subtitle": "Every dispatch, its SLA compliance, and cost per insurer.",
     "co.period": "Last 30 days", "co.orgLabel": "Organization",

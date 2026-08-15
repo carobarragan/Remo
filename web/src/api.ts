@@ -74,21 +74,35 @@ function authHeaders(): Record<string, string> {
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
-/** POST /auth/register — creates a user with the given role. */
-export async function register(email: string, password: string, role: string): Promise<void> {
-  await req<unknown>("/auth/register", {
+/** POST /auth/otp/send -- requests a code for the given email. */
+export async function sendOtp(email: string): Promise<void> {
+  await req<unknown>("/auth/otp/send", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email }),
   });
 }
 
-/** POST /auth/login — stores and returns the bearer token. */
-export async function login(email: string, password: string): Promise<TokenResponse> {
-  const data = await req<TokenResponse>("/auth/login", {
+export interface OtpVerifyResponse {
+  token?: TokenResponse;
+  needs_role: boolean;
+}
+
+/** POST /auth/otp/verify -- verifies a code. */
+export async function verifyOtp(email: string, code: string): Promise<OtpVerifyResponse> {
+  return req<OtpVerifyResponse>("/auth/otp/verify", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, code }),
+  });
+}
+
+/** POST /auth/otp/register -- completes registration after OTP verification. */
+export async function completeRegistration(email: string, role: string): Promise<TokenResponse> {
+  const data = await req<TokenResponse>("/auth/otp/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, role }),
   });
   setToken(data.token);
   return data;

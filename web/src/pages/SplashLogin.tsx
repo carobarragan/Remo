@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
-import { register } from "../api";
 import { useAuth, roleHome } from "../auth";
 
 type Phase = "logo" | "name" | "form";
+type Step = "email" | "code" | "role";
 
 export default function SplashLogin() {
   const { t } = useLang();
@@ -12,47 +12,62 @@ export default function SplashLogin() {
   const auth = useAuth();
 
   const [phase, setPhase] = useState<Phase>("logo");
+  const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPass, setShowPass] = useState(false);
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [demoRole, setDemoRole] = useState("driver");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
-  // Session redirect — skip splash entirely if user is already logged in
+  const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // Session redirect
   useEffect(() => {
-    if (auth.user) {
-      nav(roleHome(auth.user), { replace: true });
-    }
+    if (auth.user) nav(roleHome(auth.user), { replace: true });
   }, [auth.user, nav]);
 
-  // Phase state machine — logo → name at 2.5s, name → form at 3.5s
+  // Phase state machine
   useEffect(() => {
     if (auth.user) return;
-
     const t1 = setTimeout(() => setPhase("name"), 2500);
     const t2 = setTimeout(() => setPhase("form"), 3500);
-
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [auth.user]);
 
   function skipToForm() {
     if (phase !== "form") setPhase("form");
   }
 
-  async function doLogin(e: React.FormEvent) {
+  async function doSendCode(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      const user = await auth.login(email, password);
-      setMsg({ kind: "ok", text: t("lg.msgOk") });
-      nav(roleHome(user));
-    } catch (e) {
-      setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+      await auth.sendOtp(email);
+      setStep("code");
+      setMsg({ kind: "ok", text: `${t("lg.codeSent")} ${email}` });
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doVerify() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const fullCode = code.join("");
+      const { needsRole } = await auth.verifyOtp(email, fullCode);
+      if (needsRole) {
+        setStep("role");
+        setMsg(null);
+      } else {
+        setMsg({ kind: "ok", text: t("lg.msgOk") });
+        if (auth.user) nav(roleHome(auth.user));
+      }
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
@@ -62,14 +77,39 @@ export default function SplashLogin() {
     setBusy(true);
     setMsg(null);
     try {
-      await register(email, password, demoRole);
-      const user = await auth.login(email, password);
+      const user = await auth.completeRegistration(email, demoRole);
       setMsg({ kind: "ok", text: t("lg.msgOk") });
       nav(roleHome(user));
-    } catch (e) {
-      setMsg({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+    } catch (err) {
+      setMsg({ kind: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  function handleCodeChange(index: number, value: string) {
+    if (!/^\d*$/.test(value)) return;
+    const next = [...code];
+    next[index] = value.slice(-1);
+    setCode(next);
+    if (value && index < 5) {
+      codeRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleCodeKeyDown(index: number, e: React.KeyboardEvent) {
+    if (e.key === "Backspace" && !code[index] && index > 0) {
+      codeRefs.current[index - 1]?.focus();
+    }
+  }
+
+  async function handleCodePaste(e: React.ClipboardEvent) {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasted.length === 6) {
+      e.preventDefault();
+      const next = pasted.split("");
+      setCode(next);
+      codeRefs.current[5]?.focus();
     }
   }
 
@@ -90,75 +130,79 @@ export default function SplashLogin() {
             <h1>{t("lg.title")}</h1>
             <p className="splash-sub">{t("lg.subtitle")}</p>
 
-            <form onSubmit={doLogin}>
-              <div className="field">
-                <label className="lbl" htmlFor="email">{t("lg.email")}</label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nombre@organizacion.com"
-                />
-              </div>
-              <div className="field">
-                <div className="frow">
-                  <label className="lbl" htmlFor="pass">{t("lg.pass")}</label>
-                  <a className="small" href="#">{t("lg.forgot")}</a>
-                </div>
-                <div className="input-eye">
+            {step === "email" && (
+              <form onSubmit={doSendCode}>
+                <div className="field">
+                  <label className="lbl" htmlFor="email">{t("lg.email")}</label>
                   <input
-                    id="pass"
-                    type={showPass ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••"
+                    id="email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nombre@organizacion.com"
                   />
-                  <button
-                    type="button"
-                    className="eye-toggle"
-                    onClick={() => setShowPass(!showPass)}
-                    aria-label={showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  >
-                    {showPass ? (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/>
-                        <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    ) : (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                    )}
-                  </button>
                 </div>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                  {busy ? "..." : t("lg.sendCode")}
+                </button>
+              </form>
+            )}
+
+            {step === "code" && (
+              <div>
+                <div className="field">
+                  <label className="lbl">{t("lg.code")}</label>
+                  <div className="otp-inputs" onPaste={handleCodePaste}>
+                    {code.map((digit, i) => (
+                      <input
+                        key={i}
+                        ref={(el) => { codeRefs.current[i] = el; }}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleCodeChange(i, e.target.value)}
+                        onKeyDown={(e) => handleCodeKeyDown(i, e)}
+                        className="otp-digit"
+                        autoFocus={i === 0}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={doVerify}
+                  disabled={busy || code.join("").length < 6}
+                >
+                  {busy ? "..." : t("lg.verify")}
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={doSendCode} disabled={busy}>
+                  {t("lg.resend")}
+                </button>
               </div>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? "…" : t("lg.signin")}
-              </button>
-            </form>
+            )}
 
-            <div className="sep">{t("lg.sep")}</div>
-
-            <div className="field">
-              <label className="lbl" htmlFor="demo-role">{t("lg.roleLabel")}</label>
-              <select
-                id="demo-role"
-                value={demoRole}
-                onChange={(e) => setDemoRole(e.target.value)}
-              >
-                <option value="driver">{t("lg.roleDriver")}</option>
-                <option value="tow_operator">{t("lg.roleTowOp")}</option>
-                <option value="dispatcher">{t("lg.roleDispatcher")}</option>
-              </select>
-            </div>
-            <button type="button" className="btn btn-ghost" onClick={doRegister} disabled={busy}>
-              {t("lg.createDemo")}
-            </button>
+            {step === "role" && (
+              <div>
+                <div className="field">
+                  <label className="lbl" htmlFor="demo-role">{t("lg.chooseRole")}</label>
+                  <select
+                    id="demo-role"
+                    value={demoRole}
+                    onChange={(e) => setDemoRole(e.target.value)}
+                  >
+                    <option value="driver">{t("lg.roleDriver")}</option>
+                    <option value="tow_operator">{t("lg.roleTowOp")}</option>
+                    <option value="dispatcher">{t("lg.roleDispatcher")}</option>
+                  </select>
+                </div>
+                <button type="button" className="btn btn-primary" onClick={doRegister} disabled={busy}>
+                  {busy ? "..." : t("lg.createAccount")}
+                </button>
+              </div>
+            )}
 
             {msg && <p className={`msg ${msg.kind}`}>{msg.text}</p>}
 

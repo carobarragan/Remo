@@ -1,6 +1,11 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
-import { login as apiLogin, getToken, clearToken } from "./api";
+import {
+  sendOtp as apiSendOtp,
+  verifyOtp as apiVerifyOtp,
+  completeRegistration as apiCompleteRegistration,
+  getToken, clearToken,
+} from "./api";
 
 export interface ParsedToken {
   userId: string;
@@ -33,7 +38,9 @@ export function roleHome(user: ParsedToken): string {
 
 interface AuthCtx {
   user: ParsedToken | null;
-  login: (email: string, password: string) => Promise<ParsedToken>;
+  sendOtp: (email: string) => Promise<void>;
+  verifyOtp: (email: string, code: string) => Promise<{ needsRole: boolean }>;
+  completeRegistration: (email: string, role: string) => Promise<ParsedToken>;
   logout: () => void;
   hasRole: (role: string) => boolean;
 }
@@ -46,8 +53,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return t ? parseToken(t) : null;
   });
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await apiLogin(email, password);
+  const sendOtp = useCallback(async (email: string) => {
+    await apiSendOtp(email);
+  }, []);
+
+  const verifyOtp = useCallback(async (email: string, code: string) => {
+    const res = await apiVerifyOtp(email, code);
+    if (res.token) {
+      const parsed = parseToken(res.token.token);
+      setUser(parsed);
+      if (!parsed) throw new Error("Invalid token received");
+    }
+    return { needsRole: res.needs_role };
+  }, []);
+
+  const completeRegistration = useCallback(async (email: string, role: string) => {
+    const res = await apiCompleteRegistration(email, role);
     const parsed = parseToken(res.token);
     setUser(parsed);
     if (!parsed) throw new Error("Invalid token received");
@@ -64,7 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user]
   );
 
-  return <Ctx.Provider value={{ user, login, logout, hasRole }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, sendOtp, verifyOtp, completeRegistration, logout, hasRole }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth(): AuthCtx {
