@@ -51,6 +51,15 @@ pub const DEFAULT_ALLOWED_ORIGIN: &str = "http://localhost:5173";
 /// Default simulated unit count.
 pub const DEFAULT_SIM_UNIT_COUNT: &str = "3";
 
+/// OTP code lifetime in seconds (10 minutes).
+pub const OTP_TTL_SECS: u64 = 600;
+
+/// Maximum verification attempts per OTP code.
+pub const OTP_MAX_ATTEMPTS: u8 = 3;
+
+/// Number of digits in the OTP code.
+pub const OTP_CODE_LEN: u32 = 6;
+
 /// Maximum database connections in the pool.
 pub const DB_MAX_CONNECTIONS: u32 = 5;
 
@@ -113,6 +122,15 @@ pub const PATH_LOGIN: &str = "/login";
 
 /// Current-user route, relative to the auth router.
 pub const PATH_ME: &str = "/me";
+
+/// OTP send route, relative to the auth router.
+pub const PATH_OTP_SEND: &str = "/otp/send";
+
+/// OTP verify route, relative to the auth router.
+pub const PATH_OTP_VERIFY: &str = "/otp/verify";
+
+/// OTP register route, relative to the auth router.
+pub const PATH_OTP_REGISTER: &str = "/otp/register";
 
 /// Candidates route for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_CANDIDATES: &str = "/dispatches/:id/candidates";
@@ -184,6 +202,15 @@ pub const PATH_API_V1_AUTH_LOGIN: &str = "/api/v1/auth/login";
 
 /// Full current-user path for the OpenAPI docs.
 pub const PATH_API_V1_AUTH_ME: &str = "/api/v1/auth/me";
+
+/// Full OTP send path for the OpenAPI docs.
+pub const PATH_API_V1_AUTH_OTP_SEND: &str = "/api/v1/auth/otp/send";
+
+/// Full OTP verify path for the OpenAPI docs.
+pub const PATH_API_V1_AUTH_OTP_VERIFY: &str = "/api/v1/auth/otp/verify";
+
+/// Full OTP register path for the OpenAPI docs.
+pub const PATH_API_V1_AUTH_OTP_REGISTER: &str = "/api/v1/auth/otp/register";
 
 /// Full candidates path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCH_CANDIDATES: &str = "/api/v1/dispatches/{id}/candidates";
