@@ -114,12 +114,6 @@ pub const PATH_TOW_UNIT_AVAILABILITY: &str = "/tow-units/:id/availability";
 /// Auth router mount prefix (relative routes live below it).
 pub const PATH_API_V1_AUTH: &str = "/api/v1/auth";
 
-/// Register route, relative to the auth router.
-pub const PATH_REGISTER: &str = "/register";
-
-/// Login route, relative to the auth router.
-pub const PATH_LOGIN: &str = "/login";
-
 /// Current-user route, relative to the auth router.
 pub const PATH_ME: &str = "/me";
 
@@ -193,12 +187,6 @@ pub const PATH_API_V1_TOW_UNIT_POSITION: &str = "/api/v1/tow-units/{id}/position
 
 /// Full tow-unit availability path for the OpenAPI docs.
 pub const PATH_API_V1_TOW_UNIT_AVAILABILITY: &str = "/api/v1/tow-units/{id}/availability";
-
-/// Full register path for the OpenAPI docs.
-pub const PATH_API_V1_AUTH_REGISTER: &str = "/api/v1/auth/register";
-
-/// Full login path for the OpenAPI docs.
-pub const PATH_API_V1_AUTH_LOGIN: &str = "/api/v1/auth/login";
 
 /// Full current-user path for the OpenAPI docs.
 pub const PATH_API_V1_AUTH_ME: &str = "/api/v1/auth/me";

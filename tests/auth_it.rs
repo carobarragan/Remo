@@ -205,11 +205,7 @@ impl MatchingServiceTrait for UnusedMatchingService {
 /// so tests can read `last_code()`.
 fn app_with_otp() -> (Router, Arc<OtpService>) {
     let user_repo: DynUserRepository = Arc::new(FakeUserRepository::default());
-    let auth: DynAuthService = Arc::new(AuthService::new(
-        user_repo.clone(),
-        STUB_SECRET.to_string(),
-        3600,
-    ));
+    let auth: DynAuthService = Arc::new(AuthService::new(user_repo.clone()));
     let otp_svc = Arc::new(OtpService::new(
         user_repo.clone(),
         STUB_SECRET.to_string(),

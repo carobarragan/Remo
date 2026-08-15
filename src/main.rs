@@ -142,7 +142,7 @@ async fn main() {
     let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let review = build_review_service(pool.clone());
     let review_state = ReviewState { service: review };
-    let auth = build_auth_service(pool.clone(), config.jwt_secret.clone(), config.jwt_ttl_secs);
+    let auth = build_auth_service(pool.clone());
     let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
     let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());

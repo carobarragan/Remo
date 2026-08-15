@@ -70,14 +70,10 @@ pub fn build_dispatch_service(pool: PgPool) -> DynDispatchService {
     )
 }
 
-/// Builds the auth service from the pool and JWT settings.
+/// Builds the auth service from the pool.
 #[must_use]
-pub fn build_auth_service(pool: PgPool, jwt_secret: String, jwt_ttl_secs: i64) -> DynAuthService {
-    Arc::new(AuthService::new(
-        Arc::new(PgUserRepository::new(pool)),
-        jwt_secret,
-        jwt_ttl_secs,
-    ))
+pub fn build_auth_service(pool: PgPool) -> DynAuthService {
+    Arc::new(AuthService::new(Arc::new(PgUserRepository::new(pool))))
 }
 
 /// Builds the OTP service from the pool and JWT settings.
