@@ -24,6 +24,7 @@ use crate::{
         intake_service::{DynIntakeService, IntakeService},
         matching_service::{DynMatchingService, MatchingService},
         offer_service::{DynOfferService, OfferService},
+        otp_service::{DynOtpService, OtpService},
         review_service::{DynReviewService, ReviewService},
         route_engine::{DynRouteEngine, HaversineRouteEngine, OsrmRouteEngine},
         tow_unit_service::{DynTowUnitService, TowUnitService},
@@ -73,6 +74,16 @@ pub fn build_dispatch_service(pool: PgPool) -> DynDispatchService {
 #[must_use]
 pub fn build_auth_service(pool: PgPool, jwt_secret: String, jwt_ttl_secs: i64) -> DynAuthService {
     Arc::new(AuthService::new(
+        Arc::new(PgUserRepository::new(pool)),
+        jwt_secret,
+        jwt_ttl_secs,
+    ))
+}
+
+/// Builds the OTP service from the pool and JWT settings.
+#[must_use]
+pub fn build_otp_service(pool: PgPool, jwt_secret: String, jwt_ttl_secs: i64) -> DynOtpService {
+    Arc::new(OtpService::new(
         Arc::new(PgUserRepository::new(pool)),
         jwt_secret,
         jwt_ttl_secs,

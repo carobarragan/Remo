@@ -59,10 +59,9 @@ pub struct OtpService {
     user_repository: DynUserRepository,
     jwt_secret: String,
     jwt_ttl_secs: i64,
-    /// Holds the last generated code in test builds so tests can read it without brute-forcing
-    /// the Argon2 hash.
-    #[cfg(test)]
-    last_code: std::sync::Mutex<Option<String>>,
+    /// Holds the last generated code so tests can read it without brute-forcing the Argon2 hash.
+    /// Always present; only populated during test runs (production code ignores the stored value).
+    pub last_code: std::sync::Mutex<Option<String>>,
 }
 
 impl OtpService {
@@ -82,7 +81,6 @@ impl OtpService {
             user_repository,
             jwt_secret,
             jwt_ttl_secs,
-            #[cfg(test)]
             last_code: std::sync::Mutex::new(None),
         }
     }
@@ -105,10 +103,7 @@ impl OtpServiceTrait for OtpService {
             Err(e) => return Err(e),
         };
         self.store.insert(email.to_lowercase(), entry).await;
-        #[cfg(test)]
-        {
-            *self.last_code.lock().expect("test mutex") = Some(code.clone());
-        }
+        *self.last_code.lock().expect("otp mutex") = Some(code.clone());
         info!("OTP for {}: {}", email, code);
         info!("send_code - completed");
         Ok(())

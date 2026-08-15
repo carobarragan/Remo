@@ -27,7 +27,9 @@ use remo::{
         RATE_MATCHING_PER_SECOND,
     },
     controllers::{
-        auth_controller, dispatch_controller, intake_controller,
+        auth_controller,
+        auth_controller::AuthRouterState,
+        dispatch_controller, intake_controller,
         intake_controller::IntakeState, matching_controller, offer_controller,
         review_controller,
         review_controller::ReviewState,
@@ -41,8 +43,8 @@ use remo::{
         config::Config,
         wiring::{
             build_auth_service, build_dispatch_service, build_intake_service,
-            build_matching_service_with_osrm, build_offer_service_with_osrm, build_pool,
-            build_review_service, build_tow_unit_service, init_tracing,
+            build_matching_service_with_osrm, build_offer_service_with_osrm, build_otp_service,
+            build_pool, build_review_service, build_tow_unit_service, init_tracing,
         },
     },
     models::position_models::PositionUpdate,
@@ -140,7 +142,9 @@ async fn main() {
     let offer = build_offer_service_with_osrm(pool.clone(), config.osrm_url.clone());
     let review = build_review_service(pool.clone());
     let review_state = ReviewState { service: review };
-    let auth = build_auth_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
+    let auth = build_auth_service(pool.clone(), config.jwt_secret.clone(), config.jwt_ttl_secs);
+    let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs);
+    let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());
     let intake_state = IntakeState { service: intake };
 
@@ -189,7 +193,7 @@ async fn main() {
         .nest(
             PATH_API_V1_AUTH,
             auth_controller::router()
-                .with_state(auth)
+                .with_state(auth_state)
                 .layer(GovernorLayer {
                     config: governor_config,
                 }),

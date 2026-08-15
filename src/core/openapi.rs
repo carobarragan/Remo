@@ -15,9 +15,10 @@ use utoipa::OpenApi;
     ),
     paths(
         // auth
-        crate::controllers::auth_controller::register,
-        crate::controllers::auth_controller::login,
         crate::controllers::auth_controller::me,
+        crate::controllers::auth_controller::otp_send,
+        crate::controllers::auth_controller::otp_verify,
+        crate::controllers::auth_controller::otp_register,
         // dispatches
         crate::controllers::dispatch_controller::create_dispatch,
         crate::controllers::dispatch_controller::get_dispatch,
@@ -43,10 +44,12 @@ use utoipa::OpenApi;
     ),
     components(schemas(
         // auth
-        crate::dtos::auth_dto::RegisterRequest,
-        crate::dtos::auth_dto::LoginRequest,
         crate::dtos::auth_dto::TokenResponse,
         crate::dtos::auth_dto::UserResponse,
+        crate::dtos::otp_dto::OtpSendRequest,
+        crate::dtos::otp_dto::OtpVerifyRequest,
+        crate::dtos::otp_dto::OtpRegisterRequest,
+        crate::dtos::otp_dto::OtpVerifyResponse,
         // dispatch
         crate::dtos::dispatch_dto::CreateDispatchRequest,
         crate::dtos::dispatch_dto::DispatchResponse,

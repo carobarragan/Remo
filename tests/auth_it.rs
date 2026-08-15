@@ -1,6 +1,6 @@
 //! tests/auth_it.rs
-//! End-to-end auth test over an in-memory fake user store: register → login → me, plus a
-//! protected route rejecting an anonymous request. Real hashing and JWT, no database. See 4.2.
+//! End-to-end auth test over an in-memory fake user store: OTP register → verify → me, plus a
+//! protected route rejecting an anonymous request. Real hashing and JWT, no database.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -19,10 +19,10 @@ use uuid::Uuid;
 
 use remo::{
     constant::constants::{
-        PATH_API_V1, PATH_API_V1_AUTH, PATH_API_V1_AUTH_LOGIN, PATH_API_V1_AUTH_ME,
-        PATH_API_V1_AUTH_REGISTER, PATH_API_V1_DISPATCHES,
+        PATH_API_V1, PATH_API_V1_AUTH, PATH_API_V1_AUTH_ME, PATH_API_V1_AUTH_OTP_REGISTER,
+        PATH_API_V1_AUTH_OTP_SEND, PATH_API_V1_AUTH_OTP_VERIFY, PATH_API_V1_DISPATCHES,
     },
-    controllers::{auth_controller, dispatch_controller, matching_controller},
+    controllers::{auth_controller, auth_controller::AuthRouterState, dispatch_controller, matching_controller},
     core::{access_scope::AccessScope, auth_user::AuthState, errors::AppError},
     dtos::matching_dto::CandidateResponse,
     enums::{dispatch_status_enum::DispatchStatus, role_enum::Role},
@@ -40,18 +40,17 @@ use remo::{
         auth_service::{AuthService, DynAuthService},
         dispatch_service::{DispatchService, DynDispatchService},
         matching_service::{DynMatchingService, MatchingServiceTrait},
+        otp_service::{DynOtpService, OtpService},
     },
 };
 
 const STUB_SECRET: &str = "test-secret-value";
 const STUB_EMAIL: &str = "a@b.com";
-const STUB_REGISTER_JSON: &str = r#"{"email":"a@b.com","password":"secret12","role":"driver"}"#;
-const STUB_LOGIN_JSON: &str = r#"{"email":"a@b.com","password":"secret12"}"#;
 const STUB_CONTENT_TYPE: &str = "content-type";
 const STUB_JSON_MIME: &str = "application/json";
 const STUB_AUTHORIZATION: &str = "authorization";
 
-/// In-memory user store backing the real [`AuthService`].
+/// In-memory user store backing the real [`AuthService`] and [`OtpService`].
 #[derive(Default)]
 struct FakeUserRepository {
     users: Mutex<Vec<User>>,
@@ -201,15 +200,23 @@ impl MatchingServiceTrait for UnusedMatchingService {
     }
 }
 
-/// Builds the full router: real auth service over the fake user store, plus the protected
-/// dispatch routes and the shared auth-state extension.
-fn app() -> Router {
+/// Builds the full router: real auth + OTP services over the fake user store, plus the protected
+/// dispatch routes and the shared auth-state extension. Returns the router and the OTP service
+/// so tests can read `last_code()`.
+fn app_with_otp() -> (Router, Arc<OtpService>) {
     let user_repo: DynUserRepository = Arc::new(FakeUserRepository::default());
     let auth: DynAuthService = Arc::new(AuthService::new(
         user_repo.clone(),
         STUB_SECRET.to_string(),
         3600,
     ));
+    let otp_svc = Arc::new(OtpService::new(
+        user_repo.clone(),
+        STUB_SECRET.to_string(),
+        3600,
+    ));
+    let otp: DynOtpService = otp_svc.clone();
+    let auth_state = AuthRouterState { auth, otp };
     let dispatch: DynDispatchService = Arc::new(DispatchService::new(
         Arc::new(UnusedDispatchRepository),
         Arc::new(UnusedVehicleRepository),
@@ -218,13 +225,14 @@ fn app() -> Router {
     let api = dispatch_controller::router()
         .with_state(dispatch)
         .merge(matching_controller::router().with_state(matching));
-    Router::new()
+    let router = Router::new()
         .nest(PATH_API_V1, api)
-        .nest(PATH_API_V1_AUTH, auth_controller::router().with_state(auth))
+        .nest(PATH_API_V1_AUTH, auth_controller::router().with_state(auth_state))
         .layer(Extension(user_repo))
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: STUB_SECRET.to_string(),
-        })))
+        })));
+    (router, otp_svc)
 }
 
 /// Reads a JSON response body into a `serde_json::Value`.
@@ -234,37 +242,75 @@ async fn json_body(response: axum::response::Response) -> serde_json::Value {
 }
 
 /// Posts a JSON body to `uri` and returns the response.
-async fn post_json(app: &Router, uri: &str, body: &'static str) -> axum::response::Response {
+async fn post_json(app: &Router, uri: &str, body: &str) -> axum::response::Response {
     app.clone()
         .oneshot(
             Request::builder()
                 .method("POST")
                 .uri(uri)
                 .header(STUB_CONTENT_TYPE, STUB_JSON_MIME)
-                .body(Body::from(body))
+                .body(Body::from(body.to_owned()))
                 .unwrap(),
         )
         .await
         .unwrap()
 }
 
+/// Sends an OTP to `email`, verifies it (new user flow), and registers with `role`.
+/// Returns the bearer token string.
+async fn register_via_otp(app: &Router, otp_svc: &OtpService, email: &str, role: &str) -> String {
+    // Step 1: send code
+    let send = post_json(app, PATH_API_V1_AUTH_OTP_SEND, &format!(r#"{{"email":"{email}"}}"#)).await;
+    assert_eq!(StatusCode::OK, send.status());
+    let code = otp_svc.last_code.lock().unwrap().clone().expect("code was set");
+    // Step 2: verify code — marks cache entry as verified=true, returns needs_role:true for new user
+    let verify = post_json(
+        app,
+        PATH_API_V1_AUTH_OTP_VERIFY,
+        &format!(r#"{{"email":"{email}","code":"{code}"}}"#),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, verify.status());
+    // Step 3: register with role — reads the verified cache entry
+    let reg = post_json(
+        app,
+        PATH_API_V1_AUTH_OTP_REGISTER,
+        &format!(r#"{{"email":"{email}","role":"{role}"}}"#),
+    )
+    .await;
+    assert_eq!(StatusCode::CREATED, reg.status());
+    json_body(reg).await["token"].as_str().unwrap().to_string()
+}
+
+/// Logs in an already-registered user via OTP verify. Returns the bearer token string.
+async fn login_via_otp(app: &Router, otp_svc: &OtpService, email: &str) -> String {
+    let send = post_json(app, PATH_API_V1_AUTH_OTP_SEND, &format!(r#"{{"email":"{email}"}}"#)).await;
+    assert_eq!(StatusCode::OK, send.status());
+    let code = otp_svc.last_code.lock().unwrap().clone().expect("code was set");
+    let verify = post_json(
+        app,
+        PATH_API_V1_AUTH_OTP_VERIFY,
+        &format!(r#"{{"email":"{email}","code":"{code}"}}"#),
+    )
+    .await;
+    assert_eq!(StatusCode::OK, verify.status());
+    // OtpVerifyResponse: { token: { token: "...", token_type: "Bearer", ... }, needs_role: false }
+    json_body(verify).await["token"]["token"].as_str().unwrap().to_string()
+}
+
 /// Scenario:
-/// A user registers, then logs in with the same credentials
+/// A user registers via OTP, then logs in again via OTP verify
 /// Expectation:
-/// Register returns 201 with the email; login returns 200 with a non-empty token
+/// Register returns 201 with a token; verify returns 200 with a non-empty token
 #[tokio::test]
 async fn when_registering_then_logging_in_should_return_token() {
-    let app = app();
+    let (app, otp_svc) = app_with_otp();
 
-    let registered = post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
-    assert_eq!(StatusCode::CREATED, registered.status());
-    assert_eq!(STUB_EMAIL, json_body(registered).await["email"]);
+    let token = register_via_otp(&app, &otp_svc, STUB_EMAIL, "driver").await;
+    assert!(!token.is_empty());
 
-    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
-    assert_eq!(StatusCode::OK, logged_in.status());
-    let body = json_body(logged_in).await;
-    assert_eq!("Bearer", body["token_type"]);
-    assert!(!body["token"].as_str().unwrap().is_empty());
+    let login_token = login_via_otp(&app, &otp_svc, STUB_EMAIL).await;
+    assert!(!login_token.is_empty());
 }
 
 /// Scenario:
@@ -273,13 +319,8 @@ async fn when_registering_then_logging_in_should_return_token() {
 /// The response is 200 with the caller's email
 #[tokio::test]
 async fn when_calling_me_with_token_should_return_current_user() {
-    let app = app();
-    post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
-    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
-    let token = json_body(logged_in).await["token"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let (app, otp_svc) = app_with_otp();
+    let token = register_via_otp(&app, &otp_svc, STUB_EMAIL, "driver").await;
 
     let me = app
         .oneshot(
@@ -303,7 +344,8 @@ async fn when_calling_me_with_token_should_return_current_user() {
 /// The response is 401 Unauthorized
 #[tokio::test]
 async fn when_calling_protected_route_without_token_should_return_unauthorized() {
-    let response = app()
+    let (app, _) = app_with_otp();
+    let response = app
         .oneshot(
             Request::builder()
                 .method("GET")
@@ -323,13 +365,8 @@ async fn when_calling_protected_route_without_token_should_return_unauthorized()
 /// The response is 403 Forbidden
 #[tokio::test]
 async fn when_driver_calls_dispatcher_endpoint_should_return_forbidden() {
-    let app = app();
-    post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
-    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
-    let token = json_body(logged_in).await["token"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let (app, otp_svc) = app_with_otp();
+    let token = register_via_otp(&app, &otp_svc, STUB_EMAIL, "driver").await;
 
     let response = app
         .oneshot(
@@ -352,13 +389,8 @@ async fn when_driver_calls_dispatcher_endpoint_should_return_forbidden() {
 /// The response is NOT 401 or 403 (the role check passes; a 500 from the stub repo is expected)
 #[tokio::test]
 async fn when_driver_calls_dispatch_endpoint_should_pass_role_check() {
-    let app = app();
-    post_json(&app, PATH_API_V1_AUTH_REGISTER, STUB_REGISTER_JSON).await;
-    let logged_in = post_json(&app, PATH_API_V1_AUTH_LOGIN, STUB_LOGIN_JSON).await;
-    let token = json_body(logged_in).await["token"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let (app, otp_svc) = app_with_otp();
+    let token = register_via_otp(&app, &otp_svc, STUB_EMAIL, "driver").await;
 
     let response = app
         .oneshot(
