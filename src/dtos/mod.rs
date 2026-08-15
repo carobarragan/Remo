@@ -2,6 +2,7 @@
 //! Data Transfer Objects: the request/response shapes the API speaks.
 
 pub mod auth_dto;
+pub mod otp_dto;
 pub mod dispatch_dto;
 pub mod intake_dto;
 pub mod matching_dto;
