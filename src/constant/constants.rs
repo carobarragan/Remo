@@ -25,6 +25,15 @@ pub const ENV_OSRM_URL: &str = "OSRM_URL";
 /// Environment variable for the Gemini API key (LLM intake).
 pub const ENV_GEMINI_API_KEY: &str = "GEMINI_API_KEY";
 
+/// Environment variable for the Resend API key (OTP email delivery).
+pub const ENV_RESEND_API_KEY: &str = "RESEND_API_KEY";
+
+/// Resend API endpoint for sending emails.
+pub const RESEND_API_URL: &str = "https://api.resend.com/emails";
+
+/// Default sender address (Resend free-tier shared domain).
+pub const RESEND_FROM: &str = "Remo <onboarding@resend.dev>";
+
 /// Environment variable for the PORT (injected by Render in production).
 pub const ENV_PORT: &str = "PORT";
 

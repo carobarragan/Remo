@@ -76,13 +76,19 @@ pub fn build_auth_service(pool: PgPool) -> DynAuthService {
     Arc::new(AuthService::new(Arc::new(PgUserRepository::new(pool))))
 }
 
-/// Builds the OTP service from the pool and JWT settings.
+/// Builds the OTP service from the pool, JWT settings, and optional Resend API key.
 #[must_use]
-pub fn build_otp_service(pool: PgPool, jwt_secret: String, jwt_ttl_secs: i64) -> DynOtpService {
+pub fn build_otp_service(
+    pool: PgPool,
+    jwt_secret: String,
+    jwt_ttl_secs: i64,
+    resend_api_key: Option<String>,
+) -> DynOtpService {
     Arc::new(OtpService::new(
         Arc::new(PgUserRepository::new(pool)),
         jwt_secret,
         jwt_ttl_secs,
+        resend_api_key,
     ))
 }
 

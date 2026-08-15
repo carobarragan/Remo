@@ -210,6 +210,7 @@ fn app_with_otp() -> (Router, Arc<OtpService>) {
         user_repo.clone(),
         STUB_SECRET.to_string(),
         3600,
+        None,
     ));
     let otp: DynOtpService = otp_svc.clone();
     let auth_state = AuthRouterState { auth, otp };

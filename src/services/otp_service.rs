@@ -10,7 +10,7 @@ use rand::Rng;
 use tracing::{debug, error, info, warn};
 
 use crate::{
-    constant::constants::{OTP_CODE_LEN, OTP_MAX_ATTEMPTS, OTP_TTL_SECS},
+    constant::constants::{OTP_CODE_LEN, OTP_MAX_ATTEMPTS, OTP_TTL_SECS, RESEND_API_URL, RESEND_FROM},
     core::{errors::AppError, jwt::issue_token},
     dtos::{auth_dto::TokenResponse, otp_dto::OtpVerifyResponse},
     enums::role_enum::Role,
@@ -59,6 +59,8 @@ pub struct OtpService {
     user_repository: DynUserRepository,
     jwt_secret: String,
     jwt_ttl_secs: i64,
+    /// Resend API key. When `Some`, codes are emailed via Resend; otherwise logged to console.
+    resend_api_key: Option<String>,
     /// Holds the last generated code so tests can read it without brute-forcing the Argon2 hash.
     /// Always present; only populated during test runs (production code ignores the stored value).
     pub last_code: std::sync::Mutex<Option<String>>,
@@ -71,6 +73,7 @@ impl OtpService {
         user_repository: DynUserRepository,
         jwt_secret: String,
         jwt_ttl_secs: i64,
+        resend_api_key: Option<String>,
     ) -> Self {
         let store = Cache::builder()
             .time_to_live(std::time::Duration::from_secs(OTP_TTL_SECS))
@@ -81,6 +84,7 @@ impl OtpService {
             user_repository,
             jwt_secret,
             jwt_ttl_secs,
+            resend_api_key,
             last_code: std::sync::Mutex::new(None),
         }
     }
@@ -109,7 +113,13 @@ impl OtpServiceTrait for OtpService {
                 error!("send_code - last_code mutex poisoned");
             }
         }
-        info!("OTP for {}: {}", email, code);
+        match self.deliver_code(email, &code).await {
+            Ok(()) => {}
+            Err(e) => {
+                warn!("send_code - email delivery failed, code logged to console: {e}");
+                info!("OTP for {}: {}", email, code);
+            }
+        }
         info!("send_code - completed");
         Ok(())
     }
@@ -184,6 +194,51 @@ impl OtpServiceTrait for OtpService {
 
 /// Private methods -- each a single step of the public orchestrators above.
 impl OtpService {
+    /// Sends the OTP code via Resend email or falls back to console logging.
+    async fn deliver_code(&self, email: &str, code: &str) -> Result<(), AppError> {
+        match &self.resend_api_key {
+            Some(api_key) => {
+                let body = serde_json::json!({
+                    "from": RESEND_FROM,
+                    "to": [email],
+                    "subject": "Tu código de acceso a Remo",
+                    "html": format!(
+                        "<h2>Tu código de verificación</h2><p style=\"font-size:32px;letter-spacing:8px;font-weight:bold\">{code}</p><p>Este código expira en 10 minutos.</p>"
+                    )
+                });
+                let response = match reqwest::Client::new()
+                    .post(RESEND_API_URL)
+                    .header("Authorization", format!("Bearer {api_key}"))
+                    .json(&body)
+                    .send()
+                    .await
+                {
+                    Ok(r) => r,
+                    Err(e) => {
+                        error!("deliver_code - request failed: {e}");
+                        return Err(AppError::Internal(format!("email send failed: {e}")));
+                    }
+                };
+                match response.status().is_success() {
+                    true => {
+                        info!("deliver_code - email sent to <redacted>");
+                        Ok(())
+                    }
+                    false => {
+                        let status = response.status();
+                        let text = response.text().await.unwrap_or_default();
+                        error!("deliver_code - Resend API error {status}: {text}");
+                        Err(AppError::Internal(format!("Resend API error: {status}")))
+                    }
+                }
+            }
+            None => {
+                info!("OTP for {}: {}", email, code);
+                Ok(())
+            }
+        }
+    }
+
     /// Hashes the code and builds an [`OtpEntry`].
     fn build_entry(&self, code: &str) -> Result<OtpEntry, AppError> {
         let code_hash = match hash_password(code) {
@@ -393,7 +448,7 @@ mod tests {
     #[tokio::test]
     async fn when_send_code_with_valid_email_should_succeed() {
         let repo = MockUserRepository::new();
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         let result = svc.send_code(STUB_EMAIL).await;
 
@@ -407,7 +462,7 @@ mod tests {
     #[tokio::test]
     async fn when_send_code_with_invalid_email_should_bad_request() {
         let repo = MockUserRepository::new();
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         let result = svc.send_code("not-an-email").await;
 
@@ -425,7 +480,7 @@ mod tests {
             .return_once(|email| Ok(Some(make_user(email))));
         repo.expect_find_roles()
             .return_once(|uid| Ok(vec![make_role(uid, Role::Driver)]));
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         let code = extract_code(&svc);
@@ -443,7 +498,7 @@ mod tests {
     async fn when_verify_with_correct_code_new_user_should_return_needs_role() {
         let mut repo = MockUserRepository::new();
         repo.expect_find_by_email().return_once(|_| Ok(None));
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         let code = extract_code(&svc);
@@ -460,7 +515,7 @@ mod tests {
     #[tokio::test]
     async fn when_verify_with_wrong_code_should_unauthorized() {
         let repo = MockUserRepository::new();
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         let result = svc.verify_code(STUB_EMAIL, "000000").await;
@@ -475,7 +530,7 @@ mod tests {
     #[tokio::test]
     async fn when_verify_exceeds_max_attempts_should_invalidate() {
         let repo = MockUserRepository::new();
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         // Exhaust attempts
@@ -495,7 +550,7 @@ mod tests {
     #[tokio::test]
     async fn when_register_without_verified_otp_should_bad_request() {
         let repo = MockUserRepository::new();
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         let result = svc.register_verified(STUB_EMAIL, "driver").await;
 
@@ -516,7 +571,7 @@ mod tests {
             .return_once(|u| Ok(make_user(&u.email)));
         repo.expect_add_role()
             .return_once(|uid, role, _| Ok(make_role(uid, role)));
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         let code = extract_code(&svc);
@@ -535,7 +590,7 @@ mod tests {
     async fn when_register_with_unknown_role_should_bad_request() {
         let mut repo = MockUserRepository::new();
         repo.expect_find_by_email().returning(|_| Ok(None));
-        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600);
+        let svc = OtpService::new(Arc::new(repo), STUB_SECRET.to_string(), 3600, None);
 
         svc.send_code(STUB_EMAIL).await.unwrap();
         let code = extract_code(&svc);

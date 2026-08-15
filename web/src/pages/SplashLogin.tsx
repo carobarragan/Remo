@@ -143,8 +143,8 @@ export default function SplashLogin() {
                     placeholder="nombre@organizacion.com"
                   />
                 </div>
-                <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {busy ? "..." : t("lg.sendCode")}
+                <button type="submit" className={`btn btn-primary${busy ? " btn-busy" : ""}`} disabled={busy} aria-label={t("lg.sendCode")}>
+                  {!busy && t("lg.sendCode")}
                 </button>
               </form>
             )}
@@ -170,17 +170,20 @@ export default function SplashLogin() {
                     ))}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={doVerify}
-                  disabled={busy || code.join("").length < 6}
-                >
-                  {busy ? "..." : t("lg.verify")}
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={doSendCode} disabled={busy}>
-                  {t("lg.resend")}
-                </button>
+                <div className="otp-actions">
+                  <button
+                    type="button"
+                    className={`btn btn-primary${busy ? " btn-busy" : ""}`}
+                    onClick={doVerify}
+                    disabled={busy || code.join("").length < 6}
+                    aria-label={t("lg.verify")}
+                  >
+                    {!busy && t("lg.verify")}
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={doSendCode} disabled={busy}>
+                    {t("lg.resend")}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -198,8 +201,8 @@ export default function SplashLogin() {
                     <option value="dispatcher">{t("lg.roleDispatcher")}</option>
                   </select>
                 </div>
-                <button type="button" className="btn btn-primary" onClick={doRegister} disabled={busy}>
-                  {busy ? "..." : t("lg.createAccount")}
+                <button type="button" className={`btn btn-primary${busy ? " btn-busy" : ""}`} onClick={doRegister} disabled={busy} aria-label={t("lg.createAccount")}>
+                  {!busy && t("lg.createAccount")}
                 </button>
               </div>
             )}

@@ -6,7 +6,7 @@ use crate::{
     constant::constants::{
         DEFAULT_ALLOWED_ORIGIN, DEFAULT_BIND_ADDR, DEFAULT_BIND_HOST, DEFAULT_JWT_TTL_SECS,
         ENV_ALLOWED_ORIGIN, ENV_BIND_ADDR, ENV_DATABASE_URL, ENV_GEMINI_API_KEY, ENV_JWT_SECRET,
-        ENV_JWT_TTL_SECONDS, ENV_OSRM_URL, ENV_PORT,
+        ENV_JWT_TTL_SECONDS, ENV_OSRM_URL, ENV_PORT, ENV_RESEND_API_KEY,
     },
     core::errors::AppError,
 };
@@ -28,6 +28,8 @@ pub struct Config {
     pub osrm_url: Option<String>,
     /// Gemini API key for LLM intake. If absent, the intake endpoint returns 503.
     pub gemini_api_key: Option<String>,
+    /// Resend API key for OTP email delivery. If absent, codes are logged to console.
+    pub resend_api_key: Option<String>,
 }
 
 impl Config {
@@ -66,6 +68,7 @@ impl Config {
             .unwrap_or_else(|_| DEFAULT_ALLOWED_ORIGIN.to_string());
         let osrm_url = std::env::var(ENV_OSRM_URL).ok();
         let gemini_api_key = std::env::var(ENV_GEMINI_API_KEY).ok();
+        let resend_api_key = std::env::var(ENV_RESEND_API_KEY).ok();
         Ok(Self {
             database_url,
             bind_addr,
@@ -74,6 +77,7 @@ impl Config {
             allowed_origin,
             osrm_url,
             gemini_api_key,
+            resend_api_key,
         })
     }
 }
