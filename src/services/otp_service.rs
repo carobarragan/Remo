@@ -103,7 +103,12 @@ impl OtpServiceTrait for OtpService {
             Err(e) => return Err(e),
         };
         self.store.insert(email.to_lowercase(), entry).await;
-        *self.last_code.lock().expect("otp mutex") = Some(code.clone());
+        match self.last_code.lock() {
+            Ok(mut guard) => *guard = Some(code.clone()),
+            Err(_) => {
+                error!("send_code - last_code mutex poisoned");
+            }
+        }
         info!("OTP for {}: {}", email, code);
         info!("send_code - completed");
         Ok(())
