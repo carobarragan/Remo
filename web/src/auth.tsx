@@ -50,7 +50,13 @@ const Ctx = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ParsedToken | null>(() => {
     const t = getToken();
-    return t ? parseToken(t) : null;
+    if (!t) return null;
+    const parsed = parseToken(t);
+    if (!parsed || parsed.exp * 1000 < Date.now()) {
+      clearToken();
+      return null;
+    }
+    return parsed;
   });
 
   const sendOtp = useCallback(async (email: string) => {
