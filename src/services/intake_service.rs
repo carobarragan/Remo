@@ -15,7 +15,7 @@ use crate::services::conversation_store::ConversationStore;
 use crate::services::gemini_client::{extract_parts, DynGeminiClient};
 use crate::services::geocoder;
 
-const MAX_FOLLOWUPS: usize = 2;
+const MAX_FOLLOWUPS: usize = 8;
 
 /// Business logic for the conversational intake flow.
 #[cfg_attr(test, mockall::automock)]

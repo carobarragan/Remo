@@ -20,11 +20,13 @@ export async function sendOtp(email: string): Promise<void> {
 }
 
 export async function verifyOtp(email: string, code: string): Promise<OtpVerifyResponse> {
-  return req<OtpVerifyResponse>("/auth/otp/verify", {
+  const data = await req<OtpVerifyResponse>("/auth/otp/verify", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, code }),
   });
+  if (data.token) setToken(data.token.token);
+  return data;
 }
 
 export async function completeRegistration(email: string, role: string): Promise<TokenResponse> {

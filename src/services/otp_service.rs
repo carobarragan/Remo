@@ -10,7 +10,7 @@ use rand::Rng;
 use tracing::{debug, error, info, warn};
 
 use crate::{
-    constant::constants::{OTP_CODE_LEN, OTP_MAX_ATTEMPTS, OTP_TTL_SECS, RESEND_API_URL, RESEND_FROM},
+    constant::constants::{MASTER_EMAIL, OTP_CODE_LEN, OTP_MAX_ATTEMPTS, OTP_TTL_SECS, RESEND_API_URL, RESEND_FROM},
     core::{errors::AppError, jwt::issue_token},
     dtos::{auth_dto::TokenResponse, otp_dto::OtpVerifyResponse},
     enums::role_enum::Role,
@@ -297,7 +297,33 @@ impl OtpService {
                         return Err(e);
                     }
                 };
-                let role_list: Vec<Role> = roles.iter().map(|g| g.role).collect();
+                let mut role_list: Vec<Role> = roles.iter().map(|g| g.role).collect();
+
+                // Master email: ensure all roles are assigned
+                match key == MASTER_EMAIL {
+                    true => {
+                        let all_roles = [Role::Driver, Role::Dispatcher, Role::TowOperator];
+                        for r in &all_roles {
+                            match role_list.contains(r) {
+                                false => {
+                                    match self.user_repository.add_role(user.id, *r, None).await {
+                                        Ok(_) => {
+                                            info!("resolve_user - master: added missing role {r:?}");
+                                            role_list.push(*r);
+                                        }
+                                        Err(e) => {
+                                            error!("resolve_user - master: add_role {r:?} failed: {e:?}");
+                                            return Err(e);
+                                        }
+                                    }
+                                }
+                                true => {}
+                            }
+                        }
+                    }
+                    false => {}
+                }
+
                 let token_str = match issue_token(&self.jwt_secret, self.jwt_ttl_secs, user.id, &role_list) {
                     Ok(t) => t,
                     Err(e) => {
@@ -371,6 +397,7 @@ impl OtpService {
     }
 
     /// Creates the user with an empty password hash, assigns the role, and issues a JWT.
+    /// Master email gets all roles.
     async fn create_user_and_issue_token(
         &self,
         email: &str,
@@ -390,14 +417,34 @@ impl OtpService {
                 return Err(e);
             }
         };
-        match self.user_repository.add_role(user.id, role, None).await {
-            Ok(_) => {}
-            Err(e) => {
-                error!("create_user_and_issue_token - add_role failed: {e:?}");
-                return Err(e);
+        let is_master = email.to_lowercase() == MASTER_EMAIL;
+        let token_roles: Vec<Role> = match is_master {
+            true => {
+                let all_roles = [Role::Driver, Role::Dispatcher, Role::TowOperator];
+                for r in &all_roles {
+                    match self.user_repository.add_role(user.id, *r, None).await {
+                        Ok(_) => {}
+                        Err(e) => {
+                            error!("create_user_and_issue_token - add_role {r:?} failed: {e:?}");
+                            return Err(e);
+                        }
+                    }
+                }
+                info!("create_user_and_issue_token - master email, assigned all roles");
+                all_roles.to_vec()
             }
-        }
-        match issue_token(&self.jwt_secret, self.jwt_ttl_secs, user.id, &[role]) {
+            false => {
+                match self.user_repository.add_role(user.id, role, None).await {
+                    Ok(_) => {}
+                    Err(e) => {
+                        error!("create_user_and_issue_token - add_role failed: {e:?}");
+                        return Err(e);
+                    }
+                }
+                vec![role]
+            }
+        };
+        match issue_token(&self.jwt_secret, self.jwt_ttl_secs, user.id, &token_roles) {
             Ok(token) => Ok(TokenResponse {
                 token,
                 token_type: "Bearer".to_string(),

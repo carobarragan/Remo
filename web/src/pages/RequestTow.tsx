@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -11,6 +12,7 @@ import {
   type CandidateResponse, type DispatchResponse, type IntakeEvent,
   type CreateDispatchBody,
 } from "../api";
+import { getToken } from "../api/client";
 
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -89,6 +91,9 @@ export default function RequestTow() {
   const [candErr, setCandErr] = useState("");
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsErr, setGpsErr] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [showLocPicker, setShowLocPicker] = useState(false);
+  const [fetchingGps, setFetchingGps] = useState(false);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -146,6 +151,7 @@ export default function RequestTow() {
             case "question":
               setConversationId(event.conversation_id);
               setMessages((prev) => [...prev, { role: "assistant", text: event.text }]);
+              if (/ubica|d[oó]nde|localiz/i.test(event.text)) setShowLocPicker(true);
               break;
             case "complete":
               setServiceRequest(event.request);
@@ -178,6 +184,32 @@ export default function RequestTow() {
     }
   }
 
+  // ── Location picker ─────────────────────────────────────────────
+  function sendGpsLocation() {
+    if (fetchingGps) return;
+    setFetchingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(4);
+        const lon = pos.coords.longitude.toFixed(4);
+        setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setShowLocPicker(false);
+        setFetchingGps(false);
+        sendMessage(`Mi ubicacion actual: ${lat}, ${lon}`);
+      },
+      () => {
+        setFetchingGps(false);
+        sendMessage("No pude obtener mi ubicacion por GPS");
+      }
+    );
+  }
+
+  function chooseTypeLocation() {
+    setShowLocPicker(false);
+    setTextInput("");
+    // Focus the input - user types the address
+  }
+
   // ── Chat functions ───────────────────────────────────────────────
   async function sendMessage(text: string) {
     const hasImage = !!pendingImage;
@@ -205,6 +237,7 @@ export default function RequestTow() {
             case "question":
               setConversationId(event.conversation_id);
               setMessages((prev) => [...prev, { role: "assistant", text: event.text }]);
+              if (/ubica|d[oó]nde|localiz/i.test(event.text)) setShowLocPicker(true);
               break;
             case "complete":
               setServiceRequest(event.request);
@@ -239,6 +272,11 @@ export default function RequestTow() {
 
   async function handleConfirm() {
     if (!serviceRequest) return;
+    if (!getToken()) {
+      setNeedsLogin(true);
+      return;
+    }
+    setNeedsLogin(false);
     setConfirming(true);
     try {
       const dispatch = await createDispatch(serviceRequest as CreateDispatchBody);
@@ -307,17 +345,50 @@ export default function RequestTow() {
 
         {/* ── Chat Mode ──────────────────────────────── */}
         {mode === "chat" && !result && (
-          <div className="rq-chat wrap">
+          <div className="rq-chat">
             <div className="rq-chat-prompt">
+              <div className="rq-ai-header">
+                <div className="rq-ai-avatar">AI</div>
+                <div className="rq-ai-meta">
+                  <span className="rq-ai-name">Remo Asistente</span>
+                  <span className="rq-ai-status">
+                    <span className="rq-ai-status-dot" />
+                    en linea
+                  </span>
+                </div>
+              </div>
+
               <div className="rq-messages">
-                {messages.map((m, i) => (
-                  <div key={i} className={`rq-msg rq-msg--${m.role}`}>
-                    {m.text}
-                    {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
-                  </div>
-                ))}
+                <AnimatePresence initial={false}>
+                  {messages.map((m, i) => (
+                    <motion.div
+                      key={i}
+                      className={`rq-msg rq-msg--${m.role}`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      {m.text}
+                      {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+                {processing && (
+                  <motion.div
+                    className="rq-msg rq-msg--thinking"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    <div className="rq-typing">
+                      <span className="rq-typing-dot" />
+                      <span className="rq-typing-dot" />
+                      <span className="rq-typing-dot" />
+                    </div>
+                  </motion.div>
+                )}
                 <div ref={messagesEndRef} />
               </div>
+
               <input
                 ref={fileRef}
                 type="file"
@@ -326,66 +397,133 @@ export default function RequestTow() {
                 style={{ display: "none" }}
                 onChange={handlePhoto}
               />
-              <div className="rq-input-bar">
+
+              <AnimatePresence>
+                {showLocPicker && !processing && (
+                  <motion.div
+                    className="rq-loc-picker"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 12 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <span className="rq-loc-picker__label">Como queres compartir tu ubicacion?</span>
+                    <div className="rq-loc-picker__options">
+                      <button
+                        type="button"
+                        className="rq-loc-picker__btn rq-loc-picker__btn--gps"
+                        onClick={sendGpsLocation}
+                        disabled={fetchingGps}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                        </svg>
+                        {fetchingGps ? "Obteniendo..." : "Ubicacion actual"}
+                      </button>
+                      <button
+                        type="button"
+                        className="rq-loc-picker__btn rq-loc-picker__btn--type"
+                        onClick={chooseTypeLocation}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 7h16M4 12h10M4 17h12"/>
+                        </svg>
+                        Escribir direccion
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="rq-input-dock">
+                <div className="rq-input-bar">
+                  <button
+                    type="button"
+                    className="rq-input-icon"
+                    aria-label="Adjuntar foto"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={processing}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                  </button>
+                  <input
+                    type="text"
+                    placeholder="Escribi tu mensaje..."
+                    value={textInput}
+                    onChange={(e) => setTextInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
+                    disabled={processing}
+                  />
+                  <VoiceInput onResult={sendMessage} disabled={processing} />
+                  <button
+                    type="button"
+                    className="rq-input-send"
+                    onClick={() => sendMessage(textInput)}
+                    disabled={processing || !textInput.trim()}
+                    aria-label="Enviar"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"/>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                  </button>
+                </div>
                 <button
                   type="button"
-                  className="rq-input-icon"
-                  aria-label="Adjuntar foto"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={processing}
+                  className="rq-link-form"
+                  onClick={() => setMode("form")}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                    <circle cx="12" cy="13" r="4"/>
-                  </svg>
-                </button>
-                <input
-                  type="text"
-                  placeholder="Escribí o usá el mic..."
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
-                  disabled={processing}
-                />
-                <VoiceInput onResult={sendMessage} disabled={processing} />
-                <button
-                  type="button"
-                  className="rq-input-send"
-                  onClick={() => sendMessage(textInput)}
-                  disabled={processing || !textInput.trim()}
-                  aria-label="Enviar"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"/>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                  </svg>
+                  formulario manual
                 </button>
               </div>
-              <button
-                type="button"
-                className="rq-link-form"
-                onClick={() => setMode("form")}
-              >
-                Prefiero completar el formulario
-              </button>
             </div>
           </div>
         )}
 
         {/* ── Streaming Mode ─────────────────────────── */}
         {mode === "streaming" && !result && (
-          <div className="rq-streaming wrap">
+          <div className="rq-streaming">
+            <div className="rq-ai-header">
+              <div className="rq-ai-avatar">AI</div>
+              <div className="rq-ai-meta">
+                <span className="rq-ai-name">Remo Asistente</span>
+                <span className="rq-ai-status">
+                  <span className="rq-ai-status-dot" />
+                  {processing ? "procesando" : "en linea"}
+                </span>
+              </div>
+            </div>
+
             <div className="rq-messages">
-              {messages.map((m, i) => (
-                <div key={i} className={`rq-msg rq-msg--${m.role}`}>
-                  {m.text}
-                  {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
-                </div>
-              ))}
+              <AnimatePresence initial={false}>
+                {messages.map((m, i) => (
+                  <motion.div
+                    key={i}
+                    className={`rq-msg rq-msg--${m.role}`}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {m.text}
+                    {m.imageUrl && <img src={m.imageUrl} alt="uploaded" className="rq-msg__img" />}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
               {processing && (
-                <div className="rq-msg rq-msg--assistant rq-msg--thinking">
-                  Procesando...
-                </div>
+                <motion.div
+                  className="rq-msg rq-msg--thinking"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                >
+                  <div className="rq-typing">
+                    <span className="rq-typing-dot" />
+                    <span className="rq-typing-dot" />
+                    <span className="rq-typing-dot" />
+                  </div>
+                </motion.div>
               )}
               <div ref={messagesEndRef} />
             </div>
@@ -397,20 +535,70 @@ export default function RequestTow() {
               confirming={confirming}
             />
 
-            {/* If question arrived, show input for reply */}
+            {needsLogin && (
+              <motion.div
+                className="rq-login-prompt"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <p>Para confirmar el despacho necesitas iniciar sesion.</p>
+                <a href="/login?redirect=/request" className="rq-login-link">Iniciar sesion</a>
+              </motion.div>
+            )}
+
             {!processing && !serviceRequest && conversationId && (
-              <div className="rq-chat-text rq-chat-reply">
-                <input
-                  type="text"
-                  placeholder="Respondé acá..."
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
-                />
-                <button type="button" onClick={() => sendMessage(textInput)} disabled={!textInput.trim()}>
-                  Enviar
-                </button>
-              </div>
+              <>
+                <AnimatePresence>
+                  {showLocPicker && (
+                    <motion.div
+                      className="rq-loc-picker"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 12 }}
+                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <span className="rq-loc-picker__label">Como queres compartir tu ubicacion?</span>
+                      <div className="rq-loc-picker__options">
+                        <button
+                          type="button"
+                          className="rq-loc-picker__btn rq-loc-picker__btn--gps"
+                          onClick={sendGpsLocation}
+                          disabled={fetchingGps}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                          </svg>
+                          {fetchingGps ? "Obteniendo..." : "Ubicacion actual"}
+                        </button>
+                        <button
+                          type="button"
+                          className="rq-loc-picker__btn rq-loc-picker__btn--type"
+                          onClick={chooseTypeLocation}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 7h16M4 12h10M4 17h12"/>
+                          </svg>
+                          Escribir direccion
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <div className="rq-input-dock">
+                  <div className="rq-chat-text rq-chat-reply">
+                    <input
+                      type="text"
+                      placeholder={showLocPicker ? "Escribi la direccion..." : "Responde aca..."}
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && sendMessage(textInput)}
+                    />
+                    <button type="button" onClick={() => sendMessage(textInput)} disabled={!textInput.trim()}>
+                      Enviar
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
 
             {err && <p className="msg error">{err}</p>}

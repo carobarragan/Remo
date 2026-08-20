@@ -9,7 +9,8 @@ export async function req<T>(path: string, init: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, init);
   if (res.status === 401) {
     clearToken();
-    window.location.href = "/login";
+    const redirect = encodeURIComponent(window.location.pathname);
+    window.location.href = `/login?redirect=${redirect}&expired=1`;
     throw new Error("session expired");
   }
   const text = await res.text();

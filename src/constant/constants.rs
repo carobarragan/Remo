@@ -51,14 +51,17 @@ pub const DEFAULT_BIND_ADDR: &str = "127.0.0.1:8080";
 /// Default production bind host (used when `PORT` is set but `BIND_ADDR` is not).
 pub const DEFAULT_BIND_HOST: &str = "0.0.0.0";
 
-/// Default JWT lifetime in seconds (15 minutes).
-pub const DEFAULT_JWT_TTL_SECS: i64 = 900;
+/// Default JWT lifetime in seconds (24 hours).
+pub const DEFAULT_JWT_TTL_SECS: i64 = 86_400;
 
 /// Default allowed CORS origin (Vite dev server).
 pub const DEFAULT_ALLOWED_ORIGIN: &str = "http://localhost:5173";
 
 /// Default simulated unit count.
 pub const DEFAULT_SIM_UNIT_COUNT: &str = "3";
+
+/// Master email: gets all roles automatically.
+pub const MASTER_EMAIL: &str = "caro_barragan@live.com.ar";
 
 /// OTP code lifetime in seconds (10 minutes).
 pub const OTP_TTL_SECS: u64 = 600;

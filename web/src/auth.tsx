@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import {
   sendOtp as apiSendOtp,
   verifyOtp as apiVerifyOtp,
@@ -28,6 +28,10 @@ export function parseToken(token: string): ParsedToken | null {
   }
 }
 
+export function isMaster(user: ParsedToken): boolean {
+  return user.roles.length >= 3;
+}
+
 export function roleHome(user: ParsedToken): string {
   const r = user.roles;
   if (r.includes("dispatcher")) return "/console";
@@ -39,7 +43,7 @@ export function roleHome(user: ParsedToken): string {
 interface AuthCtx {
   user: ParsedToken | null;
   sendOtp: (email: string) => Promise<void>;
-  verifyOtp: (email: string, code: string) => Promise<{ needsRole: boolean }>;
+  verifyOtp: (email: string, code: string) => Promise<{ needsRole: boolean; user: ParsedToken | null }>;
   completeRegistration: (email: string, role: string) => Promise<ParsedToken>;
   logout: () => void;
   hasRole: (role: string) => boolean;
@@ -65,12 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyOtp = useCallback(async (email: string, code: string) => {
     const res = await apiVerifyOtp(email, code);
+    let parsed: ParsedToken | null = null;
     if (res.token) {
-      const parsed = parseToken(res.token.token);
+      parsed = parseToken(res.token.token);
       setUser(parsed);
       if (!parsed) throw new Error("Invalid token received");
     }
-    return { needsRole: res.needs_role };
+    return { needsRole: res.needs_role, user: parsed };
   }, []);
 
   const completeRegistration = useCallback(async (email: string, role: string) => {
@@ -106,7 +111,11 @@ export function useAuth(): AuthCtx {
 
 export function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!user) {
+    const redirect = encodeURIComponent(location.pathname);
+    return <Navigate to={`/login?redirect=${redirect}&expired=1`} replace />;
+  }
   const allowed = roles.some((r) => user.roles.includes(r));
   if (!allowed) return <Navigate to={roleHome(user)} replace />;
   return <>{children}</>;

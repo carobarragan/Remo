@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../i18n";
 import { feedbackChat, createReview, type IntakeMessage } from "../api";
 import ReactionCards from "./ReactionCards";
@@ -21,10 +22,15 @@ interface Props {
   onComplete?: () => void;
 }
 
+const msgVariant = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0 },
+};
+
 export default function ReviewChat({ dispatchId, unitId, onComplete }: Props) {
   const { t } = useLang();
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: "assistant", text: "Hola! Contanos como te fue con el servicio. Tu opinion nos ayuda a mejorar." },
+    { role: "assistant", text: "Contanos como te fue con el servicio. Tu opinion nos ayuda a mejorar." },
   ]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -68,19 +74,19 @@ export default function ReviewChat({ dispatchId, unitId, onComplete }: Props) {
           setExtractedReview(data);
           setMessages((prev) => [
             ...prev,
-            { role: "assistant", text: "Gracias! Revisa tu opinion antes de enviarla." },
+            { role: "assistant", text: "Revisa tu opinion antes de enviarla." },
           ]);
         } else if (ev.type === "error") {
           setMessages((prev) => [
             ...prev,
-            { role: "assistant", text: "Algo salio mal. Podes enviar tu opinion igual con las reactions de abajo." },
+            { role: "assistant", text: "Algo salio mal. Podes enviar tu opinion con las reactions de abajo." },
           ]);
         }
       });
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: "Ups, hubo un problema. Podes enviar tu opinion con las reactions." },
+        { role: "assistant", text: "Hubo un problema. Podes enviar tu opinion con las reactions." },
       ]);
     } finally {
       setProcessing(false);
@@ -117,7 +123,6 @@ export default function ReviewChat({ dispatchId, unitId, onComplete }: Props) {
       setSubmitted(true);
       onComplete?.();
     } catch {
-      // ignore submit errors silently — show a fallback message
       setMessages((prev) => [...prev, { role: "assistant", text: "No se pudo guardar. Intenta de nuevo." }]);
     } finally {
       setSubmitting(false);
@@ -126,24 +131,47 @@ export default function ReviewChat({ dispatchId, unitId, onComplete }: Props) {
 
   if (submitted) {
     return (
-      <div className="review-chat">
-        <p style={{ textAlign: "center", color: "var(--ok)", fontWeight: 600 }}>
-          Gracias por tu opinion!
+      <motion.div
+        className="review-chat"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+      >
+        <p style={{ textAlign: "center", color: "var(--ok)", fontWeight: 600, fontFamily: "var(--font-mono)", fontSize: "13px", letterSpacing: "0.06em" }}>
+          Opinion registrada
         </p>
-      </div>
+      </motion.div>
     );
   }
 
   return (
     <div className="review-chat">
       <div className="review-chat__messages">
-        {messages.map((m, i) => (
-          <div key={i} className={`rq-msg rq-msg--${m.role}`}>
-            {m.text}
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {messages.map((m, i) => (
+            <motion.div
+              key={i}
+              className={`rq-msg rq-msg--${m.role}`}
+              variants={msgVariant}
+              initial="hidden"
+              animate="visible"
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {m.text}
+            </motion.div>
+          ))}
+        </AnimatePresence>
         {processing && (
-          <div className="rq-msg rq-msg--assistant rq-msg--thinking">Procesando...</div>
+          <motion.div
+            className="rq-msg rq-msg--assistant rq-msg--thinking"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <div className="rq-typing">
+              <span className="rq-typing-dot" />
+              <span className="rq-typing-dot" />
+              <span className="rq-typing-dot" />
+            </div>
+          </motion.div>
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -168,16 +196,22 @@ export default function ReviewChat({ dispatchId, unitId, onComplete }: Props) {
 
       <ReactionCards selected={selectedReactions} onToggle={toggleReaction} />
 
-      {(selectedReactions.length > 0 || extractedReview) && (
-        <button
-          type="button"
-          className="review-chat__submit rq-submit"
-          onClick={handleSubmit}
-          disabled={submitting}
-        >
-          {submitting ? "Enviando..." : t("fb.submit")}
-        </button>
-      )}
+      <AnimatePresence>
+        {(selectedReactions.length > 0 || extractedReview) && (
+          <motion.button
+            type="button"
+            className="review-chat__submit rq-submit"
+            onClick={handleSubmit}
+            disabled={submitting}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            whileTap={{ scale: 0.96 }}
+          >
+            {submitting ? "Enviando..." : t("fb.submit")}
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -9,7 +9,7 @@ use tracing::{debug, error, info, warn};
 
 use crate::core::errors::AppError;
 
-const GEMINI_MODEL: &str = "gemini-2.0-flash";
+const GEMINI_MODEL: &str = "gemini-3.6-flash";
 const GEMINI_API_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
 
 /// Business logic for calling the Gemini generative AI API.
