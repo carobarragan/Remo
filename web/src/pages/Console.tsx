@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import Header from "../components/Header";
 import { useToast } from "../components/Toast";
 import { useLang } from "../i18n";
+import { useAuth } from "../auth";
 import { accounting, balance } from "../data";
 import {
   fetchDispatches,
@@ -22,31 +23,16 @@ import MoodGauge from "../components/MoodGauge";
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const STATUS_CLASS: Record<string, string> = {
-  requested: "live",
-  offered: "live",
-  assigned: "live",
-  on_route: "live",
-  on_site: "live",
-  towing: "live",
-  delivered: "ok",
-  entered_shop: "ok",
-  exited_shop: "ok",
-  cancelled: "off",
-  unserviceable: "off",
+  requested: "live", offered: "live", assigned: "live",
+  on_route: "live", on_site: "live", towing: "live",
+  delivered: "ok", entered_shop: "ok", exited_shop: "ok",
+  cancelled: "off", unserviceable: "off",
 };
 
 const STATUS_PRIORITY: Record<string, number> = {
-  requested: 0,
-  offered: 1,
-  assigned: 2,
-  on_route: 3,
-  on_site: 4,
-  towing: 5,
-  delivered: 6,
-  entered_shop: 7,
-  exited_shop: 8,
-  cancelled: 9,
-  unserviceable: 10,
+  requested: 0, offered: 1, assigned: 2, on_route: 3,
+  on_site: 4, towing: 5, delivered: 6, entered_shop: 7,
+  exited_shop: 8, cancelled: 9, unserviceable: 10,
 };
 
 const CANCELLABLE = new Set([
@@ -62,7 +48,7 @@ function elapsed(ms: number): string {
 }
 
 /* ── Animated counter ── */
-function AnimatedNumber({ value, className }: { value: number; className?: string }) {
+function AnimN({ value, className }: { value: number; className?: string }) {
   const [display, setDisplay] = useState(0);
   const prevRef = useRef(0);
 
@@ -71,16 +57,14 @@ function AnimatedNumber({ value, className }: { value: number; className?: strin
     const to = value;
     prevRef.current = value;
     if (from === to) { setDisplay(to); return; }
-
-    const duration = 800;
+    const duration = 1200;
     const start = performance.now();
     let raf: number;
-
     function tick(now: number) {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(from + (to - from) * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
+      const p = Math.min((now - start) / duration, 1);
+      const e = 1 - Math.pow(1 - p, 4);
+      setDisplay(Math.round(from + (to - from) * e));
+      if (p < 1) raf = requestAnimationFrame(tick);
     }
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -89,24 +73,32 @@ function AnimatedNumber({ value, className }: { value: number; className?: strin
   return <span className={className}>{display || "\u2014"}</span>;
 }
 
-/* ── SVG icons ── */
-function LocateIcon() {
+/* ── SVG Icons ── */
+function IconLocate() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
     </svg>
   );
 }
 
-/* ── Section reveal wrapper ── */
-function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+function IconSignal() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4" />
+    </svg>
+  );
+}
+
+/* ── Reveal on scroll ── */
+function Reveal({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className?: string }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 32 }}
+      className={className}
+      initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.6, delay, ease }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.7, delay, ease }}
     >
       {children}
     </motion.div>
@@ -116,6 +108,8 @@ function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: nu
 export default function Console() {
   const { t } = useLang();
   const { toast } = useToast();
+  const { logout } = useAuth();
+  const nav = useNavigate();
   const [dispatches, setDispatches] = useState<DispatchResponse[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [offers, setOffers] = useState<OfferHistoryEntry[]>([]);
@@ -126,6 +120,7 @@ export default function Console() {
   const [, setTick] = useState(0);
   const [reviewStats, setReviewStats] = useState<ReviewStatsResponse | null>(null);
   const [topSuggestions, setTopSuggestions] = useState<SuggestionResponse[]>([]);
+  const [now] = useState(() => new Date());
 
   const load = useCallback(async () => {
     try {
@@ -137,12 +132,10 @@ export default function Console() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
   useEffect(() => {
     fetchReviewStats(30).then(setReviewStats).catch(() => {});
     fetchSuggestions().then((s) => setTopSuggestions(s.slice(0, 5))).catch(() => {});
   }, []);
-
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 30_000);
     return () => clearInterval(id);
@@ -152,14 +145,13 @@ export default function Console() {
     [...dispatches].sort((a, b) => {
       const pa = STATUS_PRIORITY[a.status] ?? 99;
       const pb = STATUS_PRIORITY[b.status] ?? 99;
-      if (pa !== pb) return pa - pb;
-      return b.dttm_created - a.dttm_created;
+      return pa !== pb ? pa - pb : b.dttm_created - a.dttm_created;
     }), [dispatches]);
 
   const incidents = useMemo(() =>
     dispatches
       .filter((d) => STATUS_CLASS[d.status] === "live" && d.incident_lat != null && d.incident_lon != null)
-      .map((d) => ({ id: d.id, lat: d.incident_lat!, lon: d.incident_lon!, label: `${d.vehicle.plate} · ${d.status}` })),
+      .map((d) => ({ id: d.id, lat: d.incident_lat!, lon: d.incident_lon!, label: `${d.vehicle.plate} \u00b7 ${d.status}` })),
     [dispatches]);
 
   const toggleOffers = async (id: string) => {
@@ -188,105 +180,150 @@ export default function Console() {
     }
   };
 
+  const doLogout = () => { logout(); nav("/login"); };
+
   const liveCount = dispatches.filter((d) => STATUS_CLASS[d.status] === "live").length;
   const pendingCount = dispatches.filter((d) => d.status === "requested" || d.status === "offered").length;
 
   return (
-    <div className="page-console">
-      <Header
-        tag="CONSOLE"
-        leftExtra={
-          <span className="head-left">
-            <span>{t("co.orgLabel")}</span> · <span className="who">Gruas del Plata S.A.</span>
-          </span>
-        }
-        rightExtra={<span className="head-extra">{t("co.period")}</span>}
-      />
-      <main>
-        <div className="wrap">
-          {/* ── Page top ── */}
-          <motion.div
-            className="page-top"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease }}
-          >
-            <div>
-              <h1>{t("co.title")}</h1>
-              <p className="sub">{t("co.subtitle")}</p>
+    <div className="co">
+      {/* ── Custom console header ── */}
+      <motion.header
+        className="co-header"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease }}
+      >
+        <div className="co-header__inner">
+          <div className="co-header__left">
+            <Link to="/" className="co-header__brand">
+              <img src="/logo.png" alt="Remo" className="co-header__logo" />
+            </Link>
+            <div className="co-header__divider" />
+            <span className="co-header__tag">Mission Control</span>
+            <div className="co-header__status">
+              <span className={`co-header__dot${liveCount > 0 ? " co-header__dot--live" : ""}`} />
+              <span className="co-header__status-text">
+                {liveCount > 0 ? `${liveCount} EN VIVO` : "STANDBY"}
+              </span>
             </div>
-          </motion.div>
+          </div>
+          <div className="co-header__right">
+            <span className="co-header__clock">
+              {now.toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()}
+            </span>
+            <nav className="co-header__nav">
+              <Link to="/request" className="co-header__link">Pedir Grua</Link>
+              <Link to="/tracking" className="co-header__link">Tracking</Link>
+              <Link to="/feedback" className="co-header__link">Opiniones</Link>
+            </nav>
+            <button type="button" className="co-header__logout" onClick={doLogout}>Salir</button>
+          </div>
+        </div>
+      </motion.header>
 
-          {/* ── KPIs ── */}
-          <motion.div
-            className="kpis"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease }}
-          >
-            <div className="kpi">
-              <span className="lbl">{t("co.kTotal")}</span>
-              <AnimatedNumber value={dispatches.length} className="n" />
-              <span className="d">{t("co.kNow")}</span>
-            </div>
-            <div className={`kpi${liveCount > 0 ? " kpi--active" : ""}`}>
-              <span className="lbl">{t("co.kLive")}</span>
-              <AnimatedNumber value={liveCount} className="n live" />
-              <span className="d">{t("co.kNow")}</span>
-            </div>
-            <div className="kpi">
-              <span className="lbl">{t("co.kUnassigned")}</span>
-              <AnimatedNumber value={pendingCount} className={`n${pendingCount > 0 ? " urgent" : ""}`} />
-              <span className="d">{t("co.kNow")}</span>
-            </div>
-            <div className="kpi">
-              <span className="lbl">{t("co.kUnits")}</span>
-              <AnimatedNumber value={unitCount} className="n" />
-              <span className="d">{t("co.kNow")}</span>
-            </div>
-          </motion.div>
+      <main className="co-main">
+        {/* ── Hero section ── */}
+        <section className="co-hero">
+          <div className="co-hero__wrap">
+            <motion.div
+              className="co-hero__text"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.1, ease }}
+            >
+              <h1 className="co-hero__title">
+                Centro de<br />Operaciones
+              </h1>
+              <p className="co-hero__sub">
+                Despachos, flota y metricas en tiempo real
+              </p>
+            </motion.div>
 
-          {error && <p className="ms-error">{error}</p>}
-
-          {/* ── Fleet map ── */}
-          <Reveal delay={0.15}>
-            <div className="panel">
-              <div className="panel-h">
-                <h2>{t("co.fleetMap")}</h2>
-                <span className="meta">
-                  {unitCount > 0
-                    ? `${unitCount} ${t("co.fleetUnits")}`
-                    : t("co.fleetNone")}
-                </span>
+            {/* ── KPIs ── */}
+            <motion.div
+              className="co-kpis"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.25, ease }}
+            >
+              <div className="co-kpi">
+                <span className="co-kpi__label">Despachos</span>
+                <AnimN value={dispatches.length} className="co-kpi__value" />
               </div>
-              <LiveMap
-                sseUrl={fleetPositionsUrl()}
-                height={400}
-                incidents={incidents}
-                onUnitCount={setUnitCount}
-                focusUnit={focusUnit}
-              />
-            </div>
-          </Reveal>
+              <div className={`co-kpi${liveCount > 0 ? " co-kpi--active" : ""}`}>
+                <span className="co-kpi__label">En curso</span>
+                <AnimN value={liveCount} className="co-kpi__value co-kpi__value--live" />
+              </div>
+              <div className="co-kpi">
+                <span className="co-kpi__label">Sin asignar</span>
+                <AnimN value={pendingCount} className={`co-kpi__value${pendingCount > 0 ? " co-kpi__value--urgent" : ""}`} />
+              </div>
+              <div className="co-kpi">
+                <span className="co-kpi__label">Gruas conectadas</span>
+                <AnimN value={unitCount} className="co-kpi__value" />
+                <span className="co-kpi__indicator"><IconSignal /> EN LINEA</span>
+              </div>
+            </motion.div>
+          </div>
+        </section>
 
-          <div className="grid">
-            {/* ── Dispatch table ── */}
-            <div className="col">
-              <Reveal delay={0.2}>
-                <div className="panel">
-                  <div className="panel-h">
-                    <h2>{t("co.dispTitle")}</h2>
-                    <span className="meta">{dispatches.length} {t("co.kTotal").toLowerCase()}</span>
+        {error && (
+          <div className="co-wrap">
+            <div className="co-error">{error}</div>
+          </div>
+        )}
+
+        {/* ── Map ── */}
+        <div className="co-wrap">
+          <Reveal>
+            <section className="co-panel co-panel--map">
+              <div className="co-panel__header">
+                <div className="co-panel__title-group">
+                  <h2 className="co-panel__title">Flota en vivo</h2>
+                  <span className="co-panel__badge">
+                    <span className={`co-panel__dot${unitCount > 0 ? " co-panel__dot--on" : ""}`} />
+                    {unitCount > 0 ? `${unitCount} unidades` : "sin unidades"}
+                  </span>
+                </div>
+                <span className="co-panel__meta">MAPA EN TIEMPO REAL</span>
+              </div>
+              <div className="co-panel__body co-panel__body--flush">
+                <LiveMap
+                  sseUrl={fleetPositionsUrl()}
+                  height={420}
+                  incidents={incidents}
+                  onUnitCount={setUnitCount}
+                  focusUnit={focusUnit}
+                />
+              </div>
+            </section>
+          </Reveal>
+        </div>
+
+        {/* ── Main grid ── */}
+        <div className="co-wrap">
+          <div className="co-grid">
+            {/* ── Dispatch log ── */}
+            <Reveal className="co-grid__main">
+              <section className="co-panel">
+                <div className="co-panel__header">
+                  <div className="co-panel__title-group">
+                    <h2 className="co-panel__title">Registro de despachos</h2>
+                    <span className="co-panel__count">{dispatches.length}</span>
                   </div>
-                  <div className="tbl-scroll">
-                    <table className="tbl">
+                  <span className="co-panel__meta">DISPATCH LOG</span>
+                </div>
+                <div className="co-panel__body co-panel__body--flush">
+                  <div className="co-tbl-scroll">
+                    <table className="co-tbl">
                       <thead>
                         <tr>
-                          <th>{t("co.colId")}</th>
-                          <th>{t("co.colVeh")}</th>
-                          <th>{t("co.colSt")}</th>
-                          <th>{t("co.colElapsed")}</th>
-                          <th>{t("co.colDate")}</th>
+                          <th>ID</th>
+                          <th>Vehiculo</th>
+                          <th>Estado</th>
+                          <th>Tiempo</th>
+                          <th>Fecha</th>
                           <th></th>
                         </tr>
                       </thead>
@@ -310,181 +347,159 @@ export default function Console() {
                       </tbody>
                     </table>
                     {sorted.length === 0 && (
-                      <div className="tbl-empty">
-                        Sin despachos activos
-                      </div>
+                      <div className="co-tbl__empty">Sin despachos activos</div>
                     )}
                   </div>
                 </div>
-              </Reveal>
-            </div>
-
-            {/* ── Accounting panel ── */}
-            <Reveal delay={0.3}>
-              <div className="panel">
-                <div className="panel-h">
-                  <h2>{t("co.acctTitle")}</h2>
-                  <span className="meta">{t("co.acctMeta")}</span>
-                </div>
-                <div>
-                  {accounting.map((a) => (
-                    <div className="acct-row" key={a.name}>
-                      <span className="who">{a.name} <small>{t(a.countKey)}</small></span>
-                      <span className="amt">{a.cost}</span>
-                      <div className="acct-bar"><i style={{ width: `${a.pct}%` }}></i></div>
-                    </div>
-                  ))}
-                </div>
-                <div className="balance">
-                  <div className="settled">
-                    <span className="lbl">{t("co.balSettled")}</span>
-                    <div className="n">{balance.settled}</div>
-                  </div>
-                  <div className="pend">
-                    <span className="lbl">{t("co.balPending")}</span>
-                    <div className="n">{balance.pending}</div>
-                  </div>
-                </div>
-              </div>
+              </section>
             </Reveal>
-          </div>
 
-          {/* ── Opiniones section ── */}
-          {reviewStats && (
-            <Reveal delay={0.15}>
-              <div className="mood-section">
-                <h3>{t("fb.moodTitle")}</h3>
-                <MoodGauge
-                  percentage={
-                    reviewStats.total > 0
-                      ? Math.round((reviewStats.positive / reviewStats.total) * 100)
-                      : 0
-                  }
-                />
-                <p className="mood-section__summary">
-                  {reviewStats.total} {t("co.kTotal").toLowerCase()} · avg {reviewStats.avg_score.toFixed(1)}/5
-                </p>
-
-                {reviewStats.top_tags.length > 0 && (
-                  <>
-                    <h3>{t("fb.tagsTitle")}</h3>
-                    <div className="tag-bars">
-                      {reviewStats.top_tags.slice(0, 6).map((tag) => {
-                        const maxCount = reviewStats.top_tags[0]?.count ?? 1;
-                        const pct = Math.round((tag.count / maxCount) * 100);
-                        return (
-                          <div className="tag-bar" key={tag.tag}>
-                            <span className="tag-bar__label">{tag.tag}</span>
-                            <div className="tag-bar__fill" style={{ width: `${pct}%` }} />
-                            <span className="tag-bar__count">{tag.count}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-
-                {topSuggestions.length > 0 && (
-                  <>
-                    <h3 className="suggestions-title">{t("fb.topSuggestions")}</h3>
-                    <div className="suggestions-list">
-                      {topSuggestions.map((s) => (
-                        <div key={s.id} className="co-suggestion">
-                          <span className="co-suggestion__text">{s.message}</span>
-                          <span className="co-suggestion__votes">{s.votes} votos</span>
+            {/* ── Sidebar ── */}
+            <div className="co-grid__side">
+              {/* Accounting */}
+              <Reveal delay={0.1}>
+                <section className="co-panel">
+                  <div className="co-panel__header">
+                    <h2 className="co-panel__title">Balance</h2>
+                    <span className="co-panel__meta">FINANCIALS</span>
+                  </div>
+                  <div className="co-panel__body">
+                    {accounting.map((a) => (
+                      <div className="co-acct" key={a.name}>
+                        <div className="co-acct__row">
+                          <span className="co-acct__name">{a.name}<small>{t(a.countKey)}</small></span>
+                          <span className="co-acct__amount">{a.cost}</span>
                         </div>
-                      ))}
+                        <div className="co-acct__bar"><i style={{ width: `${a.pct}%` }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="co-balance">
+                    <div className="co-balance__item co-balance__item--ok">
+                      <span className="co-balance__label">Liquidado</span>
+                      <span className="co-balance__value">{balance.settled}</span>
                     </div>
-                  </>
-                )}
-              </div>
-            </Reveal>
-          )}
+                    <div className="co-balance__item co-balance__item--bad">
+                      <span className="co-balance__label">Pendiente</span>
+                      <span className="co-balance__value">{balance.pending}</span>
+                    </div>
+                  </div>
+                </section>
+              </Reveal>
+
+              {/* Reviews */}
+              {reviewStats && (
+                <Reveal delay={0.2}>
+                  <section className="co-panel">
+                    <div className="co-panel__header">
+                      <h2 className="co-panel__title">Satisfaccion</h2>
+                      <span className="co-panel__meta">FEEDBACK</span>
+                    </div>
+                    <div className="co-panel__body">
+                      <MoodGauge
+                        percentage={
+                          reviewStats.total > 0
+                            ? Math.round((reviewStats.positive / reviewStats.total) * 100)
+                            : 0
+                        }
+                      />
+                      <p className="co-feedback__summary">
+                        {reviewStats.total} opiniones · avg {reviewStats.avg_score.toFixed(1)}/5
+                      </p>
+
+                      {reviewStats.top_tags.length > 0 && (
+                        <div className="co-tags">
+                          {reviewStats.top_tags.slice(0, 4).map((tag) => {
+                            const maxCount = reviewStats.top_tags[0]?.count ?? 1;
+                            const pct = Math.round((tag.count / maxCount) * 100);
+                            return (
+                              <div className="co-tag" key={tag.tag}>
+                                <span className="co-tag__name">{tag.tag}</span>
+                                <div className="co-tag__bar"><i style={{ width: `${pct}%` }} /></div>
+                                <span className="co-tag__count">{tag.count}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {topSuggestions.length > 0 && (
+                        <div className="co-suggestions">
+                          <span className="co-suggestions__title">Sugerencias</span>
+                          {topSuggestions.map((s) => (
+                            <div key={s.id} className="co-suggestion">
+                              <span className="co-suggestion__text">{s.message}</span>
+                              <span className="co-suggestion__votes">{s.votes}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </Reveal>
+              )}
+            </div>
+          </div>
         </div>
       </main>
 
-      <footer>
-        <div className="wrap foot">
-          <p className="note">{t("co.foot")}</p>
-          <span className="sig">Remo \u2014 Operations Console \u00b7 2026</span>
+      <footer className="co-footer">
+        <div className="co-wrap co-footer__inner">
+          <span className="co-footer__text">Remo Operations Console</span>
+          <span className="co-footer__version">v1.0 · 2026</span>
         </div>
       </footer>
     </div>
   );
 }
 
-/* ── Dispatch row component ── */
+/* ── Dispatch row ── */
 function DispatchRow({
-  d,
-  index,
-  expanded,
-  offers,
-  loadingOffers,
-  onToggle,
-  onCancel,
-  onLocate,
-  t,
+  d, index, expanded, offers, loadingOffers, onToggle, onCancel, onLocate, t,
 }: {
-  d: DispatchResponse;
-  index: number;
-  expanded: boolean;
-  offers: OfferHistoryEntry[];
-  loadingOffers: boolean;
-  onToggle: () => void;
-  onCancel: () => void;
-  onLocate: () => void;
+  d: DispatchResponse; index: number; expanded: boolean;
+  offers: OfferHistoryEntry[]; loadingOffers: boolean;
+  onToggle: () => void; onCancel: () => void; onLocate: () => void;
   t: (k: string) => string;
 }) {
   const cls = STATUS_CLASS[d.status] ?? "off";
-  const PULSE_CLASS: Record<string, string> = {
-    live: "active",
-    ok: "done",
-    bad: "urgent",
-    off: "expired",
-  };
-  const stateClass = PULSE_CLASS[cls] ?? "expired";
+  const stateMap: Record<string, string> = { live: "active", ok: "done", off: "expired" };
+  const stateClass = stateMap[cls] ?? "expired";
   const cancellable = CANCELLABLE.has(d.status);
   const isLive = cls === "live";
-  const date = new Date(d.dttm_created).toLocaleDateString();
+  const date = new Date(d.dttm_created).toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
 
   return (
     <>
       <motion.tr
-        className={`co-row state-bar state-bar--${stateClass}`}
+        className={`co-row co-row--${stateClass}`}
         onClick={onToggle}
-        initial={{ opacity: 0, x: -12 }}
+        initial={{ opacity: 0, x: -8 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.35, delay: index * 0.04, ease }}
+        transition={{ duration: 0.3, delay: index * 0.03, ease }}
         layout
       >
-        <td className="id">{d.id.slice(0, 8)}</td>
-        <td className="veh">
-          {d.vehicle.plate}
+        <td className="co-row__id">{d.id.slice(0, 8)}</td>
+        <td className="co-row__veh">
+          <strong>{d.vehicle.plate}</strong>
           <small>{d.vehicle.class}</small>
         </td>
         <td>
-          <span className={`co-status co-status--${cls}`}>
-            <span className="co-status__dot" />
-            {d.status}
+          <span className={`co-badge co-badge--${cls}`}>
+            <span className="co-badge__dot" />
+            {d.status.replace(/_/g, " ")}
           </span>
         </td>
-        <td className="elapsed">{isLive ? elapsed(d.dttm_created) : "\u2014"}</td>
-        <td>{date}</td>
-        <td className="co-actions">
+        <td className="co-row__elapsed">{isLive ? elapsed(d.dttm_created) : "\u2014"}</td>
+        <td className="co-row__date">{date}</td>
+        <td className="co-row__actions">
           {d.assigned_unit_id && (
-            <button
-              className="co-locate-btn"
-              title="Ver en mapa"
-              onClick={(e) => { e.stopPropagation(); onLocate(); }}
-            >
-              <LocateIcon />
+            <button className="co-btn-icon" title="Ver en mapa" onClick={(e) => { e.stopPropagation(); onLocate(); }}>
+              <IconLocate />
             </button>
           )}
           {cancellable && (
-            <button
-              className="co-cancel-btn"
-              onClick={(e) => { e.stopPropagation(); onCancel(); }}
-            >
+            <button className="co-btn-cancel" onClick={(e) => { e.stopPropagation(); onCancel(); }}>
               {t("co.cancel")}
             </button>
           )}
@@ -493,28 +508,21 @@ function DispatchRow({
       <AnimatePresence>
         {expanded && (
           <motion.tr
-            className="co-offers-row"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3, ease }}
+            className="co-expand-row"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
           >
             <td colSpan={6}>
-              <div className="co-offers">
-                <strong>{t("co.offersTitle")}</strong>
-                {loadingOffers && <p className="co-offers__loading">{t("co.offersLoading")}</p>}
-                {!loadingOffers && offers.length === 0 && (
-                  <p className="co-offers__empty">{t("co.offersNone")}</p>
-                )}
+              <div className="co-expand">
+                <span className="co-expand__title">Ofertas enviadas</span>
+                {loadingOffers && <p className="co-expand__msg">Cargando...</p>}
+                {!loadingOffers && offers.length === 0 && <p className="co-expand__msg">Sin ofertas</p>}
                 {!loadingOffers && offers.length > 0 && (
-                  <table className="co-offers__tbl">
+                  <table className="co-expand__tbl">
                     <thead>
-                      <tr>
-                        <th>{t("co.offerUnit")}</th>
-                        <th>{t("co.offerOutcome")}</th>
-                        <th>{t("co.offerAt")}</th>
-                        <th>{t("co.offerResp")}</th>
-                      </tr>
+                      <tr><th>Unidad</th><th>Resultado</th><th>Enviada</th><th>Respuesta</th></tr>
                     </thead>
                     <tbody>
                       {offers.map((o) => (
