@@ -11,6 +11,18 @@ const NODE_COUNT = 60;
 const CONNECT_DIST = 140;
 const SPEED = 0.15;
 
+function parseAccentColor(el: HTMLElement): [number, number, number] {
+  const raw = getComputedStyle(el).getPropertyValue("--accent").trim();
+  if (raw.startsWith("#") && raw.length === 7) {
+    return [
+      parseInt(raw.slice(1, 3), 16),
+      parseInt(raw.slice(3, 5), 16),
+      parseInt(raw.slice(5, 7), 16),
+    ];
+  }
+  return [212, 137, 10];
+}
+
 export default function NeuralGrid() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nodesRef = useRef<Node[]>([]);
@@ -22,6 +34,8 @@ export default function NeuralGrid() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const [r, g, b] = parseAccentColor(document.documentElement);
+
     function resize() {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas!.getBoundingClientRect();
@@ -32,7 +46,6 @@ export default function NeuralGrid() {
     resize();
     window.addEventListener("resize", resize);
 
-    // Init nodes
     const w = () => canvas!.getBoundingClientRect().width;
     const h = () => canvas!.getBoundingClientRect().height;
 
@@ -49,7 +62,6 @@ export default function NeuralGrid() {
       ctx!.clearRect(0, 0, W, H);
       const nodes = nodesRef.current;
 
-      // Move
       for (const n of nodes) {
         n.x += n.vx;
         n.y += n.vy;
@@ -59,7 +71,6 @@ export default function NeuralGrid() {
         n.y = Math.max(0, Math.min(H, n.y));
       }
 
-      // Connections
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const dx = nodes[i].x - nodes[j].x;
@@ -67,7 +78,7 @@ export default function NeuralGrid() {
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < CONNECT_DIST) {
             const opacity = (1 - dist / CONNECT_DIST) * 0.15;
-            ctx!.strokeStyle = `rgba(212, 137, 10, ${opacity})`;
+            ctx!.strokeStyle = `rgba(${r}, ${g}, ${b}, ${opacity})`;
             ctx!.lineWidth = 0.5;
             ctx!.beginPath();
             ctx!.moveTo(nodes[i].x, nodes[i].y);
@@ -77,9 +88,8 @@ export default function NeuralGrid() {
         }
       }
 
-      // Dots
       for (const n of nodes) {
-        ctx!.fillStyle = "rgba(212, 137, 10, 0.25)";
+        ctx!.fillStyle = `rgba(${r}, ${g}, ${b}, 0.25)`;
         ctx!.beginPath();
         ctx!.arc(n.x, n.y, 1.5, 0, Math.PI * 2);
         ctx!.fill();

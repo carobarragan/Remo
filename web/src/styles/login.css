@@ -20,12 +20,12 @@
 .page-login .field .frow { display: flex; justify-content: space-between; align-items: baseline; }
 .page-login .field a.small { font-size: 0.76rem; color: var(--accent-txt); }
 .page-login .field a.small:hover { text-decoration: underline; }
-.page-login input { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); padding: 11px 13px; border-radius: 2px; transition: border-color .15s, box-shadow .15s; }
+.page-login input { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); padding: 11px 13px; transition: border-color .15s, box-shadow .15s; }
 .page-login input::placeholder { color: var(--faint); }
 .page-login input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .page-login .btn-primary { width: 100%; }
 .page-login .btn-ghost { width: 100%; margin-top: 8px; }
-.page-login select { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); padding: 11px 13px; border-radius: 2px; width: 100%; transition: border-color .15s, box-shadow .15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236A6E73' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.page-login select { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); padding: 11px 13px; width: 100%; transition: border-color .15s, box-shadow .15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236A6E73' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
 .page-login select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .page-login .sep { display: flex; align-items: center; gap: 14px; margin: 22px 0 18px; color: var(--faint); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .page-login .sep::before, .page-login .sep::after { content: ""; height: 1px; background: var(--line); flex: 1; }

@@ -12,10 +12,10 @@ import {
 const CATEGORIES = ["ux", "funcionalidad", "bug", "otro"];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  ux: "#6366f1",
-  funcionalidad: "#0ea5e9",
-  bug: "#ef4444",
-  otro: "#8b5cf6",
+  ux: "var(--accent)",
+  funcionalidad: "var(--ok)",
+  bug: "var(--bad)",
+  otro: "var(--warn)",
 };
 
 function timeAgo(dateStr: string): string {
@@ -124,10 +124,9 @@ export default function Feedback() {
             />
             <button
               type="button"
-              className="ms-btn ms-btn--accept"
+              className="suggestion-submit-btn"
               onClick={handleSubmit}
               disabled={sending || !message.trim()}
-              style={{ whiteSpace: "nowrap" }}
             >
               {sending ? "..." : t("fb.send")}
             </button>

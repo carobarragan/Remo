@@ -71,7 +71,7 @@ function AnimN({ value, className }: { value: number; className?: string }) {
     return () => cancelAnimationFrame(raf);
   }, [value]);
 
-  return <span className={className}>{display || "\u2014"}</span>;
+  return <span className={className}>{display}</span>;
 }
 
 /* ── SVG Icons ── */
@@ -122,6 +122,7 @@ export default function Console() {
   const [reviewStats, setReviewStats] = useState<ReviewStatsResponse | null>(null);
   const [topSuggestions, setTopSuggestions] = useState<SuggestionResponse[]>([]);
   const [now] = useState(() => new Date());
+  const [mobileNav, setMobileNav] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -213,12 +214,23 @@ export default function Console() {
             <span className="co-header__clock">
               {now.toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()}
             </span>
-            <nav className="co-header__nav">
+            <nav className={`co-header__nav${mobileNav ? " co-header__nav--open" : ""}`} aria-label="Navegacion principal">
               <Link to="/request" className="co-header__link">Pedir Grua</Link>
               <Link to="/tracking" className="co-header__link">Tracking</Link>
               <Link to="/feedback" className="co-header__link">Opiniones</Link>
             </nav>
-            <button type="button" className="co-header__logout" onClick={doLogout}>Salir</button>
+            <button
+              type="button"
+              className="co-header__hamburger"
+              onClick={() => setMobileNav((v) => !v)}
+              aria-label="Menu de navegacion"
+              aria-expanded={mobileNav}
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <path d="M3 5h12M3 9h12M3 13h12" />
+              </svg>
+            </button>
+            <button type="button" className="co-header__logout" onClick={doLogout} aria-label="Cerrar sesion">Salir</button>
           </div>
         </div>
       </motion.header>

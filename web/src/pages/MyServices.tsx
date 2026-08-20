@@ -118,7 +118,7 @@ export default function MyServices() {
     <div className="page-myservices">
       <Header tag="SERVICES" badgeCount={pendingCount} />
       <main>
-        <div className="wrap" style={{ paddingTop: "4rem" }}>
+        <div className="wrap" style={{ paddingTop: "64px" }}>
           <h1>{t("ms.title")}</h1>
           <p className="sub">{t("ms.subtitle")}</p>
 
@@ -142,7 +142,7 @@ export default function MyServices() {
               <h2>{t("ms.activeService")}</h2>
               {activeLat != null && activeLon != null && (
                 <>
-                  <p style={{ color: "var(--text2)", fontSize: ".9rem" }}>
+                  <p style={{ color: "var(--muted)", fontSize: "12px", fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}>
                     {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
                   </p>
                   <div className="ms-nav-btns">
@@ -191,7 +191,7 @@ export default function MyServices() {
           {offers.length === 0 && !error && !activeDispatchId && (
             <div className="ms-empty-state">
               <svg className="ms-empty-state__icon" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="8" y="20" width="48" height="32" rx="4" />
+                <rect x="8" y="20" width="48" height="32" />
                 <path d="M8 28h48" />
                 <circle cx="32" cy="40" r="4" />
                 <path d="M24 20l8-10 8 10" />
@@ -231,7 +231,7 @@ export default function MyServices() {
             </div>
 
             {history.length === 0 ? (
-              <p style={{ color: "var(--text2)", fontSize: ".9rem" }}>—</p>
+              <p style={{ color: "var(--muted)", fontSize: "12px", fontFamily: "var(--font-mono)" }}>—</p>
             ) : (
               history.map((h) => (
                 <div key={h.id} className="ms-history-item">
@@ -239,7 +239,7 @@ export default function MyServices() {
                   <span className="ms-history-date">
                     {new Date(h.created_at).toLocaleDateString()}
                   </span>
-                  <span style={{ fontSize: ".8rem", color: "var(--text2)" }}>{h.status}</span>
+                  <span style={{ fontSize: "11px", color: "var(--muted)", fontFamily: "var(--font-mono)" }}>{h.status}</span>
                 </div>
               ))
             )}

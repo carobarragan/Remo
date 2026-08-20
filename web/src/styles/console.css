@@ -11,7 +11,7 @@
 /* ── Header — minimal mission control ── */
 .co-header {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(5, 5, 7, 0.85);
+  background: color-mix(in srgb, var(--void) 85%, transparent);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
 }
@@ -70,16 +70,35 @@
 }
 .co-header__logout:hover { color: var(--bad); border-color: var(--bad); }
 
+/* Mobile hamburger */
+.co-header__hamburger {
+  display: none; background: none; border: 1px solid var(--border);
+  padding: 6px 8px; cursor: pointer; color: var(--muted);
+  transition: color 0.15s, border-color 0.15s;
+}
+.co-header__hamburger:hover { color: var(--ink); border-color: var(--faint); }
+.co-header__hamburger svg { display: block; }
+
 @media (max-width: 700px) {
   .co-header__nav { display: none; }
   .co-header__clock { display: none; }
+  .co-header__hamburger { display: flex; align-items: center; }
+  .co-header__nav--open {
+    display: flex; flex-direction: column; position: absolute;
+    top: 48px; right: 0; left: 0; z-index: 60;
+    background: var(--void); border-bottom: 1px solid var(--border);
+    padding: 8px clamp(16px, 3vw, 32px);
+  }
+  .co-header__nav--open .co-header__link {
+    padding: 10px 0; border: none; font-size: 11px;
+  }
 }
 
 /* ── Hero — title + KPIs ── */
 .co-hero {
   border-bottom: 1px solid var(--border);
   background:
-    linear-gradient(180deg, rgba(13,15,20,0.5) 0%, var(--void) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--void) 50%, transparent) 0%, var(--void) 100%),
     var(--void);
   position: relative; overflow: hidden;
 }
@@ -133,8 +152,8 @@
 }
 
 .co-kpi__label {
-  font-family: var(--font-mono); font-size: 9px; font-weight: 500;
-  letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
 }
 .co-kpi__value {
   font-family: var(--font-display); font-size: clamp(40px, 5.5vw, 64px);
@@ -145,13 +164,13 @@
 .co-kpi__value--urgent { color: var(--bad); }
 .co-kpi__indicator {
   display: flex; align-items: center; gap: 4px;
-  font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.12em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--ok);
 }
 
 /* Active KPI glow */
 .co-kpi--active {
-  background: linear-gradient(180deg, rgba(245,166,35,0.06) 0%, var(--surface) 80%);
+  background: linear-gradient(180deg, var(--accent-glow) 0%, var(--surface) 80%);
 }
 .co-kpi--active::after {
   content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
@@ -200,7 +219,7 @@
 }
 .co-panel__dot--on { background: var(--ok); box-shadow: 0 0 6px var(--ok-dim); }
 .co-panel__meta {
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--faint);
 }
 .co-panel__body { padding: 16px; }
@@ -327,7 +346,7 @@
 }
 .co-outcome--accepted { background: var(--ok-dim); color: var(--ok); }
 .co-outcome--rejected { background: var(--bad-dim); color: var(--bad); }
-.co-outcome--expired { background: rgba(255,255,255,0.03); color: var(--muted); }
+.co-outcome--expired { background: var(--surface-2); color: var(--muted); }
 .co-outcome--pending { background: var(--warn-dim); color: var(--warn); }
 
 /* ── Accounting ── */

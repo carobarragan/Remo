@@ -108,7 +108,7 @@
 .page-request input:not([type="checkbox"]),
 .page-request select {
   font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line-2); padding: 11px 13px; border-radius: 2px; width: 100%;
+  border: 1px solid var(--line-2); padding: 11px 13px; width: 100%;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 .page-request input:not([type="checkbox"]):hover,
@@ -123,7 +123,7 @@
 .page-request .rq-gps-btn {
   appearance: none; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 600;
   padding: 9px 18px; background: var(--surface); border: 1px solid var(--line-2);
-  color: var(--ink); border-radius: 2px; display: inline-flex; align-items: center; gap: 8px;
+  color: var(--ink); display: inline-flex; align-items: center; gap: 8px;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 .page-request .rq-gps-btn:hover { border-color: var(--accent); color: var(--accent-txt); background: var(--grid-fill); }
@@ -136,7 +136,7 @@
   appearance: none; cursor: pointer; font: inherit; font-family: var(--font-display);
   font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; padding: 15px 24px;
   margin-top: 24px; background: var(--ink); color: var(--paper); border: 1px solid transparent;
-  border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   transition: background 0.2s, color 0.2s, transform 0.1s, box-shadow 0.2s; position: relative; overflow: hidden;
 }
 .page-request .rq-submit:hover { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 20px -4px color-mix(in srgb, var(--accent) 40%, transparent); }
