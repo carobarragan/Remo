@@ -1,0 +1,94 @@
+import { req, authHeaders } from "./client";
+
+export interface VehicleResponse {
+  plate: string;
+  class: string;
+  fuel: string;
+  drivetrain: string;
+  transmission: string;
+  low_clearance: boolean;
+  required_tow_types: string[];
+  capabilities_needed: string[];
+}
+
+export interface DispatchResponse {
+  id: string;
+  status: string;
+  dttm_created: number;
+  dttm_updated: number;
+  vehicle: VehicleResponse;
+  assigned_unit_id?: string;
+  incident_lat?: number;
+  incident_lon?: number;
+}
+
+export interface CreateDispatchBody {
+  plate: string;
+  class: string;
+  fuel: string;
+  drivetrain: string;
+  transmission: string;
+  low_clearance: boolean;
+  incident_lat: number;
+  incident_lon: number;
+  photos?: any[];
+}
+
+export interface CandidateResponse {
+  unit_id: string;
+  plate: string;
+  tow_type: string;
+  eta_seconds: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  vehicle_plate: string;
+  status: string;
+  incident_lat: number | null;
+  incident_lon: number | null;
+  created_at: string;
+  completed_at: string | null;
+  review_score: number | null;
+  review_tags: string[];
+}
+
+export async function fetchDispatches(): Promise<DispatchResponse[]> {
+  return req<DispatchResponse[]>("/dispatches", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export async function createDispatch(body: CreateDispatchBody): Promise<DispatchResponse> {
+  return req<DispatchResponse>("/dispatches", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function fetchCandidates(dispatchId: string): Promise<CandidateResponse[]> {
+  return req<CandidateResponse[]>(`/dispatches/${dispatchId}/candidates`, {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export async function transitionDispatch(
+  dispatchId: string,
+  to: string
+): Promise<DispatchResponse> {
+  return req<DispatchResponse>(`/dispatches/${dispatchId}/transitions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ to }),
+  });
+}
+
+export async function fetchMyHistory(): Promise<HistoryEntry[]> {
+  return req<HistoryEntry[]>("/dispatches/my-history", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
