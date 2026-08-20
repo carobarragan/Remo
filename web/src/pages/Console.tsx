@@ -19,6 +19,7 @@ import {
 } from "../api";
 import LiveMap from "../components/LiveMap";
 import MoodGauge from "../components/MoodGauge";
+import NeuralGrid from "../components/NeuralGrid";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -225,6 +226,7 @@ export default function Console() {
       <main className="co-main">
         {/* ── Hero section ── */}
         <section className="co-hero">
+          <NeuralGrid />
           <div className="co-hero__wrap">
             <motion.div
               className="co-hero__text"

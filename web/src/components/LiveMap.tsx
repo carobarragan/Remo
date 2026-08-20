@@ -51,8 +51,10 @@ export default function LiveMap({ sseUrl, fixedMarker, incidents, height = 400, 
       fixedMarker ? [fixedMarker.lat, fixedMarker.lon] : [-34.6037, -58.3816],
       12
     );
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &amp; CARTO",
+      subdomains: "abcd",
+      maxZoom: 20,
     }).addTo(map);
 
     if (fixedMarker) {
