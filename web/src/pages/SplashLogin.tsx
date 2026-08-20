@@ -1,23 +1,32 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense, Component, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../i18n";
 import { useAuth, roleHome } from "../auth";
+import ParticleScene from "../components/ParticleScene";
 
-type Phase = "logo" | "name" | "form";
+class SceneBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
+  state = { error: false };
+  static getDerivedStateFromError() { return { error: true }; }
+  render() { return this.state.error ? null : this.props.children; }
+}
+
 type Step = "email" | "code" | "role";
+
+const ease = [0.16, 1, 0.3, 1] as const;
 
 export default function SplashLogin() {
   const { t } = useLang();
   const nav = useNavigate();
   const auth = useAuth();
 
-  const [phase, setPhase] = useState<Phase>("logo");
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [demoRole, setDemoRole] = useState("driver");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
+  const [ready, setReady] = useState(false);
 
   const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -26,17 +35,11 @@ export default function SplashLogin() {
     if (auth.user) nav(roleHome(auth.user), { replace: true });
   }, [auth.user, nav]);
 
-  // Phase state machine
+  // Cinematic intro delay
   useEffect(() => {
-    if (auth.user) return;
-    const t1 = setTimeout(() => setPhase("name"), 2500);
-    const t2 = setTimeout(() => setPhase("form"), 3500);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [auth.user]);
-
-  function skipToForm() {
-    if (phase !== "form") setPhase("form");
-  }
+    const t1 = setTimeout(() => setReady(true), 800);
+    return () => clearTimeout(t1);
+  }, []);
 
   async function doSendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -114,24 +117,43 @@ export default function SplashLogin() {
   }
 
   return (
-    <div className={`page-splash phase-${phase}`}>
-      <div className="splash-brand" onClick={skipToForm} style={{ cursor: phase !== "form" ? "pointer" : "default" }}>
-        <img src="/logo.png" alt="Remo" className="splash-logo-img" />
-      </div>
+    <div className="page-splash">
+      {/* Form side */}
+      <motion.div
+        className="splash-form-side"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: ready ? 1 : 0 }}
+        transition={{ duration: 1, ease }}
+      >
+        <motion.div
+          className="splash-form-logo"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: ready ? 1 : 0, y: ready ? 0 : 20 }}
+          transition={{ duration: 0.8, delay: 0.3, ease }}
+        >
+          <img src="/logo.png" alt="Remo" className="splash-form-logo-img" />
+        </motion.div>
 
-      <div className="splash-split">
-        <div className="splash-form-side">
-          <div className="splash-form-logo">
-            <img src="/logo.png" alt="Remo" className="splash-form-logo-img" />
-          </div>
+        <motion.div
+          className="splash-form"
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: ready ? 1 : 0, y: ready ? 0 : 30 }}
+          transition={{ duration: 0.8, delay: 0.6, ease }}
+        >
+          <p className="lbl">{t("lg.kicker")}</p>
+          <h1>{t("lg.title")}</h1>
+          <p className="splash-sub">{t("lg.subtitle")}</p>
 
-          <div className="splash-form">
-            <p className="lbl">{t("lg.kicker")}</p>
-            <h1>{t("lg.title")}</h1>
-            <p className="splash-sub">{t("lg.subtitle")}</p>
-
+          <AnimatePresence mode="wait">
             {step === "email" && (
-              <form onSubmit={doSendCode}>
+              <motion.form
+                key="email"
+                onSubmit={doSendCode}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3, ease }}
+              >
                 <div className="field">
                   <label className="lbl" htmlFor="email">{t("lg.email")}</label>
                   <input
@@ -143,14 +165,25 @@ export default function SplashLogin() {
                     placeholder="nombre@organizacion.com"
                   />
                 </div>
-                <button type="submit" className={`btn btn-primary${busy ? " btn-busy" : ""}`} disabled={busy} aria-label={t("lg.sendCode")}>
+                <button
+                  type="submit"
+                  className={`btn btn-primary${busy ? " btn-busy" : ""}`}
+                  disabled={busy}
+                  aria-label={t("lg.sendCode")}
+                >
                   {!busy && t("lg.sendCode")}
                 </button>
-              </form>
+              </motion.form>
             )}
 
             {step === "code" && (
-              <div>
+              <motion.div
+                key="code"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3, ease }}
+              >
                 <div className="field">
                   <label className="lbl">{t("lg.code")}</label>
                   <div className="otp-inputs" onPaste={handleCodePaste}>
@@ -184,11 +217,17 @@ export default function SplashLogin() {
                     {t("lg.resend")}
                   </button>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {step === "role" && (
-              <div>
+              <motion.div
+                key="role"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3, ease }}
+              >
                 <div className="field">
                   <label className="lbl" htmlFor="demo-role">{t("lg.chooseRole")}</label>
                   <select
@@ -201,42 +240,72 @@ export default function SplashLogin() {
                     <option value="dispatcher">{t("lg.roleDispatcher")}</option>
                   </select>
                 </div>
-                <button type="button" className={`btn btn-primary${busy ? " btn-busy" : ""}`} onClick={doRegister} disabled={busy} aria-label={t("lg.createAccount")}>
+                <button
+                  type="button"
+                  className={`btn btn-primary${busy ? " btn-busy" : ""}`}
+                  onClick={doRegister}
+                  disabled={busy}
+                  aria-label={t("lg.createAccount")}
+                >
                   {!busy && t("lg.createAccount")}
                 </button>
-              </div>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            {msg && <p className={`msg ${msg.kind}`}>{msg.text}</p>}
+          {msg && (
+            <motion.p
+              className={`msg ${msg.kind}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+            >
+              {msg.text}
+            </motion.p>
+          )}
 
-            <p className="driver-note">
-              {t("lg.driverA")}
-              <Link to="/tracking">{t("lg.driverLink")}</Link>
-            </p>
-            <p className="demo">{t("lg.demo")}</p>
+          <p className="driver-note">
+            {t("lg.driverA")}
+            <Link to="/tracking">{t("lg.driverLink")}</Link>
+          </p>
+          <p className="demo">{t("lg.demo")}</p>
+        </motion.div>
+      </motion.div>
+
+      {/* 3D aside with particles */}
+      <div className="splash-3d-aside">
+        <SceneBoundary>
+          <Suspense fallback={null}>
+            <ParticleScene />
+          </Suspense>
+        </SceneBoundary>
+        <div className="aside-overlay">
+          <motion.span
+            className="amark"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: ready ? 1 : 0 }}
+            transition={{ duration: 1, delay: 1.2 }}
+          >
+            Remo · Asistencia en Ruta
+          </motion.span>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <motion.p
+              className="stmt"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: ready ? 1 : 0, y: ready ? 0 : 40 }}
+              transition={{ duration: 1, delay: 0.8, ease }}
+            >
+              Despacho inteligente.<br /><b>Respuesta inmediata.</b>
+            </motion.p>
           </div>
-        </div>
-
-        <div className="splash-aside aside">
-          <span className="amark">Remo · Asistencia en Ruta</span>
-          <div className="splash-aside-center">
-            <p className="stmt">Despacho inteligente.<br /><b>Respuesta inmediata.</b></p>
-            <svg viewBox="0 0 320 200" fill="none" className="splash-aside-svg">
-              <line x1="0" y1="50" x2="320" y2="50" className="rg" />
-              <line x1="0" y1="100" x2="320" y2="100" className="rg" />
-              <line x1="0" y1="150" x2="320" y2="150" className="rg" />
-              <line x1="80" y1="0" x2="80" y2="200" className="rg" />
-              <line x1="160" y1="0" x2="160" y2="200" className="rg" />
-              <line x1="240" y1="0" x2="240" y2="200" className="rg" />
-              <path d="M30 170 Q80 140 120 120 T200 60 T300 30" className="rt" />
-              <circle cx="30" cy="170" r="5" fill="#F5A623" />
-              <circle cx="300" cy="30" r="5" fill="#ECEDE9" />
-              <circle cx="300" cy="30" r="12" fill="none" stroke="#F5A623" strokeWidth="1" opacity="0.4" />
-              <circle cx="120" cy="120" r="3" fill="#6A7079" />
-              <circle cx="200" cy="60" r="3" fill="#6A7079" />
-            </svg>
-          </div>
-          <span className="afoot">Sistema de despacho · v1.0</span>
+          <motion.span
+            className="afoot"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: ready ? 1 : 0 }}
+            transition={{ duration: 1, delay: 1.4 }}
+          >
+            Sistema de despacho · v1.0
+          </motion.span>
         </div>
       </div>
     </div>
