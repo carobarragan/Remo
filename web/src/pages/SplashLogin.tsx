@@ -118,6 +118,15 @@ export default function SplashLogin() {
 
   return (
     <div className="page-splash">
+      {/* Mobile background particles */}
+      <div className="splash-mobile-bg">
+        <SceneBoundary>
+          <Suspense fallback={null}>
+            <ParticleScene />
+          </Suspense>
+        </SceneBoundary>
+      </div>
+
       {/* Form side */}
       <motion.div
         className="splash-form-side"
