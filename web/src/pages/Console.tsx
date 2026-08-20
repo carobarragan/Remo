@@ -188,7 +188,7 @@ export default function Console() {
   const pendingCount = dispatches.filter((d) => d.status === "requested" || d.status === "offered").length;
 
   return (
-    <div className="co">
+    <div className="co-shell">
       {/* ── Custom console header ── */}
       <motion.header
         className="co-header"

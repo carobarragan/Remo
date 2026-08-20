@@ -97,9 +97,11 @@
   font-family: var(--font-sans); font-size: 13px; color: var(--ink);
 }
 .ms-toggle {
-  width: 48px; height: 26px; border-radius: 13px; /* toggle keeps radius */
+  width: 48px; min-width: 48px; height: 26px; min-height: 26px;
+  border-radius: 13px; /* toggle keeps radius */
   background: var(--faint); border: none; cursor: pointer;
   position: relative; transition: background 0.2s;
+  flex-shrink: 0; display: inline-block;
 }
 .ms-toggle--on { background: var(--ok); }
 .ms-toggle__dot {
