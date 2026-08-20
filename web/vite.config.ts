@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: true,
     port: 5173,
     // Proxy API calls to the Rust backend so the browser stays same-origin (no CORS in dev).
     proxy: {

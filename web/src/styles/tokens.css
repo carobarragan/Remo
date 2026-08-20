@@ -1,0 +1,94 @@
+/* Remo — design tokens + light/dark themes */
+
+:root {
+  /* Typography */
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
+
+  /* Dark-first (primary) */
+  --void: #050507;
+  --paper: #050507;
+  --surface: #0D0F14;
+  --surface-2: #151820;
+  --surface-3: #1C1F2A;
+  --ink: #E8E9E4;
+  --ink-secondary: #A0A4AD;
+  --muted: #6B7280;
+  --faint: #3A3F4B;
+  --line: #1E2130;
+  --line-2: #1E2130;
+  --border: #1E2130;
+  --accent: #D4890A;
+  --accent-hi: #F5A623;
+  --accent-txt: #F5A623;
+  --accent-glow: rgba(245,166,35,0.12);
+  --accent-glow-strong: rgba(245,166,35,0.25);
+  --ok: #34D399;
+  --ok-dim: rgba(52,211,153,0.12);
+  --warn: #FBBF24;
+  --warn-dim: rgba(251,191,36,0.12);
+  --bad: #F87171;
+  --bad-dim: rgba(248,113,113,0.12);
+  --on-accent: #050507;
+  --grid-fill: rgba(245,166,35,0.12);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --void: #F7F7F5;
+  --paper: #F7F7F5;
+  --surface: #FFFFFF;
+  --surface-2: #EDEDEA;
+  --surface-3: #E3E3DF;
+  --ink: #111318;
+  --ink-secondary: #4B4F58;
+  --muted: #6B7280;
+  --faint: #C8CAD0;
+  --line: #DDDEE2;
+  --line-2: #DDDEE2;
+  --border: #DDDEE2;
+  --accent: #B5720A;
+  --accent-hi: #D4890A;
+  --accent-txt: #B5720A;
+  --accent-glow: rgba(181,114,10,0.10);
+  --accent-glow-strong: rgba(181,114,10,0.20);
+  --ok: #059669;
+  --ok-dim: rgba(5,150,105,0.10);
+  --warn: #D97706;
+  --warn-dim: rgba(217,119,6,0.10);
+  --bad: #DC2626;
+  --bad-dim: rgba(220,38,38,0.10);
+  --on-accent: #F7F7F5;
+  --grid-fill: rgba(181,114,10,0.10);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --void: #050507;
+  --paper: #050507;
+  --surface: #0D0F14;
+  --surface-2: #151820;
+  --surface-3: #1C1F2A;
+  --ink: #E8E9E4;
+  --ink-secondary: #A0A4AD;
+  --muted: #6B7280;
+  --faint: #3A3F4B;
+  --line: #1E2130;
+  --line-2: #1E2130;
+  --border: #1E2130;
+  --accent: #D4890A;
+  --accent-hi: #F5A623;
+  --accent-txt: #F5A623;
+  --accent-glow: rgba(245,166,35,0.12);
+  --accent-glow-strong: rgba(245,166,35,0.25);
+  --ok: #34D399;
+  --ok-dim: rgba(52,211,153,0.12);
+  --warn: #FBBF24;
+  --warn-dim: rgba(251,191,36,0.12);
+  --bad: #F87171;
+  --bad-dim: rgba(248,113,113,0.12);
+  --on-accent: #050507;
+  --grid-fill: rgba(245,166,35,0.12);
+  color-scheme: dark;
+}
