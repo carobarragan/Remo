@@ -18,11 +18,13 @@ export interface DispatchResponse {
   dttm_updated: number;
   vehicle: VehicleResponse;
   assigned_unit_id?: string;
-  incident_lat?: number;
-  incident_lon?: number;
+  incident_lat?: number | null;
+  incident_lon?: number | null;
   assigned_unit_plate?: string;
   assigned_operator_email?: string;
   photos?: any[];
+  review_score?: number | null;
+  review_tags?: string[];
 }
 
 export interface CreateDispatchBody {
@@ -110,8 +112,8 @@ export interface DispatchEventResponse {
   dttm_created: number;
 }
 
-export async function fetchMyHistory(): Promise<HistoryEntry[]> {
-  return req<HistoryEntry[]>("/dispatches/my-history", {
+export async function fetchMyHistory(): Promise<DispatchResponse[]> {
+  return req<DispatchResponse[]>("/dispatches/my-history", {
     method: "GET",
     headers: { ...authHeaders() },
   });

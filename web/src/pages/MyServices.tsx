@@ -7,7 +7,7 @@ import {
   setAvailability,
   fetchMyHistory,
   type PendingOffer,
-  type HistoryEntry,
+  type DispatchResponse,
 } from "../api";
 import { useToast } from "../components/Toast";
 import { useNotifications } from "../hooks/useNotifications";
@@ -48,11 +48,23 @@ export default function MyServices() {
   const [transitioning, setTransitioning] = useState(false);
 
   // --- History ---
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [history, setHistory] = useState<DispatchResponse[]>([]);
+
+  const ACTIVE_STATUSES = new Set(["assigned", "on_route", "on_site", "towing", "delivered", "entered_shop"]);
 
   useEffect(() => {
     fetchMyHistory()
-      .then(setHistory)
+      .then((entries) => {
+        setHistory(entries);
+        // Detect an active dispatch from the server
+        const active = entries.find((e) => ACTIVE_STATUSES.has(e.status));
+        if (active && !activeDispatchId) {
+          setActiveDispatchId(active.id);
+          setActiveStatus(active.status);
+          setActiveLat(active.incident_lat ?? null);
+          setActiveLon(active.incident_lon ?? null);
+        }
+      })
       .catch(() => {/* silently ignore history errors */});
   }, []);
 
@@ -107,8 +119,9 @@ export default function MyServices() {
   }
 
   // --- Stats from history ---
-  const totalCompleted = history.filter((h) => h.status === "completed").length;
-  const scored = history.filter((h) => h.review_score != null);
+  const completedHistory = history.filter((h) => h.status === "exited_shop");
+  const totalCompleted = completedHistory.length;
+  const scored = completedHistory.filter((h) => h.review_score != null);
   const avgRating =
     scored.length > 0
       ? (scored.reduce((sum, h) => sum + (h.review_score ?? 0), 0) / scored.length).toFixed(1)
@@ -230,16 +243,16 @@ export default function MyServices() {
               </div>
             </div>
 
-            {history.length === 0 ? (
+            {completedHistory.length === 0 ? (
               <p style={{ color: "var(--muted)", fontSize: "12px", fontFamily: "var(--font-mono)" }}>—</p>
             ) : (
-              history.map((h) => (
+              completedHistory.map((h) => (
                 <div key={h.id} className="ms-history-item">
-                  <span className="ms-history-plate">{h.vehicle_plate}</span>
+                  <span className="ms-history-plate">{h.vehicle.plate}</span>
                   <span className="ms-history-date">
-                    {new Date(h.created_at).toLocaleDateString()}
+                    {new Date(h.dttm_created).toLocaleDateString()}
                   </span>
-                  <span style={{ fontSize: "11px", color: "var(--muted)", fontFamily: "var(--font-mono)" }}>{h.status}</span>
+                  <span style={{ fontSize: "11px", color: "var(--muted)", fontFamily: "var(--font-mono)" }}>{h.status.replace(/_/g, " ")}</span>
                 </div>
               ))
             )}

@@ -312,6 +312,13 @@
   transition: border-color 0.15s, color 0.15s;
 }
 .co-btn-icon:hover { border-color: var(--accent); color: var(--accent-hi); }
+.co-btn-advance {
+  background: var(--accent-dim); color: var(--accent); border: 1px solid transparent;
+  padding: 3px 8px; font-family: var(--font-mono); font-size: 9px;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  transition: border-color 0.15s; margin-right: 4px;
+}
+.co-btn-advance:hover { border-color: var(--accent); }
 .co-btn-cancel {
   background: var(--bad-dim); color: var(--bad); border: 1px solid transparent;
   padding: 3px 8px; font-family: var(--font-mono); font-size: 9px;

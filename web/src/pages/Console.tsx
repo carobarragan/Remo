@@ -42,6 +42,27 @@ const CANCELLABLE = new Set([
   "requested", "offered", "assigned", "on_route", "on_site", "towing",
 ]);
 
+/** Next forward transition per status (excludes cancel). */
+const NEXT_STATUS: Record<string, string> = {
+  requested: "offered",
+  assigned: "on_route",
+  on_route: "on_site",
+  on_site: "towing",
+  towing: "delivered",
+  delivered: "entered_shop",
+  entered_shop: "exited_shop",
+};
+
+const NEXT_LABEL: Record<string, string> = {
+  offered: "Ofrecer",
+  on_route: "En camino",
+  on_site: "En sitio",
+  towing: "Remolcando",
+  delivered: "Entregado",
+  entered_shop: "En taller",
+  exited_shop: "Retirado",
+};
+
 function elapsed(ms: number): string {
   const diff = Math.max(0, Date.now() - ms);
   const mins = Math.floor(diff / 60_000);
@@ -180,6 +201,16 @@ export default function Console() {
     try {
       await transitionDispatch(id, "cancelled");
       toast(t("co.cancelled"));
+      load();
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : String(e), "error");
+    }
+  };
+
+  const advance = async (id: string, to: string) => {
+    try {
+      await transitionDispatch(id, to);
+      toast(`Estado → ${to.replace(/_/g, " ")}`);
       load();
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : String(e), "error");
@@ -365,6 +396,7 @@ export default function Console() {
                               loadingOffers={expanded === d.id && loadingOffers}
                               onToggle={() => toggleOffers(d.id)}
                               onCancel={() => cancel(d.id)}
+                              onAdvance={(to: string) => advance(d.id, to)}
                               onLocate={() => handleRowLocate(d)}
                               t={t}
                             />
@@ -481,17 +513,19 @@ export default function Console() {
 
 /* ── Dispatch row ── */
 function DispatchRow({
-  d, index, expanded, offers, events, loadingOffers, onToggle, onCancel, onLocate, t,
+  d, index, expanded, offers, events, loadingOffers, onToggle, onCancel, onAdvance, onLocate, t,
 }: {
   d: DispatchResponse; index: number; expanded: boolean;
   offers: OfferHistoryEntry[]; events: DispatchEventResponse[]; loadingOffers: boolean;
-  onToggle: () => void; onCancel: () => void; onLocate: () => void;
+  onToggle: () => void; onCancel: () => void; onAdvance: (to: string) => void; onLocate: () => void;
   t: (k: string) => string;
 }) {
   const cls = STATUS_CLASS[d.status] ?? "off";
   const stateMap: Record<string, string> = { live: "active", ok: "done", off: "expired" };
   const stateClass = stateMap[cls] ?? "expired";
   const cancellable = CANCELLABLE.has(d.status);
+  const nextStatus = NEXT_STATUS[d.status];
+  const nextLabel = nextStatus ? NEXT_LABEL[nextStatus] : null;
   const isLive = cls === "live";
   const date = new Date(d.dttm_created).toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
 
@@ -522,6 +556,11 @@ function DispatchRow({
           {d.assigned_unit_id && (
             <button className="co-btn-icon" title="Ver en mapa" onClick={(e) => { e.stopPropagation(); onLocate(); }}>
               <IconLocate />
+            </button>
+          )}
+          {nextLabel && (
+            <button className="co-btn-advance" onClick={(e) => { e.stopPropagation(); onAdvance(nextStatus); }}>
+              {nextLabel}
             </button>
           )}
           {cancellable && (

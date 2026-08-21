@@ -267,12 +267,15 @@ impl DispatchRepository for PgDispatchRepository {
     /// [`AppError::Database`] on query failure.
     #[instrument(skip(self))]
     async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
-        // `exited_shop` is the terminal success state in this domain (see DispatchStatus).
+        // Returns all dispatches assigned to this operator's tow units:
+        // active ones (assigned, on_route, on_site, towing, delivered, entered_shop)
+        // and completed ones (exited_shop), ordered newest first.
         let sql = format!(
             "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d \
              JOIN tow_unit tu ON tu.id = d.assigned_unit_id \
              LEFT JOIN app_user au ON au.id = tu.operator_user_id \
-             WHERE tu.operator_user_id = $1 AND d.status = 'exited_shop' \
+             WHERE tu.operator_user_id = $1 \
+               AND d.status NOT IN ('requested', 'offered', 'cancelled', 'unserviceable') \
              ORDER BY d.dttm_updated DESC \
              LIMIT 100"
         );

@@ -3,9 +3,8 @@
 --   psql $DATABASE_URL -f seeds/dev_seed.sql
 --
 -- Password for ALL users: Remo2024!
--- Idempotent: uses ON CONFLICT DO NOTHING.
-
-BEGIN;
+-- Idempotent: each statement uses ON CONFLICT DO NOTHING.
+-- No transaction wrapper so partial runs still persist.
 
 -- ══════════════════════════════════════════════════════════════════════════════
 -- 1. Users
@@ -34,16 +33,16 @@ INSERT INTO user_role (id, user_id, role) VALUES
 ON CONFLICT (user_id, role) DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- 3. Vehicles
+-- 3. Vehicles (unique plates to avoid conflicts with existing data)
 -- ══════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO vehicle (id, plate, class, fuel, drivetrain, transmission, low_clearance) VALUES
-  ('c0000000-0000-0000-0000-000000000001', 'AB123CD', 'car', 'combustion', 'fwd', 'manual', false),
-  ('c0000000-0000-0000-0000-000000000002', 'MO456TO', 'motorcycle', 'combustion', 'rwd', 'manual', false)
+  ('c0000000-0000-0000-0000-000000000001', 'SEED01', 'car', 'combustion', 'fwd', 'manual', false),
+  ('c0000000-0000-0000-0000-000000000002', 'SEED02', 'motorcycle', 'combustion', 'rwd', 'manual', false)
 ON CONFLICT (plate) DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- 4. Vehicle ↔ Driver ownership
+-- 4. Vehicle <-> Driver ownership
 -- ══════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO vehicle_owner (id, user_id, vehicle_id) VALUES
@@ -68,31 +67,29 @@ ON CONFLICT DO NOTHING;
 -- 6. Dispatches (3 estados distintos)
 -- ══════════════════════════════════════════════════════════════════════════════
 
--- 6a. Completado (exited_shop) — flujo terminado
-INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, dttm_created, dttm_updated) VALUES
+-- 6a. Completado (exited_shop)
+INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, dttm_created, dttm_updated) VALUES
   ('f0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001',
    'exited_shop', -34.6037, -58.3816, 'e0000000-0000-0000-0000-000000000001',
-   '[{"mime_type":"image/jpeg","description":"Auto con rueda pinchada en Av. Corrientes","tags":["flat_tire","damage"]}]'::jsonb,
    now() - interval '3 days', now() - interval '2 days')
 ON CONFLICT DO NOTHING;
 
--- 6b. En camino (on_route) — operador aceptó y sale
-INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, dttm_created, dttm_updated) VALUES
+-- 6b. En camino (on_route)
+INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, dttm_created, dttm_updated) VALUES
   ('f0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001',
    'on_route', -34.6158, -58.4333, 'e0000000-0000-0000-0000-000000000001',
-   '[]'::jsonb,
    now() - interval '1 hour', now() - interval '30 minutes')
 ON CONFLICT DO NOTHING;
 
--- 6c. Recién pedido (requested) — sin asignar
-INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, photos, dttm_created, dttm_updated) VALUES
+-- 6c. Recien pedido (requested)
+INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, dttm_created, dttm_updated) VALUES
   ('f0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002',
-   'requested', -34.5890, -58.3970, '[]'::jsonb,
+   'requested', -34.5890, -58.3970,
    now() - interval '5 minutes', now() - interval '5 minutes')
 ON CONFLICT DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- 7. Dispatch events (log de transiciones del dispatch completado)
+-- 7. Dispatch events (timeline del dispatch completado)
 -- ══════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO dispatch_event (id, dispatch_id, from_status, to_status, actor_id, actor_role, dttm_created) VALUES
@@ -134,7 +131,7 @@ INSERT INTO dispatch_event (id, dispatch_id, from_status, to_status, actor_id, a
 ON CONFLICT DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- 8. Offers (dispatch 2 — aceptado por la grúa 1)
+-- 8. Offers (dispatch 2 — aceptado por la grua 1)
 -- ══════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO offer (id, dispatch_id, unit_id, offered_at, expires_at, outcome, responded_at) VALUES
@@ -149,12 +146,3 @@ INSERT INTO offer_cycle (dispatch_id, attempt, candidates, position, started_at)
    ARRAY['e0000000-0000-0000-0000-000000000001'::uuid, 'e0000000-0000-0000-0000-000000000002'::uuid],
    1, now() - interval '55 minutes')
 ON CONFLICT (dispatch_id) DO NOTHING;
-
-COMMIT;
-
--- ══════════════════════════════════════════════════════════════════════════════
--- Verification queries (uncomment to check)
--- ══════════════════════════════════════════════════════════════════════════════
--- SELECT u.email, r.role FROM app_user u JOIN user_role r ON r.user_id = u.id ORDER BY u.email;
--- SELECT d.id, v.plate, d.status, d.assigned_unit_id FROM dispatch d JOIN vehicle v ON v.id = d.vehicle_id;
--- SELECT de.dispatch_id, de.from_status, de.to_status, u.email, de.actor_role FROM dispatch_event de JOIN app_user u ON u.id = de.actor_id ORDER BY de.dispatch_id, de.dttm_created;
