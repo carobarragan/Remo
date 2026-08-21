@@ -40,6 +40,7 @@ const en: Record<string, string> = {
   "rq.loc": "Incident location", "rq.gps": "Use my location", "rq.gpsLoading": "Getting location…", "rq.gpsError": "Could not get your location", "rq.mapHint": "Or tap the map to mark where you are",
   "rq.submit": "Request tow", "rq.sending": "Sending…",
   "rq.needLogin": "You need to sign in to request a tow.", "rq.needLoginLink": "Go to sign in →",
+  "rq.needLocation": "We need your location. Use the GPS button or tap the map.",
   "rq.resultTitle": "Dispatch created", "rq.status": "Status", "rq.reqTow": "Compatible tows", "rq.caps": "Capabilities needed",
   "rq.candTitle": "Available tow units", "rq.candLoading": "Searching compatible units…", "rq.candNone": "No compatible tow units available right now.", "rq.candError": "Could not load available tow units.", "rq.candPlate": "Plate", "rq.candType": "Type", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "sec",
   "rq.searching": "We're looking for your tow...", "rq.searchingSub": "We'll let you know as soon as a unit is assigned.",

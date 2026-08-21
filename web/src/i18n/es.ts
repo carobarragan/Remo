@@ -42,6 +42,7 @@ const es: Record<string, string> = {
   "rq.loc": "Ubicación del incidente", "rq.gps": "Usar mi ubicación", "rq.gpsLoading": "Obteniendo…", "rq.gpsError": "No se pudo obtener la ubicación", "rq.mapHint": "O tocá el mapa para marcar dónde estás",
   "rq.submit": "Pedir grúa", "rq.sending": "Enviando…",
   "rq.needLogin": "Necesitás iniciar sesión para pedir una grúa.", "rq.needLoginLink": "Ir a ingresar →",
+  "rq.needLocation": "Necesitamos tu ubicación. Usá el botón de GPS o tocá el mapa.",
   "rq.resultTitle": "Despacho creado", "rq.status": "Estado", "rq.reqTow": "Grúas que sirven", "rq.caps": "Capacidades necesarias",
   "rq.candTitle": "Grúas disponibles", "rq.candLoading": "Buscando grúas compatibles…", "rq.candNone": "No hay grúas compatibles disponibles en este momento.", "rq.candError": "No se pudieron cargar las grúas disponibles.", "rq.candPlate": "Patente", "rq.candType": "Tipo", "rq.candEta": "ETA", "rq.candMin": "min", "rq.candSec": "seg",
   "rq.searching": "Estamos buscando tu grúa...", "rq.searchingSub": "Te avisamos apenas se asigne una unidad.",

@@ -76,6 +76,7 @@ export default function RequestTow() {
 
   // GPS
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
 
   // Form state (fallback)
   const [form, setForm] = useState<Form>({
@@ -108,7 +109,7 @@ export default function RequestTow() {
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        (pos) => { setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }); setLocationConfirmed(true); },
         () => {} // silently fail
       );
     }
@@ -230,6 +231,7 @@ export default function RequestTow() {
         const lat = pos.coords.latitude.toFixed(4);
         const lon = pos.coords.longitude.toFixed(4);
         setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setLocationConfirmed(true);
         setShowLocPicker(false);
         setFetchingGps(false);
         sendMessage(`Mi ubicacion actual: ${lat}, ${lon}`);
@@ -313,6 +315,10 @@ export default function RequestTow() {
       setNeedsLogin(true);
       return;
     }
+    if (!locationConfirmed) {
+      setErr(t("rq.needLocation"));
+      return;
+    }
     setNeedsLogin(false);
     setConfirming(true);
     try {
@@ -358,6 +364,7 @@ export default function RequestTow() {
       (pos) => {
         set("incident_lat", parseFloat(pos.coords.latitude.toFixed(4)));
         set("incident_lon", parseFloat(pos.coords.longitude.toFixed(4)));
+        setLocationConfirmed(true);
         setGpsLoading(false);
       },
       () => { setGpsErr(t("rq.gpsError")); setGpsLoading(false); }
@@ -367,10 +374,12 @@ export default function RequestTow() {
   function onMapClick(lat: number, lon: number) {
     set("incident_lat", parseFloat(lat.toFixed(4)));
     set("incident_lon", parseFloat(lon.toFixed(4)));
+    setLocationConfirmed(true);
   }
 
   async function submitForm(e: FormEvent) {
     e.preventDefault();
+    if (!locationConfirmed) { setErr(t("rq.needLocation")); return; }
     setBusy(true); setErr(""); setResult(null); setCandidates([]); setCandErr("");
     try {
       const dispatch = await createDispatch(form);
