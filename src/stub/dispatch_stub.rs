@@ -51,6 +51,8 @@ pub fn make_dispatch(status: DispatchStatus) -> Dispatch {
         incident_lon: Some(STUB_LON),
         assigned_unit_id: None,
         photos: None,
+        assigned_unit_plate: None,
+        assigned_operator_email: None,
         dttm_created: dt,
         dttm_updated: dt,
     }
@@ -112,6 +114,8 @@ pub fn make_dispatch_response() -> DispatchResponse {
         incident_lat: Some(STUB_LAT),
         incident_lon: Some(STUB_LON),
         photos: None,
+        assigned_unit_plate: None,
+        assigned_operator_email: None,
     }
 }
 

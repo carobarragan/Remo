@@ -172,6 +172,16 @@
 .page-request .rq-chip { font-family: var(--font-mono); font-size: 0.72rem; padding: 3px 10px; border: 1px solid var(--accent); color: var(--accent-txt); letter-spacing: 0.02em; }
 .page-request .rq-muted { color: var(--faint); }
 
+/* confirmation states */
+.page-request .rq-result-card--assigned { border-color: var(--accent); }
+.page-request .rq-result-badge--ok { background: var(--c-ok, #22c55e); }
+.page-request .rq-searching { display: flex; align-items: center; gap: 14px; padding: 20px 18px; color: var(--muted); }
+.page-request .rq-searching .sub { margin: 0; font-size: 0.88rem; }
+.page-request .rq-confirmation { text-align: center; padding: 24px 18px 16px; }
+.page-request .rq-confirmation-icon { margin-bottom: 8px; }
+.page-request .rq-thank-you { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.page-request .rq-confirmation .sub { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
 /* candidates card */
 .page-request .rq-cand-card { border: 1px solid var(--line-2); background: var(--surface); }
 .page-request .rq-cand-head { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 18px; border-bottom: 1px solid var(--line); }

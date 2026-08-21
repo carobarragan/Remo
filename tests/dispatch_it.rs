@@ -116,6 +116,8 @@ impl DispatchRepository for FakeDispatchRepository {
             incident_lon: Some(incident_lon),
             assigned_unit_id: None,
             photos,
+            assigned_unit_plate: None,
+            assigned_operator_email: None,
             dttm_created: now,
             dttm_updated: now,
         };

@@ -8,12 +8,14 @@ import { accounting, balance } from "../data";
 import {
   fetchDispatches,
   fetchDispatchOffers,
+  fetchDispatchEvents,
   transitionDispatch,
   fleetPositionsUrl,
   fetchReviewStats,
   fetchSuggestions,
   type DispatchResponse,
   type OfferHistoryEntry,
+  type DispatchEventResponse,
   type ReviewStatsResponse,
   type SuggestionResponse,
 } from "../api";
@@ -114,6 +116,7 @@ export default function Console() {
   const [dispatches, setDispatches] = useState<DispatchResponse[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [offers, setOffers] = useState<OfferHistoryEntry[]>([]);
+  const [events, setEvents] = useState<DispatchEventResponse[]>([]);
   const [loadingOffers, setLoadingOffers] = useState(false);
   const [error, setError] = useState("");
   const [unitCount, setUnitCount] = useState(0);
@@ -160,9 +163,17 @@ export default function Console() {
     if (expanded === id) { setExpanded(null); return; }
     setExpanded(id);
     setLoadingOffers(true);
-    try { setOffers(await fetchDispatchOffers(id)); }
-    catch { setOffers([]); }
-    finally { setLoadingOffers(false); }
+    try {
+      const [o, e] = await Promise.all([
+        fetchDispatchOffers(id).catch(() => [] as OfferHistoryEntry[]),
+        fetchDispatchEvents(id).catch(() => [] as DispatchEventResponse[]),
+      ]);
+      setOffers(o);
+      setEvents(e);
+    } catch {
+      setOffers([]);
+      setEvents([]);
+    } finally { setLoadingOffers(false); }
   };
 
   const cancel = async (id: string) => {
@@ -350,6 +361,7 @@ export default function Console() {
                               index={i}
                               expanded={expanded === d.id}
                               offers={expanded === d.id ? offers : []}
+                              events={expanded === d.id ? events : []}
                               loadingOffers={expanded === d.id && loadingOffers}
                               onToggle={() => toggleOffers(d.id)}
                               onCancel={() => cancel(d.id)}
@@ -469,10 +481,10 @@ export default function Console() {
 
 /* ── Dispatch row ── */
 function DispatchRow({
-  d, index, expanded, offers, loadingOffers, onToggle, onCancel, onLocate, t,
+  d, index, expanded, offers, events, loadingOffers, onToggle, onCancel, onLocate, t,
 }: {
   d: DispatchResponse; index: number; expanded: boolean;
-  offers: OfferHistoryEntry[]; loadingOffers: boolean;
+  offers: OfferHistoryEntry[]; events: DispatchEventResponse[]; loadingOffers: boolean;
   onToggle: () => void; onCancel: () => void; onLocate: () => void;
   t: (k: string) => string;
 }) {
@@ -530,13 +542,68 @@ function DispatchRow({
           >
             <td colSpan={6}>
               <div className="co-expand">
-                <span className="co-expand__title">Ofertas enviadas</span>
-                {loadingOffers && <p className="co-expand__msg">Cargando...</p>}
-                {!loadingOffers && offers.length === 0 && <p className="co-expand__msg">Sin ofertas</p>}
+                {/* ── Assigned unit + operator ── */}
+                {(d.assigned_unit_plate || d.assigned_operator_email) && (
+                  <div className="co-detail-section">
+                    {d.assigned_unit_plate && (
+                      <div className="co-detail-row">
+                        <span className="co-detail-label">{t("co.detailUnit")}</span>
+                        <span className="co-detail-value m">{d.assigned_unit_plate}</span>
+                      </div>
+                    )}
+                    {d.assigned_operator_email && (
+                      <div className="co-detail-row">
+                        <span className="co-detail-label">{t("co.detailOperator")}</span>
+                        <span className="co-detail-value">{d.assigned_operator_email}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ── Timeline ── */}
+                <span className="co-expand__title">{t("co.detailEvents")}</span>
+                {loadingOffers && <p className="co-expand__msg">{t("co.offersLoading")}</p>}
+                {!loadingOffers && events.length === 0 && <p className="co-expand__msg">{t("co.detailNoEvents")}</p>}
+                {!loadingOffers && events.length > 0 && (
+                  <div className="co-timeline">
+                    {events.map((ev, i) => (
+                      <div key={i} className="co-timeline-item">
+                        <span className="co-timeline-dot" />
+                        <div className="co-timeline-content">
+                          <span className="co-timeline-status">{ev.from_status.replace(/_/g, " ")} → {ev.to_status.replace(/_/g, " ")}</span>
+                          <span className="co-timeline-meta">{ev.actor_role} · {new Date(ev.dttm_created).toLocaleString("es-AR")}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* ── Photos ── */}
+                {d.photos && d.photos.length > 0 && (
+                  <>
+                    <span className="co-expand__title">{t("co.detailPhotos")}</span>
+                    <div className="co-photos">
+                      {d.photos.map((p: any, i: number) => (
+                        <div key={i} className="co-photo-thumb">
+                          {p.data ? (
+                            <img src={`data:${p.mime_type};base64,${p.data}`} alt={p.description || "foto"} />
+                          ) : (
+                            <span className="co-photo-desc">{p.description || "Foto"}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* ── Offers ── */}
+                <span className="co-expand__title">{t("co.offersTitle")}</span>
+                {loadingOffers && <p className="co-expand__msg">{t("co.offersLoading")}</p>}
+                {!loadingOffers && offers.length === 0 && <p className="co-expand__msg">{t("co.offersNone")}</p>}
                 {!loadingOffers && offers.length > 0 && (
                   <table className="co-expand__tbl">
                     <thead>
-                      <tr><th>Unidad</th><th>Resultado</th><th>Enviada</th><th>Respuesta</th></tr>
+                      <tr><th>{t("co.offerUnit")}</th><th>{t("co.offerOutcome")}</th><th>{t("co.offerAt")}</th><th>{t("co.offerResp")}</th></tr>
                     </thead>
                     <tbody>
                       {offers.map((o) => (

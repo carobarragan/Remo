@@ -1,8 +1,8 @@
 export { getToken, setToken, clearToken } from "./client";
 export { sendOtp, verifyOtp, completeRegistration } from "./auth.api";
 export type { TokenResponse, OtpVerifyResponse } from "./auth.api";
-export { fetchDispatches, createDispatch, fetchCandidates, transitionDispatch, fetchMyHistory } from "./dispatch.api";
-export type { VehicleResponse, DispatchResponse, CreateDispatchBody, CandidateResponse, HistoryEntry } from "./dispatch.api";
+export { fetchDispatches, createDispatch, fetchDispatch, fetchDispatchEvents, fetchCandidates, transitionDispatch, fetchMyHistory } from "./dispatch.api";
+export type { VehicleResponse, DispatchResponse, CreateDispatchBody, CandidateResponse, HistoryEntry, DispatchEventResponse } from "./dispatch.api";
 export { fetchPendingOffers, fetchDispatchOffers, respondToOffer, setAvailability } from "./offer.api";
 export type { PendingOffer, OfferRespondResult, OfferHistoryEntry } from "./offer.api";
 export { intakeRequest } from "./intake.api";

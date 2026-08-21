@@ -65,6 +65,12 @@ pub struct DispatchResponse {
     /// Photos taken during intake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub photos: Option<serde_json::Value>,
+    /// Plate of the assigned tow unit (if any).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_unit_plate: Option<String>,
+    /// Email of the operator driving the assigned unit (if any).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_operator_email: Option<String>,
 }
 
 impl DispatchResponse {
@@ -81,6 +87,8 @@ impl DispatchResponse {
             incident_lat: dispatch.incident_lat,
             incident_lon: dispatch.incident_lon,
             photos: dispatch.photos,
+            assigned_unit_plate: dispatch.assigned_unit_plate,
+            assigned_operator_email: dispatch.assigned_operator_email,
         }
     }
 }
@@ -173,6 +181,8 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            assigned_unit_plate: None,
+            assigned_operator_email: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

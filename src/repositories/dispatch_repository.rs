@@ -76,9 +76,13 @@ pub trait DispatchRepository: Send + Sync {
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
 const SELECT_FIELDS: &str =
     "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, dttm_created, dttm_updated";
-/// Same columns qualified with the `d` alias, for the scoped JOIN read.
-const SELECT_FIELDS_D: &str =
-    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.photos, d.dttm_created, d.dttm_updated";
+/// Enriched columns including tow-unit plate and operator email (LEFT JOIN tow_unit + app_user).
+const SELECT_FIELDS_ENRICHED: &str =
+    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.photos, d.dttm_created, d.dttm_updated, \
+     tu.plate AS assigned_unit_plate, au.email AS assigned_operator_email";
+const ENRICHED_JOINS: &str =
+    " LEFT JOIN tow_unit tu ON tu.id = d.assigned_unit_id \
+     LEFT JOIN app_user au ON au.id = tu.operator_user_id";
 /// `dispatch_event` columns, listed once.
 const EVENT_FIELDS: &str =
     "id, dispatch_id, from_status, to_status, actor_id, actor_role, dttm_created";
@@ -139,7 +143,9 @@ impl DispatchRepository for PgDispatchRepository {
         // Each scope is a WHERE: a driver only sees dispatches for vehicles they own (7.1).
         let (sql, args) = match scope {
             AccessScope::Unrestricted => {
-                let sql = format!("SELECT {SELECT_FIELDS} FROM dispatch WHERE id = $1");
+                let sql = format!(
+                    "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d{ENRICHED_JOINS} WHERE d.id = $1"
+                );
                 let args = match Args::new().push(id).build() {
                     Ok(args) => args,
                     Err(e) => return Err(e),
@@ -148,8 +154,9 @@ impl DispatchRepository for PgDispatchRepository {
             }
             AccessScope::Driver { user_id } => {
                 let sql = format!(
-                    "SELECT {SELECT_FIELDS_D} FROM dispatch d \
+                    "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d \
                      JOIN vehicle_owner vo ON vo.vehicle_id = d.vehicle_id \
+                     {ENRICHED_JOINS} \
                      WHERE d.id = $1 AND vo.user_id = $2"
                 );
                 let args = match Args::new().push(id).push(*user_id).build() {
@@ -216,7 +223,9 @@ impl DispatchRepository for PgDispatchRepository {
 
     #[instrument(skip(self))]
     async fn find_all(&self) -> Result<Vec<Dispatch>, AppError> {
-        let sql = format!("SELECT {SELECT_FIELDS} FROM dispatch ORDER BY dttm_created DESC");
+        let sql = format!(
+            "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d{ENRICHED_JOINS} ORDER BY d.dttm_created DESC"
+        );
         let args = match Args::new().build() {
             Ok(args) => args,
             Err(e) => return Err(e),
@@ -260,8 +269,9 @@ impl DispatchRepository for PgDispatchRepository {
     async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
         // `exited_shop` is the terminal success state in this domain (see DispatchStatus).
         let sql = format!(
-            "SELECT {SELECT_FIELDS_D} FROM dispatch d \
+            "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d \
              JOIN tow_unit tu ON tu.id = d.assigned_unit_id \
+             LEFT JOIN app_user au ON au.id = tu.operator_user_id \
              WHERE tu.operator_user_id = $1 AND d.status = 'exited_shop' \
              ORDER BY d.dttm_updated DESC \
              LIMIT 100"
@@ -317,6 +327,8 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            assigned_unit_plate: None,
+            assigned_operator_email: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

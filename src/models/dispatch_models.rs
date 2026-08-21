@@ -29,6 +29,12 @@ pub struct Dispatch {
     pub dttm_created: DateTime<Utc>,
     /// Last update timestamp.
     pub dttm_updated: DateTime<Utc>,
+    /// Plate of the assigned tow unit (populated via LEFT JOIN, absent in INSERT/UPDATE).
+    #[sqlx(default)]
+    pub assigned_unit_plate: Option<String>,
+    /// Email of the operator driving the assigned unit (populated via LEFT JOIN).
+    #[sqlx(default)]
+    pub assigned_operator_email: Option<String>,
 }
 
 /// A recorded state transition — the dispatch event log (outbox record half). See 5-6.
@@ -89,6 +95,8 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            assigned_unit_plate: None,
+            assigned_operator_email: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

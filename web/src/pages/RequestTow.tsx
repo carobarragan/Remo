@@ -8,7 +8,7 @@ import VoiceInput from "../components/VoiceInput";
 import IntakeCard from "../components/IntakeCard";
 import { useLang } from "../i18n";
 import {
-  createDispatch, fetchCandidates, intakeRequest,
+  createDispatch, fetchDispatch, fetchCandidates, intakeRequest,
   type CandidateResponse, type DispatchResponse, type IntakeEvent,
   type CreateDispatchBody,
 } from "../api";
@@ -332,6 +332,23 @@ export default function RequestTow() {
       setConfirming(false);
     }
   }
+
+  // ── Polling for dispatch status updates ─────────────────────────
+  const POLL_STATUSES = ["requested", "offered"];
+  const ASSIGNED_STATUSES = ["assigned", "on_route", "on_site", "towing", "delivered", "entered_shop", "exited_shop"];
+
+  useEffect(() => {
+    if (!result || !POLL_STATUSES.includes(result.status)) return;
+    const interval = setInterval(async () => {
+      try {
+        const updated = await fetchDispatch(result.id);
+        setResult(updated);
+      } catch { /* silently retry next tick */ }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [result?.id, result?.status]);
+
+  const isAssigned = result ? ASSIGNED_STATUSES.includes(result.status) : false;
 
   // ── Form functions (existing logic) ──────────────────────────────
   function useMyLocation() {
@@ -757,64 +774,89 @@ export default function RequestTow() {
         {/* ── Results (shared by all modes) ──────────── */}
         {result && (
           <div className="rq-results wrap">
-            <div className="rq-result-card rq-anim-up">
+            <div className={`rq-result-card rq-anim-up ${isAssigned ? "rq-result-card--assigned" : ""}`}>
               <div className="rq-result-head">
                 <div>
-                  <span className="rq-result-badge">{result.status}</span>
-                  <h2>{t("rq.resultTitle")}</h2>
+                  <span className={`rq-result-badge ${isAssigned ? "rq-result-badge--ok" : ""}`}>{result.status}</span>
+                  <h2>{isAssigned ? t("rq.onTheWay") : t("rq.searching")}</h2>
                 </div>
-                <span className="rq-result-id m">{result.id}</span>
+                <span className="rq-result-id m">{result.id.slice(0, 8)}</span>
               </div>
               <div className="rq-result-body">
+                {!isAssigned && (
+                  <div className="rq-searching">
+                    <span className="rq-spinner" />
+                    <p className="sub">{t("rq.searchingSub")}</p>
+                  </div>
+                )}
+                {isAssigned && (
+                  <>
+                    <div className="rq-confirmation">
+                      <div className="rq-confirmation-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 6L9 17l-5-5"/>
+                        </svg>
+                      </div>
+                      <p className="rq-thank-you">{t("rq.thankYou")}</p>
+                      <p className="sub">{t("rq.onTheWaySub")}</p>
+                    </div>
+                    {result.assigned_unit_plate && (
+                      <div className="rq-result-row">
+                        <span className="rq-rk">{t("rq.unitPlate")}</span>
+                        <span className="rq-chip">{result.assigned_unit_plate}</span>
+                      </div>
+                    )}
+                    {result.assigned_operator_email && (
+                      <div className="rq-result-row">
+                        <span className="rq-rk">{t("rq.operator")}</span>
+                        <span className="m">{result.assigned_operator_email}</span>
+                      </div>
+                    )}
+                  </>
+                )}
                 <div className="rq-result-row">
                   <span className="rq-rk">{t("rq.reqTow")}</span>
                   <span className="rq-chips">
                     {result.vehicle.required_tow_types.map((x) => <span className="rq-chip" key={x}>{x}</span>)}
                   </span>
                 </div>
-                <div className="rq-result-row">
-                  <span className="rq-rk">{t("rq.caps")}</span>
-                  <span className="rq-chips">
-                    {result.vehicle.capabilities_needed.length
-                      ? result.vehicle.capabilities_needed.map((x) => <span className="rq-chip" key={x}>{x}</span>)
-                      : <span className="rq-muted">—</span>}
-                  </span>
-                </div>
               </div>
             </div>
 
-            <div className="rq-cand-card rq-anim-up" style={{ "--delay": "0.12s" } as React.CSSProperties}>
-              <div className="rq-cand-head">
-                <h2>{t("rq.candTitle")}</h2>
+            {!isAssigned && (
+              <div className="rq-cand-card rq-anim-up" style={{ "--delay": "0.12s" } as React.CSSProperties}>
+                <div className="rq-cand-head">
+                  <h2>{t("rq.candTitle")}</h2>
+                  {!candLoading && candidates.length > 0 && (
+                    <span className="rq-cand-count m">{candidates.length}</span>
+                  )}
+                </div>
+                {candLoading && (
+                  <div className="rq-cand-loading">
+                    <span className="rq-spinner" />
+                    <span>{t("rq.candLoading")}</span>
+                  </div>
+                )}
+                {!candLoading && candErr && <p className="msg error">{candErr}</p>}
+                {!candLoading && !candErr && candidates.length === 0 && <p className="rq-cand-empty">{t("rq.candNone")}</p>}
                 {!candLoading && candidates.length > 0 && (
-                  <span className="rq-cand-count m">{candidates.length}</span>
+                  <div className="rq-cand-list">
+                    {candidates.map((c, i) => (
+                      <div key={c.unit_id} className={`rq-cand-row ${i === 0 ? "rq-cand-best" : ""}`} style={{ "--j": i } as React.CSSProperties}>
+                        <span className="rq-cand-rank m">{String(i + 1).padStart(2, "0")}</span>
+                        <div className="rq-cand-info">
+                          <span className="rq-cand-plate m">{c.plate}</span>
+                          <span className="rq-chip">{c.tow_type}</span>
+                        </div>
+                        <span className="rq-cand-eta m">
+                          {c.eta_seconds >= 60 ? `${Math.round(c.eta_seconds / 60)} ${t("rq.candMin")}` : `${c.eta_seconds} ${t("rq.candSec")}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-              {candLoading && (
-                <div className="rq-cand-loading">
-                  <span className="rq-spinner" />
-                  <span>{t("rq.candLoading")}</span>
-                </div>
-              )}
-              {!candLoading && candErr && <p className="msg error">{candErr}</p>}
-              {!candLoading && !candErr && candidates.length === 0 && <p className="rq-cand-empty">{t("rq.candNone")}</p>}
-              {!candLoading && candidates.length > 0 && (
-                <div className="rq-cand-list">
-                  {candidates.map((c, i) => (
-                    <div key={c.unit_id} className={`rq-cand-row ${i === 0 ? "rq-cand-best" : ""}`} style={{ "--j": i } as React.CSSProperties}>
-                      <span className="rq-cand-rank m">{String(i + 1).padStart(2, "0")}</span>
-                      <div className="rq-cand-info">
-                        <span className="rq-cand-plate m">{c.plate}</span>
-                        <span className="rq-chip">{c.tow_type}</span>
-                      </div>
-                      <span className="rq-cand-eta m">
-                        {c.eta_seconds >= 60 ? `${Math.round(c.eta_seconds / 60)} ${t("rq.candMin")}` : `${c.eta_seconds} ${t("rq.candSec")}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            )}
           </div>
         )}
       </main>

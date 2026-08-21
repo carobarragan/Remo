@@ -20,6 +20,9 @@ export interface DispatchResponse {
   assigned_unit_id?: string;
   incident_lat?: number;
   incident_lon?: number;
+  assigned_unit_plate?: string;
+  assigned_operator_email?: string;
+  photos?: any[];
 }
 
 export interface CreateDispatchBody {
@@ -84,6 +87,27 @@ export async function transitionDispatch(
     headers: { "content-type": "application/json", ...authHeaders() },
     body: JSON.stringify({ to }),
   });
+}
+
+export async function fetchDispatch(id: string): Promise<DispatchResponse> {
+  return req<DispatchResponse>(`/dispatches/${id}`, {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export async function fetchDispatchEvents(id: string): Promise<DispatchEventResponse[]> {
+  return req<DispatchEventResponse[]>(`/dispatches/${id}/events`, {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export interface DispatchEventResponse {
+  from_status: string;
+  to_status: string;
+  actor_role: string;
+  dttm_created: number;
 }
 
 export async function fetchMyHistory(): Promise<HistoryEntry[]> {

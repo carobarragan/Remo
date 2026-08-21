@@ -628,6 +628,8 @@ mod tests {
             incident_lon: Some(-58.3816),
             assigned_unit_id: None,
             photos: None,
+            assigned_unit_plate: None,
+            assigned_operator_email: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
