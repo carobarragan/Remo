@@ -49,23 +49,39 @@ export type IntakeEvent =
   | IntakeCompleteEvent
   | IntakeErrorEvent;
 
+const INTAKE_TIMEOUT_MS = 30_000;
+
 export async function intakeRequest(
   msg: IntakeMessage,
   onEvent: (event: IntakeEvent) => void
 ): Promise<void> {
-  const res = await fetch(`${BASE}/intake`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...authHeaders(),
-    },
-    body: JSON.stringify(msg),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
 
-  if (!res.ok) {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/intake`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...authHeaders(),
+      },
+      body: JSON.stringify(msg),
+      signal: controller.signal,
+    });
+  } catch {
+    clearTimeout(timer);
     onEvent({ type: "error", fallback: true });
     return;
   }
+
+  if (!res.ok) {
+    clearTimeout(timer);
+    onEvent({ type: "error", fallback: true });
+    return;
+  }
+
+  clearTimeout(timer);
 
   const reader = res.body?.getReader();
   if (!reader) {

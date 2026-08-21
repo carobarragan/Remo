@@ -85,20 +85,22 @@ impl GeminiClientTrait for GeminiClient {
                 })?;
 
             match resp.status() {
-                status if status == reqwest::StatusCode::TOO_MANY_REQUESTS => {
+                status if status == reqwest::StatusCode::TOO_MANY_REQUESTS
+                    || status == reqwest::StatusCode::INTERNAL_SERVER_ERROR
+                    || status == reqwest::StatusCode::SERVICE_UNAVAILABLE =>
+                {
                     match attempt {
                         0 => {
-                            warn!("gemini_generate - rate limit 429, retrying in 3s");
+                            warn!("gemini_generate - transient {status}, retrying in 3s");
                             tokio::time::sleep(std::time::Duration::from_secs(3)).await;
                             attempt += 1;
                             continue;
                         }
                         _ => {
-                            error!("gemini_generate - rate limit 429 after retry");
-                            return Err(AppError::Internal(
-                                "rate_limit: Demasiadas solicitudes. Esperá un momento y volvé a intentar."
-                                    .to_string(),
-                            ));
+                            error!("gemini_generate - transient {status} after retry");
+                            return Err(AppError::Internal(format!(
+                                "Gemini API error {status} after retry. Intentá de nuevo en unos segundos."
+                            )));
                         }
                     }
                 }

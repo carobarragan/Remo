@@ -115,24 +115,61 @@ export default function RequestTow() {
   }, []);
 
   // ── Photo handler ────────────────────────────────────────────────
+  const MAX_PHOTO_DIMENSION = 1200;
+  const JPEG_QUALITY = 0.7;
+  const MAX_PHOTO_BYTES = 1_000_000; // 1 MB after compression
+
+  function compressImage(file: File): Promise<{ mime_type: string; data: string; dataUrl: string }> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > MAX_PHOTO_DIMENSION || height > MAX_PHOTO_DIMENSION) {
+          const ratio = Math.min(MAX_PHOTO_DIMENSION / width, MAX_PHOTO_DIMENSION / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { reject(new Error("canvas not supported")); return; }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let quality = JPEG_QUALITY;
+        let dataUrl = canvas.toDataURL("image/jpeg", quality);
+        // Reduce quality until under size limit
+        while (dataUrl.length * 0.75 > MAX_PHOTO_BYTES && quality > 0.3) {
+          quality -= 0.1;
+          dataUrl = canvas.toDataURL("image/jpeg", quality);
+        }
+        const base64 = dataUrl.split(",")[1];
+        resolve({ mime_type: "image/jpeg", data: base64, dataUrl });
+      };
+      img.onerror = () => reject(new Error("No se pudo leer la imagen"));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
   function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      // dataUrl is "data:<mime>;base64,<data>"
-      const [meta, data] = dataUrl.split(",");
-      const mime_type = meta.replace("data:", "").replace(";base64", "");
-      const img = { mime_type, data };
-      setPendingImage(img);
-      setMessages((prev) => [...prev, { role: "user", text: "", imageUrl: dataUrl }]);
-      // Auto-send the photo
-      sendPhotoOnly(img);
-    };
-    reader.readAsDataURL(file);
     // reset so the same file can be picked again
     e.target.value = "";
+
+    compressImage(file)
+      .then(({ mime_type, data, dataUrl }) => {
+        const img = { mime_type, data };
+        setPendingImage(img);
+        setMessages((prev) => [...prev, { role: "user", text: "", imageUrl: dataUrl }]);
+        sendPhotoOnly(img);
+      })
+      .catch(() => {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", text: "No se pudo procesar la imagen. Probá con otra foto." },
+        ]);
+      });
   }
 
   async function sendPhotoOnly(image: { mime_type: string; data: string }) {
