@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
-import { useDriver } from "../contexts/DriverContext";
 import { useAuth } from "../auth";
+import { useDriver } from "../contexts/DriverContext";
 import { fetchMyHistory, createVehicle, type DispatchResponse } from "../api";
 
 export default function DriverHome() {
   const { t } = useLang();
   const nav = useNavigate();
-  const { user } = useAuth();
-  const { vehicle, refreshVehicles } = useDriver();
+  const { logout } = useAuth();
+  const { vehicle, vehicles, loading, refreshVehicles } = useDriver();
   const [history, setHistory] = useState<DispatchResponse[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [showForm, setShowForm] = useState(false);
   const [plate, setPlate] = useState("");
@@ -20,8 +21,12 @@ export default function DriverHome() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!loading && vehicles.length === 0) {
+      nav("/onboarding", { replace: true });
+      return;
+    }
     fetchMyHistory().then(setHistory).catch(() => {});
-  }, []);
+  }, [loading, vehicles.length, nav]);
 
   async function handleAddVehicle() {
     setSaving(true);
@@ -33,27 +38,60 @@ export default function DriverHome() {
     finally { setSaving(false); }
   }
 
-  const greeting = user?.userId ? t("dr.greeting") : "";
-
   return (
     <div className="dr-page dr-home">
+      {/* Header: REMO + hamburger */}
       <header className="dr-header">
         <span className="dr-logo">REMO</span>
-        <button className="dr-sos">{t("dr.sos")}</button>
+        <button className="dr-header-menu" onClick={() => setMenuOpen(true)}>
+          <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+            <line x1="0" y1="1" x2="22" y2="1" stroke="currentColor" strokeWidth="2"/>
+            <line x1="0" y1="8" x2="22" y2="8" stroke="currentColor" strokeWidth="2"/>
+            <line x1="0" y1="15" x2="22" y2="15" stroke="currentColor" strokeWidth="2"/>
+          </svg>
+        </button>
       </header>
 
+      {/* Side drawer menu */}
+      {menuOpen && (
+        <div className="dr-drawer-overlay" onClick={() => setMenuOpen(false)}>
+          <nav className="dr-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="dr-drawer-header">
+              <span className="dr-logo">REMO</span>
+              <button className="dr-drawer-close" onClick={() => setMenuOpen(false)}>✕</button>
+            </div>
+            <button className="dr-drawer-item" onClick={() => { setMenuOpen(false); nav("/onboarding?step=1"); }}>
+              Mi vehiculo
+            </button>
+            <button className="dr-drawer-item" onClick={() => { setMenuOpen(false); nav("/onboarding?step=2"); }}>
+              Mi seguro
+            </button>
+            <button className="dr-drawer-item" onClick={() => { setMenuOpen(false); nav("/onboarding?step=3"); }}>
+              Contacto de emergencia
+            </button>
+            <div className="dr-drawer-spacer" />
+            <button className="dr-drawer-item dr-drawer-item--danger" onClick={() => { logout(); nav("/"); }}>
+              Cerrar sesion
+            </button>
+          </nav>
+        </div>
+      )}
+
       <main className="dr-home-main">
-        <p className="dr-home-greeting">{greeting}</p>
+        {/* Greeting */}
+        <p className="dr-home-greeting">{t("dr.greeting")}</p>
         <h1 className="dr-home-headline">{t("dr.needTow")}</h1>
 
+        {/* Vehicle card */}
         {vehicle ? (
           <div className="dr-home-vehicle-card">
+            <div className="dr-home-vehicle-icon">🚗</div>
             <div className="dr-home-vehicle-info">
               <strong>{vehicle.vehicle_class}</strong>
-              <span>{vehicle.plate} · {vehicle.fuel} · {vehicle.transmission}</span>
+              <span>{vehicle.plate} &middot; {vehicle.fuel} &middot; {vehicle.transmission}</span>
             </div>
             <button className="dr-home-vehicle-change" onClick={() => setShowForm(true)}>
-              {t("dr.change")}
+              CAMBIAR
             </button>
           </div>
         ) : (
@@ -65,6 +103,7 @@ export default function DriverHome() {
           </div>
         )}
 
+        {/* Add/change vehicle form */}
         {showForm && (
           <div className="dr-home-vehicle-form">
             <input value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="Patente" />
@@ -89,25 +128,37 @@ export default function DriverHome() {
           </div>
         )}
 
-        <div className="dr-home-actions">
-          <button className="dr-cta dr-home-cta-main" onClick={() => nav("/request/chat")}>
+        {/* Orange CTA card */}
+        <button className="dr-home-cta-card" onClick={() => nav("/request/chat")}>
+          <span className="dr-home-cta-kicker">RESPUESTA EN MINUTOS</span>
+          <span className="dr-home-cta-title">
             {t("dr.requestNow")}
-          </button>
-          <button className="dr-cta--secondary" onClick={() => nav("/request/chat?mode=free")}>
-            {t("dr.talkToRemo")}
-          </button>
-        </div>
+            <span className="dr-home-cta-arrow">&rarr;</span>
+          </span>
+        </button>
 
+        {/* Hablar con Remo — full width, no SOS per mockup */}
+        <button className="dr-home-talk-btn" onClick={() => nav("/request/chat?mode=free")}>
+          {t("dr.talkToRemo")}
+        </button>
+
+        {/* History */}
         {history.length > 0 && (
           <section className="dr-home-history">
-            <h2>{t("dr.previousServices")}</h2>
+            <h2 className="dr-home-history-label">SERVICIOS ANTERIORES</h2>
             {history.map((h) => (
               <div key={h.id} className="dr-home-history-item">
-                <span className="dr-home-history-location">
-                  {h.incident_lat?.toFixed(2)}, {h.incident_lon?.toFixed(2)}
-                </span>
-                <span className="dr-home-history-date">
-                  {new Date(h.dttm_created).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}
+                <div className="dr-home-history-left">
+                  <span className="dr-home-history-location">
+                    {h.incident_lat?.toFixed(2)}, {h.incident_lon?.toFixed(2)}
+                  </span>
+                  <span className="dr-home-history-meta">
+                    {new Date(h.dttm_created).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()}
+                    {h.assigned_unit_tow_type ? ` \u00b7 ${h.assigned_unit_tow_type.toUpperCase()}` : ""}
+                  </span>
+                </div>
+                <span className="dr-home-history-price">
+                  $ 0
                 </span>
               </div>
             ))}

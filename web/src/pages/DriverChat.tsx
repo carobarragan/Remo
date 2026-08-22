@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useDriver } from "../contexts/DriverContext";
 import {
@@ -49,17 +49,18 @@ function compressImage(file: File): Promise<{ mime_type: string; data: string; d
 export default function DriverChat() {
   const { t } = useLang();
   const nav = useNavigate();
-  const { setDispatch } = useDriver();
+  const [searchParams] = useSearchParams();
+  const isFreeMode = searchParams.get("mode") === "free";
+  const { vehicle, setDispatch } = useDriver();
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: "assistant", text: t("dr.chat.title") + " — " + t("dr.chat.online") },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [textInput, setTextInput] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [serviceRequest, setServiceRequest] = useState<CreateDispatchBody | null>(null);
   const [processing, setProcessing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [greeted, setGreeted] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -67,8 +68,28 @@ export default function DriverChat() {
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
-      (pos) => setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      () => {}
+      (pos) => {
+        setGpsCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        if (!greeted) {
+          const loc = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+          const veh = vehicle ? `${vehicle.vehicle_class} (${vehicle.plate})` : "tu vehiculo";
+          const greeting = isFreeMode
+            ? `Hola! Soy el asistente de Remo. En que te puedo ayudar?`
+            : `Hola! Te ubico en ${loc}. Que le paso al ${veh}?`;
+          setMessages([{ role: "assistant", text: greeting }]);
+          setGreeted(true);
+        }
+      },
+      () => {
+        if (!greeted) {
+          const veh = vehicle ? `${vehicle.vehicle_class} (${vehicle.plate})` : "tu vehiculo";
+          const greeting = isFreeMode
+            ? `Hola! Soy el asistente de Remo. En que te puedo ayudar?`
+            : `Hola! Que le paso al ${veh}?`;
+          setMessages([{ role: "assistant", text: greeting }]);
+          setGreeted(true);
+        }
+      }
     );
   }, []);
 
@@ -95,7 +116,12 @@ export default function DriverChat() {
 
     const imagePayload = pendingImage ?? undefined;
     setPendingImage(null);
-    const messageText = text.trim() || (hasImage ? "Adjunto foto" : "");
+    let messageText = text.trim() || (hasImage ? "Adjunto foto" : "");
+
+    // On first message, prepend vehicle context so AI doesn't ask for plate
+    if (!conversationId && vehicle) {
+      messageText = `[Contexto: mi vehiculo es ${vehicle.vehicle_class}, patente ${vehicle.plate}, combustible ${vehicle.fuel}, transmision ${vehicle.transmission}] ${messageText}`;
+    }
 
     try {
       await intakeRequest(
@@ -163,6 +189,7 @@ export default function DriverChat() {
           <strong>{t("dr.chat.title")}</strong>
           <small>{t("dr.chat.online")}</small>
         </div>
+        <a href="tel:911" className="dr-sos" style={{ marginLeft: "auto" }}>SOS</a>
       </div>
 
       <div className="dr-chat-messages">
@@ -173,7 +200,7 @@ export default function DriverChat() {
           </div>
         ))}
 
-        {messages.length === 1 && !processing && (
+        {messages.length === 1 && !processing && !isFreeMode && (
           <div className="dr-chat-quick-replies">
             {quickReplies.map((qr) => (
               <button key={qr.key} className="dr-chat-quick-btn" onClick={() => sendMessage(qr.label)}>
@@ -183,10 +210,32 @@ export default function DriverChat() {
           </div>
         )}
 
+        {processing && (
+          <div className="dr-chat-bubble dr-chat-bubble--assistant dr-chat-typing">
+            <span className="dr-chat-typing-dot" />
+            <span className="dr-chat-typing-dot" />
+            <span className="dr-chat-typing-dot" />
+          </div>
+        )}
+
         {serviceRequest && !confirming && (
-          <button className="dr-cta dr-chat-confirm" onClick={handleConfirm}>
-            {t("dr.chat.requestTow")}
-          </button>
+          <div className="dr-chat-action-buttons">
+            <button className="dr-chat-action-btn" onClick={handleConfirm}>
+              {t("dr.chat.requestTow")}
+            </button>
+            <button
+              className="dr-chat-action-btn dr-chat-action-btn--secondary"
+              onClick={() => {
+                setMessages((prev) => [
+                  ...prev,
+                  { role: "user", text: "Cuanto sale?" },
+                  { role: "assistant", text: "El costo depende de la distancia al taller. Normalmente entre $15.000 y $45.000. Si tu seguro cubre remolque, no pagas nada. Pedi la grua y te confirmamos el monto exacto antes de cargar." },
+                ]);
+              }}
+            >
+              {t("dr.chat.howMuch")}
+            </button>
+          </div>
         )}
 
         <div ref={messagesEndRef} />

@@ -292,7 +292,7 @@ export default function SplashLogin() {
                 <p className="master-select__sub">Selecciona la vista que queres operar</p>
                 <div className="master-select__grid">
                   {[
-                    { key: "driver", path: "/request", num: "01", title: "Conductor", desc: "Solicitar grua, chat con asistente IA, tracking en vivo" },
+                    { key: "driver", path: "/home", num: "01", title: "Conductor", desc: "Solicitar grua, chat con asistente IA, tracking en vivo" },
                     { key: "dispatcher", path: "/console", num: "02", title: "Despachante", desc: "Centro de control, despachos, flota, metricas operativas" },
                     { key: "tow_operator", path: "/my-services", num: "03", title: "Gruista", desc: "Servicios asignados, ofertas, posicion GPS en tiempo real" },
                   ].map((item, i) => (

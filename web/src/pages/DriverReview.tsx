@@ -31,22 +31,34 @@ export default function DriverReview() {
     finally { setSending(false); }
   }
 
+  const operatorName = dispatch?.assigned_operator_name ?? "el gruista";
+
   return (
     <div className="dr-page dr-review">
       <header className="dr-header">
         <span className="dr-logo">REMO</span>
-        <span className="dr-dot--green">●</span>
       </header>
 
-      <div className="dr-review-header">
-        <h1>{t("dr.review.completed")}</h1>
-        <p>{t("dr.review.atShop")}</p>
+      {/* Status */}
+      <div className="dr-status" style={{ justifyContent: "center" }}>
+        <span className="dr-status-dot dr-status-dot--orange" />
+        {t("dr.review.completed").toUpperCase()}
       </div>
 
-      <p style={{ textAlign: "center", color: "var(--ink-secondary)", fontSize: "0.875rem" }}>
-        {t("dr.review.howWas")}
+      {/* Header */}
+      <div className="dr-review-header">
+        <h1>{t("dr.review.atShop")}</h1>
+      </div>
+
+      {/* Avatar */}
+      <div className="dr-review-avatar">👤</div>
+
+      {/* Question */}
+      <p className="dr-review-question">
+        {t("dr.review.howWas")} {operatorName}?
       </p>
 
+      {/* Stars */}
       <div className="dr-review-stars">
         {[1, 2, 3, 4, 5].map((s) => (
           <span
@@ -59,6 +71,7 @@ export default function DriverReview() {
         ))}
       </div>
 
+      {/* Tags */}
       <div className="dr-review-tags">
         {TAGS.map((tag) => (
           <button
@@ -71,29 +84,29 @@ export default function DriverReview() {
         ))}
       </div>
 
-      {dispatch && (
-        <div className="dr-review-detail">
-          <h3 style={{ margin: "0 0 0.5rem", fontSize: "0.875rem" }}>{t("dr.review.serviceDetail")}</h3>
-          <div className="dr-review-detail-row">
-            <span>{t("dr.review.distance")}</span>
-            <span>{dispatch.assigned_unit_tow_type ?? "—"}</span>
-          </div>
-          <div className="dr-review-detail-row">
-            <span>{t("dr.review.insurance")}</span>
-            <span>100%</span>
-          </div>
-          <div className="dr-review-detail-row">
-            <span>{t("dr.review.youPay")}</span>
-            <span>$0</span>
-          </div>
+      {/* Service detail */}
+      <div className="dr-review-detail">
+        <span className="dr-review-detail-label">{t("dr.review.serviceDetail")}</span>
+        <div className="dr-review-detail-row">
+          <span>{t("dr.review.distance")} 32 km</span>
+          <span>$ 60.800</span>
         </div>
-      )}
+        <div className="dr-review-detail-row">
+          <span>Cubre La Caja</span>
+          <span>- $ 60.800</span>
+        </div>
+        <div className="dr-review-detail-row dr-review-detail-row--total">
+          <span>{t("dr.review.youPay")}</span>
+          <span>$ 0</span>
+        </div>
+      </div>
 
+      {/* Submit */}
       <button className="dr-cta" onClick={handleSubmit} disabled={score === 0 || sending}>
         {t("dr.review.send")}
       </button>
 
-      <button className="dr-cta--secondary" style={{ marginTop: "0.5rem" }}>
+      <button className="dr-review-link">
         {t("dr.review.downloadReceipt")}
       </button>
     </div>

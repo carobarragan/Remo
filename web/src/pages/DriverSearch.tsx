@@ -51,6 +51,7 @@ export default function DriverSearch() {
     <div className="dr-page">
       <header className="dr-header">
         <span className="dr-logo">REMO</span>
+        <a href="tel:911" className="dr-sos">SOS</a>
       </header>
 
       <div className="dr-search">
