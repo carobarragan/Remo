@@ -53,6 +53,17 @@ pub struct NewOffer {
     pub expires_at: DateTime<Utc>,
 }
 
+/// An offer enriched with operator/unit info, for the driver's "offers status" view.
+#[derive(Debug, Clone, FromRow)]
+pub struct OfferWithOperator {
+    pub offer_id: Uuid,
+    pub operator_name: String,
+    pub unit_plate: String,
+    pub tow_type: String,
+    pub outcome: String,
+    pub offered_at: DateTime<Utc>,
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 /// Unit test cases

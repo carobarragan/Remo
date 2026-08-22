@@ -75,6 +75,11 @@ pub trait DispatchServiceTrait: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on failure.
     async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<DispatchResponse>, AppError>;
+
+    /// Returns the most recent active dispatch for a driver, if any.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<DispatchResponse>, AppError>;
 }
 
 /// [`DispatchServiceTrait`] implementation over injected repositories.
@@ -304,6 +309,20 @@ impl DispatchServiceTrait for DispatchService {
         }
         info!("find_by_operator - completed count={}", results.len());
         Ok(results)
+    }
+
+    async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<DispatchResponse>, AppError> {
+        info!(%user_id, "find_active_for_driver - start");
+        let dispatch = self.dispatch_repository.find_active_for_driver(user_id).await?;
+        let result = match dispatch {
+            Some(d) => {
+                let vehicle = self.vehicle_repository.find_by_id(d.vehicle_id).await?;
+                Some(DispatchResponse::from_parts(d, vehicle))
+            }
+            None => None,
+        };
+        info!(%user_id, found = result.is_some(), "find_active_for_driver - completed");
+        Ok(result)
     }
 }
 
@@ -821,8 +840,11 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }
@@ -839,8 +861,11 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

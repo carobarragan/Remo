@@ -65,12 +65,21 @@ pub struct DispatchResponse {
     /// Photos taken during intake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub photos: Option<serde_json::Value>,
+    /// 4-digit delivery verification code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delivery_code: Option<String>,
     /// Plate of the assigned tow unit (if any).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assigned_unit_plate: Option<String>,
+    /// Tow type of the assigned unit (if any).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_unit_tow_type: Option<String>,
     /// Email of the operator driving the assigned unit (if any).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assigned_operator_email: Option<String>,
+    /// Name of the operator driving the assigned unit (if any).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_operator_name: Option<String>,
 }
 
 impl DispatchResponse {
@@ -87,8 +96,11 @@ impl DispatchResponse {
             incident_lat: dispatch.incident_lat,
             incident_lon: dispatch.incident_lon,
             photos: dispatch.photos,
+            delivery_code: dispatch.delivery_code,
             assigned_unit_plate: dispatch.assigned_unit_plate,
+            assigned_unit_tow_type: dispatch.assigned_unit_tow_type,
             assigned_operator_email: dispatch.assigned_operator_email,
+            assigned_operator_name: dispatch.assigned_operator_name,
         }
     }
 }
@@ -181,8 +193,11 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

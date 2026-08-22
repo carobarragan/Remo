@@ -13,5 +13,6 @@ pub mod offer_service;
 pub mod review_service;
 pub mod route_engine;
 pub mod tow_unit_service;
+pub mod vehicle_owner_service;
 
 // End of File

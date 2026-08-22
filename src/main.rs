@@ -37,6 +37,7 @@ use remo::{
         tow_unit_controller::TowUnitState,
         tracking_controller,
         tracking_controller::TrackingState,
+        vehicle_owner_controller,
     },
     core::{
         auth_user::AuthState,
@@ -44,7 +45,8 @@ use remo::{
         wiring::{
             build_auth_service, build_dispatch_service, build_intake_service,
             build_matching_service_with_osrm, build_offer_service_with_osrm, build_otp_service,
-            build_pool, build_review_service, build_tow_unit_service, init_tracing,
+            build_pool, build_review_service, build_tow_unit_service,
+            build_vehicle_owner_service, init_tracing,
         },
     },
     models::position_models::PositionUpdate,
@@ -143,6 +145,7 @@ async fn main() {
     let review = build_review_service(pool.clone());
     let review_state = ReviewState { service: review };
     let auth = build_auth_service(pool.clone());
+    let vehicle_owner = build_vehicle_owner_service(pool.clone());
     let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs, config.resend_api_key.clone());
     let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());
@@ -184,7 +187,8 @@ async fn main() {
         .merge(offer_controller::router().with_state(offer))
         .merge(tracking_controller::router().with_state(tracking_state))
         .merge(intake_controller::router().with_state(intake_state))
-        .merge(review_controller::router().with_state(review_state));
+        .merge(review_controller::router().with_state(review_state))
+        .merge(vehicle_owner_controller::router().with_state(vehicle_owner));
     let app = Router::new()
         .route("/health", get(health))
         .route("/metrics", get(metrics_handler))

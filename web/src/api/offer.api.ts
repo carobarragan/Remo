@@ -56,3 +56,17 @@ export async function setAvailability(unitId: string, available: boolean): Promi
     body: JSON.stringify({ available }),
   });
 }
+
+export interface TowUnitInfo {
+  id: string;
+  plate: string;
+  tow_type: string;
+  available: boolean;
+}
+
+export async function fetchMyUnits(): Promise<TowUnitInfo[]> {
+  return req<TowUnitInfo[]>("/tow-units/mine", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}

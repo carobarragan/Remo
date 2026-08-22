@@ -116,8 +116,11 @@ impl DispatchRepository for FakeDispatchRepository {
             incident_lon: Some(incident_lon),
             assigned_unit_id: None,
             photos,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
             dttm_created: now,
             dttm_updated: now,
         };
@@ -199,6 +202,10 @@ impl DispatchRepository for FakeDispatchRepository {
             .filter(|d| d.status == DispatchStatus::ExitedShop)
             .cloned()
             .collect())
+    }
+
+    async fn find_active_for_driver(&self, _user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
+        Ok(None)
     }
 }
 

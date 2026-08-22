@@ -22,9 +22,20 @@ export interface DispatchResponse {
   incident_lon?: number | null;
   assigned_unit_plate?: string;
   assigned_operator_email?: string;
+  delivery_code?: string;
+  assigned_operator_name?: string;
+  assigned_unit_tow_type?: string;
   photos?: any[];
   review_score?: number | null;
   review_tags?: string[];
+}
+
+export interface OfferStatusResponse {
+  operator_name: string;
+  unit_plate: string;
+  tow_type: string;
+  status: string;
+  offered_at: string;
 }
 
 export interface CreateDispatchBody {
@@ -114,6 +125,20 @@ export interface DispatchEventResponse {
 
 export async function fetchMyHistory(): Promise<DispatchResponse[]> {
   return req<DispatchResponse[]>("/dispatches/my-history", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export async function fetchMyActive(): Promise<DispatchResponse | null> {
+  return req<DispatchResponse | null>("/dispatches/my-active", {
+    method: "GET",
+    headers: { ...authHeaders() },
+  });
+}
+
+export async function fetchOffersStatus(dispatchId: string): Promise<OfferStatusResponse[]> {
+  return req<OfferStatusResponse[]>(`/dispatches/${dispatchId}/offers/status`, {
     method: "GET",
     headers: { ...authHeaders() },
   });

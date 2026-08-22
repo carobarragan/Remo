@@ -166,6 +166,9 @@ impl DispatchRepository for UnusedDispatchRepository {
     async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn find_active_for_driver(&self, _user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Vehicle repository stub — never reached by the anonymous request under test.
@@ -357,11 +360,11 @@ async fn when_calling_protected_route_without_token_should_return_unauthorized()
 }
 
 /// Scenario:
-/// A driver token hits the candidates endpoint (dispatcher-only)
+/// A driver token hits the candidates endpoint (driver or dispatcher allowed)
 /// Expectation:
-/// The response is 403 Forbidden
+/// The response is NOT 401 or 403 (the role check passes; a 500 from the stub repo is expected)
 #[tokio::test]
-async fn when_driver_calls_dispatcher_endpoint_should_return_forbidden() {
+async fn when_driver_calls_candidates_endpoint_should_pass_role_check() {
     let (app, otp_svc) = app_with_otp();
     let token = register_via_otp(&app, &otp_svc, STUB_EMAIL, "driver").await;
 
@@ -377,7 +380,8 @@ async fn when_driver_calls_dispatcher_endpoint_should_return_forbidden() {
         .await
         .unwrap();
 
-    assert_eq!(StatusCode::FORBIDDEN, response.status());
+    assert_ne!(StatusCode::UNAUTHORIZED, response.status());
+    assert_ne!(StatusCode::FORBIDDEN, response.status());
 }
 
 /// Scenario:

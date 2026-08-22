@@ -71,15 +71,21 @@ pub trait DispatchRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure.
     async fn find_by_operator(&self, operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError>;
+
+    /// Returns the most recent active dispatch for a driver (via vehicle_owner link).
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<Dispatch>, AppError>;
 }
 
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
 const SELECT_FIELDS: &str =
-    "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, dttm_created, dttm_updated";
-/// Enriched columns including tow-unit plate and operator email (LEFT JOIN tow_unit + app_user).
+    "id, vehicle_id, status, incident_lat, incident_lon, assigned_unit_id, photos, delivery_code, dttm_created, dttm_updated";
+/// Enriched columns including tow-unit plate/type and operator email/name (LEFT JOIN tow_unit + app_user).
 const SELECT_FIELDS_ENRICHED: &str =
-    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.photos, d.dttm_created, d.dttm_updated, \
-     tu.plate AS assigned_unit_plate, au.email AS assigned_operator_email";
+    "d.id, d.vehicle_id, d.status, d.incident_lat, d.incident_lon, d.assigned_unit_id, d.photos, d.delivery_code, d.dttm_created, d.dttm_updated, \
+     tu.plate AS assigned_unit_plate, tu.tow_type AS assigned_unit_tow_type, \
+     au.email AS assigned_operator_email, au.email AS assigned_operator_name";
 const ENRICHED_JOINS: &str =
     " LEFT JOIN tow_unit tu ON tu.id = d.assigned_unit_id \
      LEFT JOIN app_user au ON au.id = tu.operator_user_id";
@@ -115,10 +121,12 @@ impl DispatchRepository for PgDispatchRepository {
         incident_lon: f64,
         photos: Option<serde_json::Value>,
     ) -> Result<Dispatch, AppError> {
+        use rand::Rng;
         let photos_val = photos.unwrap_or_else(|| serde_json::json!([]));
+        let delivery_code = format!("{:04}", rand::thread_rng().gen_range(0..10000));
         let sql = format!(
-            "INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, photos) \
-             VALUES ($1, $2, $3, $4, $5, $6) RETURNING {SELECT_FIELDS}"
+            "INSERT INTO dispatch (id, vehicle_id, status, incident_lat, incident_lon, photos, delivery_code) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING {SELECT_FIELDS}"
         );
         let args = match Args::new()
             .push(Uuid::new_v4())
@@ -127,6 +135,7 @@ impl DispatchRepository for PgDispatchRepository {
             .push(incident_lat)
             .push(incident_lon)
             .push(photos_val)
+            .push(delivery_code)
             .build()
         {
             Ok(args) => args,
@@ -285,6 +294,24 @@ impl DispatchRepository for PgDispatchRepository {
         };
         self.executor.fetch_all(&sql, args).await
     }
+
+    #[instrument(skip(self))]
+    async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
+        let sql = format!(
+            "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d \
+             JOIN vehicle_owner vo ON vo.vehicle_id = d.vehicle_id \
+             {ENRICHED_JOINS} \
+             WHERE vo.user_id = $1 \
+               AND d.status NOT IN ('cancelled', 'unserviceable', 'exited_shop') \
+             ORDER BY d.dttm_updated DESC \
+             LIMIT 1"
+        );
+        let args = match Args::new().push(user_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_optional(&sql, args).await
+    }
 }
 
 /// DI alias for the dispatch layer.
@@ -330,8 +357,11 @@ mod tests {
             incident_lon: Some(-58.4),
             assigned_unit_id: None,
             photos: None,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
             dttm_created: stub_dt,
             dttm_updated: stub_dt,
         }

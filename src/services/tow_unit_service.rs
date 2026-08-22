@@ -38,6 +38,11 @@ pub trait TowUnitServiceTrait: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on failure.
     async fn set_available(&self, id: Uuid, available: bool) -> Result<(), AppError>;
+
+    /// Returns the tow units owned by the given operator.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn find_by_operator(&self, user_id: Uuid) -> Result<Vec<TowUnitResponse>, AppError>;
 }
 
 /// [`TowUnitServiceTrait`] implementation over an injected repository.
@@ -96,6 +101,14 @@ impl TowUnitServiceTrait for TowUnitService {
                 Err(e)
             }
         }
+    }
+
+    async fn find_by_operator(&self, user_id: Uuid) -> Result<Vec<TowUnitResponse>, AppError> {
+        info!(%user_id, "find_by_operator - start");
+        let units = self.tow_unit_repository.find_by_operator(user_id).await?;
+        let results: Vec<TowUnitResponse> = units.into_iter().map(TowUnitResponse::from).collect();
+        info!(%user_id, count = results.len(), "find_by_operator - completed");
+        Ok(results)
     }
 }
 

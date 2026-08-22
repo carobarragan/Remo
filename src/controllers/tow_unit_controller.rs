@@ -1,13 +1,13 @@
 //! src/controllers/tow_unit_controller.rs
 //! HTTP surface for the tow-unit (fleet) resource. Handlers only route; logic lives in the service.
 
-use axum::{Json, Router, extract::{Path, State}, http::StatusCode, routing::{post, put}};
+use axum::{Json, Router, extract::{Path, State}, http::StatusCode, routing::{get, post, put}};
 use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_API_V1_TOW_UNIT_AVAILABILITY, PATH_API_V1_TOW_UNIT_POSITION, PATH_TOW_UNIT_AVAILABILITY, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS},
+    constant::constants::{PATH_API_V1_TOW_UNITS, PATH_API_V1_TOW_UNITS_MINE, PATH_API_V1_TOW_UNIT_AVAILABILITY, PATH_API_V1_TOW_UNIT_POSITION, PATH_TOW_UNIT_AVAILABILITY, PATH_TOW_UNIT_POSITION, PATH_TOW_UNITS, PATH_TOW_UNITS_MINE},
     core::{errors::AppError, require_role::{RequireRole, OnlyTowOperator, TowOperatorOrDispatcher}},
     dtos::tow_unit_dto::{CreateTowUnitRequest, TowUnitResponse, UpdatePositionRequest},
     models::position_models::PositionUpdate,
@@ -33,6 +33,9 @@ pub struct AvailabilityBody {
 /// Mounts the tow-unit routes onto a router carrying [`TowUnitState`] state.
 pub fn router() -> Router<TowUnitState> {
     Router::new()
+        // NOTE: /tow-units/mine must be registered before :id routes so axum
+        // does not treat the literal segment "mine" as a UUID path parameter.
+        .route(PATH_TOW_UNITS_MINE, get(my_units))
         .route(PATH_TOW_UNITS, post(register_tow_unit))
         .route(PATH_TOW_UNIT_POSITION, put(update_position))
         .route(PATH_TOW_UNIT_AVAILABILITY, put(set_availability))
@@ -96,6 +99,26 @@ pub async fn update_position(
     // Best-effort broadcast; if no subscribers, the send fails silently
     let _ = state.position_tx.send(update);
     Ok(StatusCode::OK)
+}
+
+/// Returns the tow units owned by the authenticated operator.
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_TOW_UNITS_MINE,
+    responses(
+        (status = OK, body = Vec<TowUnitResponse>, description = "Operator's tow units"),
+        (status = UNAUTHORIZED, description = "Not authenticated"),
+    ),
+    tag = "fleet"
+)]
+pub async fn my_units(
+    State(state): State<TowUnitState>,
+    guard: RequireRole<OnlyTowOperator>,
+) -> Result<Json<Vec<TowUnitResponse>>, AppError> {
+    match state.service.find_by_operator(guard.user_id).await {
+        Ok(units) => Ok(Json(units)),
+        Err(e) => Err(e),
+    }
 }
 
 /// Sets the operator availability flag on a tow unit; `204 No Content` on success.

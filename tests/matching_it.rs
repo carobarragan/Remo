@@ -91,6 +91,9 @@ impl DispatchRepository for SeededDispatchRepository {
     async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn find_active_for_driver(&self, _user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
 }
 
 /// Serves a single seeded vehicle by id; upsert/link are unused here.
@@ -257,8 +260,11 @@ async fn when_listing_candidates_should_filter_and_rank() {
         incident_lon: Some(INCIDENT_LON),
         assigned_unit_id: None,
         photos: None,
+        delivery_code: None,
         assigned_unit_plate: None,
+        assigned_unit_tow_type: None,
         assigned_operator_email: None,
+        assigned_operator_name: None,
         dttm_created: now,
         dttm_updated: now,
     };
@@ -334,8 +340,11 @@ async fn when_dispatch_is_unknown_should_return_not_found() {
         incident_lon: Some(INCIDENT_LON),
         assigned_unit_id: None,
         photos: None,
+        delivery_code: None,
         assigned_unit_plate: None,
+        assigned_unit_tow_type: None,
         assigned_operator_email: None,
+        assigned_operator_name: None,
         dttm_created: now,
         dttm_updated: now,
     };

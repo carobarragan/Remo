@@ -7,6 +7,13 @@ import Tracking from "./pages/Tracking";
 import RequestTow from "./pages/RequestTow";
 import MyServices from "./pages/MyServices";
 import Feedback from "./pages/Feedback";
+import { DriverProvider } from "./contexts/DriverContext";
+import DriverHome from "./pages/DriverHome";
+import DriverChat from "./pages/DriverChat";
+import DriverSearch from "./pages/DriverSearch";
+import DriverTracking from "./pages/DriverTracking";
+import DriverDelivery from "./pages/DriverDelivery";
+import DriverReview from "./pages/DriverReview";
 
 export default function App() {
   return (
@@ -19,6 +26,12 @@ export default function App() {
       <Route path="/request" element={<RoleGuard roles={["driver", "dispatcher"]}><RequestTow /></RoleGuard>} />
       <Route path="/my-services" element={<RoleGuard roles={["tow_operator"]}><MyServices /></RoleGuard>} />
       <Route path="/feedback" element={<RoleGuard roles={["driver", "tow_operator", "dispatcher"]}><Feedback /></RoleGuard>} />
+      <Route path="/home" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverHome /></DriverProvider></RoleGuard>} />
+      <Route path="/request/chat" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverChat /></DriverProvider></RoleGuard>} />
+      <Route path="/request/search" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverSearch /></DriverProvider></RoleGuard>} />
+      <Route path="/tracking/:id" element={<RoleGuard roles={["driver", "dispatcher"]}><DriverProvider><DriverTracking /></DriverProvider></RoleGuard>} />
+      <Route path="/delivery/:id" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverDelivery /></DriverProvider></RoleGuard>} />
+      <Route path="/review/:id" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverReview /></DriverProvider></RoleGuard>} />
     </Routes>
   );
 }

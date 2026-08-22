@@ -123,6 +123,9 @@ pub const PATH_TOW_UNIT_POSITION: &str = "/tow-units/:id/position";
 /// Availability toggle route for a tow unit (axum capture syntax).
 pub const PATH_TOW_UNIT_AVAILABILITY: &str = "/tow-units/:id/availability";
 
+/// Route to fetch tow units owned by the authenticated operator.
+pub const PATH_TOW_UNITS_MINE: &str = "/tow-units/mine";
+
 /// Auth router mount prefix (relative routes live below it).
 pub const PATH_API_V1_AUTH: &str = "/api/v1/auth";
 
@@ -150,11 +153,17 @@ pub const PATH_OFFERS_PENDING: &str = "/offers/pending";
 /// Offer history for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_OFFERS: &str = "/dispatches/:id/offers";
 
+/// Offer statuses for a dispatch (driver view, axum capture syntax).
+pub const PATH_DISPATCH_OFFERS_STATUS: &str = "/dispatches/:id/offers/status";
+
 /// SSE tracking route for a dispatch (axum capture syntax).
 pub const PATH_DISPATCH_TRACK: &str = "/dispatches/:id/track";
 
 /// Operator dispatch history route (must be registered before `:id` routes).
 pub const PATH_DISPATCHES_MY_HISTORY: &str = "/dispatches/my-history";
+
+/// Driver's active dispatch route (must be registered before `:id` routes).
+pub const PATH_DISPATCHES_MY_ACTIVE: &str = "/dispatches/my-active";
 
 /// SSE fleet positions route.
 pub const PATH_FLEET_POSITIONS: &str = "/fleet/positions";
@@ -176,6 +185,12 @@ pub const PATH_SUGGESTIONS: &str = "/suggestions";
 
 /// Vote route for a suggestion (axum capture syntax).
 pub const PATH_SUGGESTION_VOTE: &str = "/suggestions/:id/vote";
+
+/// Collection route for user vehicles, relative to [`PATH_API_V1`].
+pub const PATH_VEHICLES: &str = "/vehicles";
+
+/// Route to fetch vehicles owned by the authenticated user.
+pub const PATH_VEHICLES_MINE: &str = "/vehicles/mine";
 
 // ─── Route paths (OpenAPI — uses `{id}` capture syntax) ──────────────────────
 
@@ -199,6 +214,9 @@ pub const PATH_API_V1_TOW_UNIT_POSITION: &str = "/api/v1/tow-units/{id}/position
 
 /// Full tow-unit availability path for the OpenAPI docs.
 pub const PATH_API_V1_TOW_UNIT_AVAILABILITY: &str = "/api/v1/tow-units/{id}/availability";
+
+/// Full tow-units/mine path for the OpenAPI docs.
+pub const PATH_API_V1_TOW_UNITS_MINE: &str = "/api/v1/tow-units/mine";
 
 /// Full current-user path for the OpenAPI docs.
 pub const PATH_API_V1_AUTH_ME: &str = "/api/v1/auth/me";
@@ -224,11 +242,17 @@ pub const PATH_API_V1_OFFERS_PENDING: &str = "/api/v1/offers/pending";
 /// Full dispatch offers history path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCH_OFFERS: &str = "/api/v1/dispatches/{id}/offers";
 
+/// Full dispatch offer statuses path for the OpenAPI docs.
+pub const PATH_API_V1_DISPATCH_OFFERS_STATUS: &str = "/api/v1/dispatches/{id}/offers/status";
+
 /// Full dispatch tracking path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCH_TRACK: &str = "/api/v1/dispatches/{id}/track";
 
 /// Full operator history path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCHES_MY_HISTORY: &str = "/api/v1/dispatches/my-history";
+
+/// Full driver active dispatch path for the OpenAPI docs.
+pub const PATH_API_V1_DISPATCHES_MY_ACTIVE: &str = "/api/v1/dispatches/my-active";
 
 /// Full fleet positions path for the OpenAPI docs.
 pub const PATH_API_V1_FLEET_POSITIONS: &str = "/api/v1/fleet/positions";
@@ -250,5 +274,8 @@ pub const PATH_API_V1_SUGGESTIONS: &str = "/api/v1/suggestions";
 
 /// Full suggestion vote path for the OpenAPI docs.
 pub const PATH_API_V1_SUGGESTION_VOTE: &str = "/api/v1/suggestions/{id}/vote";
+
+/// Full vehicles/mine path for the OpenAPI docs.
+pub const PATH_API_V1_VEHICLES_MINE: &str = "/api/v1/vehicles/mine";
 
 // End of File

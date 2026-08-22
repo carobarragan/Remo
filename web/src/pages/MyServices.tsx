@@ -6,30 +6,44 @@ import {
   transitionDispatch,
   setAvailability,
   fetchMyHistory,
+  fetchMyUnits,
   type PendingOffer,
   type DispatchResponse,
+  type TowUnitInfo,
 } from "../api";
 import { useToast } from "../components/Toast";
 import { useNotifications } from "../hooks/useNotifications";
 
 const OFFER_TTL = 45;
 
-// Placeholder unit ID — in production, extract from auth token or profile endpoint
-const UNIT_ID_PLACEHOLDER = "my-unit";
-
 export default function MyServices() {
   const { t } = useLang();
   const { toast } = useToast();
   const { offers, pendingCount, reject: rejectOffer } = useNotifications();
 
+  // --- My tow unit (loaded from backend) ---
+  const [myUnit, setMyUnit] = useState<TowUnitInfo | null>(null);
+
+  useEffect(() => {
+    fetchMyUnits()
+      .then((units) => {
+        if (units.length > 0) {
+          setMyUnit(units[0]);
+          setAvailableState(units[0].available);
+        }
+      })
+      .catch(() => {/* silently ignore */});
+  }, []);
+
   // --- Availability toggle ---
   const [available, setAvailableState] = useState(true);
 
   async function toggleAvailability() {
+    if (!myUnit) return;
     const next = !available;
     setAvailableState(next);
     try {
-      await setAvailability(UNIT_ID_PLACEHOLDER, next);
+      await setAvailability(myUnit.id, next);
     } catch {
       // revert on error
       setAvailableState(!next);
@@ -178,13 +192,13 @@ export default function MyServices() {
                 <button
                   className="ms-transition-btn"
                   disabled={transitioning || activeStatus !== "assigned"}
-                  onClick={() => handleTransition("en_route")}
+                  onClick={() => handleTransition("on_route")}
                 >
                   {t("ms.enCamino")}
                 </button>
                 <button
                   className="ms-transition-btn"
-                  disabled={transitioning || activeStatus !== "en_route"}
+                  disabled={transitioning || activeStatus !== "on_route"}
                   onClick={() => handleTransition("on_site")}
                 >
                   {t("ms.enSitio")}

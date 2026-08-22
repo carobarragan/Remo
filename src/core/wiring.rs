@@ -15,6 +15,7 @@ use crate::{
         review_repository::PgReviewRepository,
         tow_unit_repository::PgTowUnitRepository,
         user_repository::PgUserRepository,
+        vehicle_owner_repository::PgVehicleOwnerRepository,
         vehicle_repository::PgVehicleRepository,
     },
     services::{
@@ -28,6 +29,7 @@ use crate::{
         review_service::{DynReviewService, ReviewService},
         route_engine::{DynRouteEngine, HaversineRouteEngine, OsrmRouteEngine},
         tow_unit_service::{DynTowUnitService, TowUnitService},
+        vehicle_owner_service::{DynVehicleOwnerService, VehicleOwnerService},
     },
 };
 
@@ -145,6 +147,13 @@ pub fn build_matching_service_with_osrm(pool: PgPool, osrm_url: Option<String>) 
 #[must_use]
 pub fn build_review_service(pool: PgPool) -> DynReviewService {
     Arc::new(ReviewService::new(Arc::new(PgReviewRepository::new(pool))))
+}
+
+/// Builds the vehicle owner service from the pool.
+#[must_use]
+pub fn build_vehicle_owner_service(pool: PgPool) -> DynVehicleOwnerService {
+    let repo = Arc::new(PgVehicleOwnerRepository::new(pool));
+    Arc::new(VehicleOwnerService::new(repo))
 }
 
 /// Builds the intake service if a Gemini API key is configured.

@@ -10,15 +10,17 @@ use uuid::Uuid;
 
 use crate::{
     constant::constants::{
-        PATH_API_V1_DISPATCH_OFFERS, PATH_API_V1_OFFER_RESPOND, PATH_API_V1_OFFERS_PENDING,
-        PATH_DISPATCH_OFFERS, PATH_OFFERS_PENDING, PATH_OFFER_RESPOND,
+        PATH_API_V1_DISPATCH_OFFERS, PATH_API_V1_DISPATCH_OFFERS_STATUS, PATH_API_V1_OFFER_RESPOND,
+        PATH_API_V1_OFFERS_PENDING, PATH_DISPATCH_OFFERS, PATH_DISPATCH_OFFERS_STATUS,
+        PATH_OFFERS_PENDING, PATH_OFFER_RESPOND,
     },
     core::{
         errors::AppError,
-        require_role::{OnlyDispatcher, OnlyTowOperator, RequireRole},
+        require_role::{DriverOrDispatcher, OnlyDispatcher, OnlyTowOperator, RequireRole},
     },
     dtos::offer_dto::{
-        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse, PendingOfferResponse,
+        OfferHistoryResponse, OfferRespondRequest, OfferRespondResponse, OfferStatusResponse,
+        PendingOfferResponse,
     },
     services::offer_service::DynOfferService,
 };
@@ -29,6 +31,7 @@ pub fn router() -> Router<DynOfferService> {
         .route(PATH_OFFER_RESPOND, post(respond_to_offer))
         .route(PATH_OFFERS_PENDING, get(list_pending))
         .route(PATH_DISPATCH_OFFERS, get(list_dispatch_offers))
+        .route(PATH_DISPATCH_OFFERS_STATUS, get(list_offer_statuses))
 }
 
 /// Responds to an offer (accept or reject).
@@ -101,6 +104,26 @@ pub async fn list_dispatch_offers(
     Ok(Json(response))
 }
 
+/// Lists offer statuses for a dispatch with operator names (driver's view).
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_DISPATCH_OFFERS_STATUS,
+    responses(
+        (status = OK, body = Vec<OfferStatusResponse>, description = "Offer statuses with operator info"),
+    ),
+    tag = "offers"
+)]
+pub async fn list_offer_statuses(
+    _guard: RequireRole<DriverOrDispatcher>,
+    State(service): State<DynOfferService>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<OfferStatusResponse>>, AppError> {
+    match service.list_offer_statuses(id).await {
+        Ok(statuses) => Ok(Json(statuses)),
+        Err(e) => Err(e),
+    }
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 /// Unit test cases
@@ -126,6 +149,10 @@ mod tests {
 
     fn stub_dispatcher() -> RequireRole<OnlyDispatcher> {
         RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
+    }
+
+    fn stub_driver() -> RequireRole<DriverOrDispatcher> {
+        RequireRole::stub(Uuid::new_v4(), vec![Role::Driver])
     }
 
     /// Scenario:
@@ -190,6 +217,26 @@ mod tests {
             stub_dispatcher(),
             State(stub_service(mock)),
             Path(dispatch_id),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+    /// Scenario:
+    /// A driver lists offer statuses for a dispatch
+    /// Expectation:
+    /// Returns 200 OK
+    #[tokio::test]
+    async fn when_list_offer_statuses_should_return_ok() {
+        let mut mock = MockOfferServiceTrait::new();
+        mock.expect_list_offer_statuses()
+            .return_once(|_| Ok(vec![]));
+
+        let response = list_offer_statuses(
+            stub_driver(),
+            State(stub_service(mock)),
+            Path(Uuid::new_v4()),
         )
         .await
         .into_response();

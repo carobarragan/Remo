@@ -8,5 +8,6 @@ pub mod offer_stub;
 pub mod review_stub;
 pub mod tow_unit_stub;
 pub mod auth_stub;
+pub mod vehicle_owner_stub;
 
 // End of File

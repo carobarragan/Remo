@@ -1,0 +1,676 @@
+/* Driver App — shared + per-page styles */
+
+/* ─── Shared Layout ─────────────────────────────────────────────────── */
+
+.dr-page {
+  min-height: 100dvh;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem;
+}
+
+.dr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0;
+}
+
+.dr-logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--accent-txt);
+  letter-spacing: 0.04em;
+}
+
+/* ─── Shared Components ─────────────────────────────────────────────── */
+
+.dr-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.dr-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.938rem;
+  border: none;
+  border-radius: 10px;
+  padding: 0.875rem 1.5rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  width: 100%;
+}
+
+.dr-cta:hover { background: var(--accent-hi); }
+.dr-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.dr-cta--secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--accent-txt);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.938rem;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.75rem 1.25rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  width: 100%;
+}
+
+.dr-cta--secondary:hover { background: var(--accent-glow); }
+
+.dr-sos {
+  background: var(--bad);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+
+.dr-kpi {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.dr-progress {
+  width: 100%;
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.dr-progress__bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.dr-dot--green { color: var(--ok); }
+.dr-dot--orange { color: var(--accent-txt); }
+.dr-dot--red { color: var(--bad); }
+
+/* ─── DriverHome ────────────────────────────────────────────────────── */
+
+.dr-home-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+.dr-home-greeting {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.dr-home-headline {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.dr-home-vehicle-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dr-home-vehicle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dr-home-vehicle-info strong {
+  font-size: 0.938rem;
+  text-transform: capitalize;
+}
+
+.dr-home-vehicle-info span {
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+.dr-home-vehicle-change {
+  background: none;
+  border: none;
+  color: var(--accent-txt);
+  font-weight: 600;
+  font-size: 0.813rem;
+  cursor: pointer;
+}
+
+.dr-home-no-vehicle {
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dr-home-no-vehicle p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+
+.dr-home-vehicle-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.dr-home-vehicle-form input,
+.dr-home-vehicle-form select {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.625rem 0.75rem;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.dr-home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.dr-home-cta-main {
+  font-size: 1.063rem;
+  padding: 1rem;
+}
+
+.dr-home-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dr-home-history h2 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.dr-home-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dr-home-history-location {
+  font-size: 0.813rem;
+  color: var(--ink);
+}
+
+.dr-home-history-date {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* ─── DriverChat ────────────────────────────────────────────────────── */
+
+.dr-chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dr-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dr-chat-header-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--accent-txt);
+  font-size: 0.813rem;
+}
+
+.dr-chat-header-info { display: flex; flex-direction: column; }
+.dr-chat-header-info strong { font-size: 0.875rem; }
+.dr-chat-header-info small { font-size: 0.75rem; color: var(--ok); }
+
+.dr-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dr-chat-bubble {
+  max-width: 80%;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.dr-chat-bubble--assistant {
+  align-self: flex-start;
+  background: var(--surface-2);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+
+.dr-chat-bubble--user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-bottom-right-radius: 4px;
+}
+
+.dr-chat-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.dr-chat-quick-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0.5rem 0.875rem;
+  color: var(--ink);
+  font-size: 0.813rem;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.dr-chat-quick-btn:hover { border-color: var(--accent); }
+
+.dr-chat-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.dr-chat-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0.625rem 1rem;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.dr-chat-send {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.dr-chat-confirm {
+  margin-top: 0.75rem;
+}
+
+/* ─── DriverSearch ──────────────────────────────────────────────────── */
+
+.dr-search {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1.5rem;
+  padding: 2rem 0;
+}
+
+.dr-search-pulse {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  border: 2px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: dr-pulse 2s infinite;
+}
+
+@keyframes dr-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.7; }
+}
+
+.dr-search-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.dr-search-subtitle {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.dr-search-operators {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.dr-search-operator-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.dr-search-operator-name { font-size: 0.813rem; }
+.dr-search-operator-status { font-size: 0.75rem; color: var(--muted); }
+
+.dr-search-tip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.875rem;
+  font-size: 0.813rem;
+  color: var(--ink-secondary);
+  text-align: left;
+}
+
+.dr-search-tip strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+}
+
+.dr-search-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ─── DriverTracking ────────────────────────────────────────────────── */
+
+.dr-track {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dr-track-map {
+  flex: 1;
+  min-height: 250px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.dr-track-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.dr-track-eta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.dr-track-eta-number {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--accent-txt);
+}
+
+.dr-track-eta-label {
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+}
+
+.dr-track-operator-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dr-track-operator-card strong { font-size: 0.875rem; }
+.dr-track-operator-card span { font-size: 0.75rem; color: var(--ink-secondary); }
+
+.dr-track-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dr-track-action-btn {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.625rem;
+  color: var(--ink);
+  font-size: 0.813rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+
+/* ─── DriverDelivery ────────────────────────────────────────────────── */
+
+.dr-delivery {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-top: 1rem;
+}
+
+.dr-delivery-code-section {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dr-delivery-code {
+  font-family: var(--font-mono);
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent-txt);
+  background: var(--accent-glow);
+  border-radius: 12px;
+  padding: 0.75rem 1.5rem;
+}
+
+.dr-delivery-code-hint {
+  font-size: 0.813rem;
+  color: var(--ink-secondary);
+  max-width: 260px;
+}
+
+.dr-delivery-transit {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dr-delivery-transit-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.813rem;
+}
+
+.dr-delivery-transit-row span:first-child { color: var(--ink-secondary); }
+
+/* ─── DriverReview ──────────────────────────────────────────────────── */
+
+.dr-review {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-top: 1rem;
+  padding-bottom: 2rem;
+}
+
+.dr-review-header {
+  text-align: center;
+}
+
+.dr-review-header h1 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.dr-review-header p {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.dr-review-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.dr-review-star {
+  font-size: 2rem;
+  cursor: pointer;
+  color: var(--faint);
+  transition: color 0.15s;
+}
+
+.dr-review-star--active { color: var(--accent-txt); }
+
+.dr-review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.dr-review-tag {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.813rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dr-review-tag--selected {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  color: var(--accent-txt);
+}
+
+.dr-review-detail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dr-review-detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.813rem;
+}
+
+.dr-review-detail-row span:first-child { color: var(--ink-secondary); }

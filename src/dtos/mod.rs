@@ -10,5 +10,6 @@ pub mod offer_dto;
 pub mod review_dto;
 pub mod tow_unit_dto;
 pub mod vehicle_dto;
+pub mod vehicle_owner_dto;
 
 // End of File

@@ -10,5 +10,6 @@ pub mod tow_unit_models;
 pub mod user_models;
 pub mod review_models;
 pub mod vehicle_models;
+pub mod vehicle_owner_models;
 
 // End of File

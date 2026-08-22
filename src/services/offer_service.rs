@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     constant::constants::{OFFER_MAX_ATTEMPTS, OFFER_TTL_SECS},
     core::{access_scope::AccessScope, errors::AppError},
-    dtos::offer_dto::PendingOfferResponse,
+    dtos::offer_dto::{OfferStatusResponse, PendingOfferResponse},
     enums::{
         dispatch_status_enum::DispatchStatus,
         offer_outcome_enum::OfferOutcome,
@@ -73,6 +73,9 @@ pub trait OfferServiceTrait: Send + Sync {
 
     /// Returns all offers for a dispatch (any outcome), ordered by offered_at.
     async fn history_for_dispatch(&self, dispatch_id: Uuid) -> Result<Vec<Offer>, AppError>;
+
+    /// Returns offers with operator names for a dispatch (driver's view).
+    async fn list_offer_statuses(&self, dispatch_id: Uuid) -> Result<Vec<OfferStatusResponse>, AppError>;
 }
 
 /// DI alias for the router state.
@@ -336,6 +339,20 @@ impl OfferServiceTrait for OfferService {
         self.offer_repository
             .find_by_dispatch(dispatch_id)
             .await
+    }
+
+    async fn list_offer_statuses(&self, dispatch_id: Uuid) -> Result<Vec<OfferStatusResponse>, AppError> {
+        info!(%dispatch_id, "list_offer_statuses - start");
+        let offers = self.offer_repository.find_offers_with_operators(dispatch_id).await?;
+        let results: Vec<OfferStatusResponse> = offers.into_iter().map(|o| OfferStatusResponse {
+            operator_name: o.operator_name,
+            unit_plate: o.unit_plate,
+            tow_type: o.tow_type,
+            status: o.outcome,
+            offered_at: o.offered_at.to_rfc3339(),
+        }).collect();
+        info!(%dispatch_id, count = results.len(), "list_offer_statuses - completed");
+        Ok(results)
     }
 }
 

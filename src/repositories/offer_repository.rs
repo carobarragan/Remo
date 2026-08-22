@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     core::errors::AppError,
     enums::offer_outcome_enum::OfferOutcome,
-    models::offer_models::{NewOffer, Offer, OfferCycle},
+    models::offer_models::{NewOffer, Offer, OfferCycle, OfferWithOperator},
     utils::db_query::{Args, QueryExecutor},
 };
 
@@ -60,6 +60,9 @@ pub trait OfferRepository: Send + Sync {
 
     /// Advances the cycle position by 1 and returns the updated row.
     async fn advance_cycle_position(&self, dispatch_id: Uuid) -> Result<OfferCycle, AppError>;
+
+    /// Returns offers for a dispatch enriched with operator/unit info.
+    async fn find_offers_with_operators(&self, dispatch_id: Uuid) -> Result<Vec<OfferWithOperator>, AppError>;
 }
 
 /// DI alias for the offer layer.
@@ -245,6 +248,23 @@ impl OfferRepository for PgOfferRepository {
             Err(e) => return Err(e),
         };
         self.executor.fetch_one(&sql, args).await
+    }
+
+    async fn find_offers_with_operators(&self, dispatch_id: Uuid) -> Result<Vec<OfferWithOperator>, AppError> {
+        let sql =
+            "SELECT o.id AS offer_id, COALESCE(au.email, 'unknown') AS operator_name, tu.plate AS unit_plate, \
+                    tu.tow_type, o.outcome, o.offered_at \
+             FROM offer o \
+             JOIN tow_unit tu ON tu.id = o.unit_id \
+             LEFT JOIN app_user au ON au.id = tu.operator_user_id \
+             WHERE o.dispatch_id = $1 \
+             ORDER BY o.offered_at ASC"
+            .to_string();
+        let args = match Args::new().push(dispatch_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
     }
 }
 

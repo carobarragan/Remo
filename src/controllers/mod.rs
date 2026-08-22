@@ -9,5 +9,6 @@ pub mod offer_controller;
 pub mod review_controller;
 pub mod tow_unit_controller;
 pub mod tracking_controller;
+pub mod vehicle_owner_controller;
 
 // End of File

@@ -136,7 +136,7 @@ impl RolePolicy for AnyAuthenticated {
     ];
 }
 
-/// Only dispatchers. Used for `GET /dispatches/:id/candidates`.
+/// Only dispatchers.
 pub struct OnlyDispatcher;
 impl RolePolicy for OnlyDispatcher {
     const ALLOWED_ROLES: &'static [Role] = &[Role::Dispatcher];

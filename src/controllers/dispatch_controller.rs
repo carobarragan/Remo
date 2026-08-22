@@ -12,8 +12,9 @@ use uuid::Uuid;
 use crate::{
     constant::constants::{
         PATH_API_V1_DISPATCH_BY_ID, PATH_API_V1_DISPATCH_EVENTS, PATH_API_V1_DISPATCH_TRANSITIONS,
-        PATH_API_V1_DISPATCHES, PATH_DISPATCH_BY_ID, PATH_DISPATCH_EVENTS,
-        PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES, PATH_DISPATCHES_MY_HISTORY,
+        PATH_API_V1_DISPATCHES, PATH_API_V1_DISPATCHES_MY_ACTIVE, PATH_DISPATCH_BY_ID,
+        PATH_DISPATCH_EVENTS, PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES,
+        PATH_DISPATCHES_MY_ACTIVE, PATH_DISPATCHES_MY_HISTORY,
     },
     core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, OnlyTowOperator, RequireRole}},
     dtos::dispatch_dto::{
@@ -26,9 +27,10 @@ use crate::{
 pub fn router() -> Router<DynDispatchService> {
     Router::new()
         .route(PATH_DISPATCHES, get(list_dispatches).post(create_dispatch))
-        // NOTE: my-history must be registered before :id routes so axum does not treat
-        // the literal segment "my-history" as a UUID path parameter.
+        // NOTE: my-history and my-active must be registered before :id routes so axum does not treat
+        // the literal segments as a UUID path parameter.
         .route(PATH_DISPATCHES_MY_HISTORY, get(my_history))
+        .route(PATH_DISPATCHES_MY_ACTIVE, get(my_active))
         .route(PATH_DISPATCH_BY_ID, get(get_dispatch))
         .route(PATH_DISPATCH_TRANSITIONS, post(transition_dispatch))
         .route(PATH_DISPATCH_EVENTS, get(list_dispatch_events))
@@ -144,6 +146,25 @@ pub async fn list_dispatch_events(
     let scope = guard.access_scope();
     match dispatch.list_events(&scope, id).await {
         Ok(events) => Ok(Json(events)),
+        Err(e) => Err(e),
+    }
+}
+
+/// GET /dispatches/my-active — returns the driver's most recent active dispatch, or null.
+#[utoipa::path(
+    get,
+    path = PATH_API_V1_DISPATCHES_MY_ACTIVE,
+    responses(
+        (status = OK, body = Option<DispatchResponse>, description = "Active dispatch or null"),
+    ),
+    tag = "services"
+)]
+async fn my_active(
+    guard: RequireRole<DriverOrDispatcher>,
+    State(service): State<DynDispatchService>,
+) -> Result<Json<Option<DispatchResponse>>, AppError> {
+    match service.find_active_for_driver(guard.user_id).await {
+        Ok(dispatch) => Ok(Json(dispatch)),
         Err(e) => Err(e),
     }
 }
@@ -321,6 +342,38 @@ mod tests {
             .await
             .into_response();
 
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    // ── my_active ──────────────────────────────────────────────────────────────
+
+    /// Scenario:
+    /// A driver checks for an active dispatch and has one
+    /// Expectation:
+    /// Returns 200 OK with the dispatch
+    #[tokio::test]
+    async fn when_my_active_has_dispatch_should_return_ok() {
+        let mut mock = MockDispatchServiceTrait::new();
+        mock.expect_find_active_for_driver()
+            .return_once(|_| Ok(Some(make_dispatch_response())));
+        let response = my_active(stub_auth(), State(Arc::new(mock)))
+            .await
+            .into_response();
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// A driver checks for an active dispatch and has none
+    /// Expectation:
+    /// Returns 200 OK with null
+    #[tokio::test]
+    async fn when_my_active_no_dispatch_should_return_ok_null() {
+        let mut mock = MockDispatchServiceTrait::new();
+        mock.expect_find_active_for_driver()
+            .return_once(|_| Ok(None));
+        let response = my_active(stub_auth(), State(Arc::new(mock)))
+            .await
+            .into_response();
         assert_eq!(StatusCode::OK, response.status());
     }
 

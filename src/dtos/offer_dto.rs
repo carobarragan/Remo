@@ -105,4 +105,14 @@ impl OfferHistoryResponse {
     }
 }
 
+/// Status of a single offer as seen by the driver (operator name + outcome).
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct OfferStatusResponse {
+    pub operator_name: String,
+    pub unit_plate: String,
+    pub tow_type: String,
+    pub status: String,
+    pub offered_at: String,
+}
+
 // End of File

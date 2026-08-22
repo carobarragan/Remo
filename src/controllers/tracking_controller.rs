@@ -149,8 +149,11 @@ mod tests {
             incident_lat: Some(-34.6037),
             incident_lon: Some(-58.3816),
             photos: None,
+            delivery_code: None,
             assigned_unit_plate: None,
+            assigned_unit_tow_type: None,
             assigned_operator_email: None,
+            assigned_operator_name: None,
         }
     }
 
