@@ -293,3 +293,61 @@
   .to-offer-fullscreen { background: #B26A0C; color: #000; }
   .to-offer-fs-accept { color: #B26A0C; }
 }
+
+/* ── TowService views ── */
+.to-service { display: flex; flex-direction: column; min-height: 100dvh; }
+.to-service-status {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.to-service-title {
+  font-family: var(--font-display); font-size: 28px; font-weight: 700;
+  margin-bottom: 8px;
+}
+.to-service-sub {
+  font-family: var(--font-sans); font-size: 15px; color: var(--ink-secondary);
+  margin-bottom: 20px;
+}
+.to-service-nav-card {
+  background: var(--surface); border: 1px solid var(--border); padding: 16px;
+  margin-bottom: 16px;
+}
+.to-service-nav-icon {
+  font-size: 24px; margin-bottom: 12px; color: var(--ink);
+}
+.to-service-nav-buttons { display: flex; gap: 8px; }
+.to-service-client { margin: 16px 0; }
+.to-service-client strong { font-size: 18px; display: block; margin-bottom: 4px; }
+.to-service-actions { display: flex; gap: 8px; margin: 16px 0; }
+.to-service-code-hint {
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+  text-align: center; margin-top: 12px;
+}
+.to-service-report-link {
+  display: block; width: 100%; margin-top: 12px; padding: 12px;
+  background: none; border: none; color: var(--bad);
+  font-family: var(--font-sans); font-size: 14px; text-align: center; cursor: pointer;
+}
+.to-service-towing-kpi { text-align: center; margin: 48px 0; }
+.to-service-towing-km {
+  font-family: var(--font-display); font-size: 56px; font-weight: 800; display: block;
+}
+.to-service-towing-label {
+  font-family: var(--font-sans); font-size: 16px; color: var(--ink-secondary);
+}
+
+/* ── Vehicle not found ── */
+.to-nf-proof {
+  display: flex; align-items: center; gap: 12px;
+}
+.to-nf-gps-badge {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--ok); background: var(--ok-dim); padding: 4px 8px;
+}
+.to-nf-timer { text-align: center; margin: 24px 0; }
+.to-nf-timer-display {
+  font-family: var(--font-mono); font-size: 48px; font-weight: 700;
+  color: var(--bad); display: block;
+}
+.to-nf-timer-label {
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+}
