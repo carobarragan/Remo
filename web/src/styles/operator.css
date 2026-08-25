@@ -397,3 +397,26 @@
   padding: 8px 20px; cursor: pointer; min-height: 44px;
   display: flex; align-items: center;
 }
+
+/* ── TowReview ── */
+.to-review-status { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.to-review-title {
+  font-family: var(--font-display); font-size: 28px; font-weight: 700;
+  margin-bottom: 8px;
+}
+.to-review-sub {
+  font-family: var(--font-sans); font-size: 15px; color: var(--ink-secondary);
+  margin-bottom: 24px;
+}
+.to-review-while-wait {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 16px; margin-top: 32px;
+}
+.to-review-practice-desc {
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+  margin: 12px 0;
+}
+.to-review-footer {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); text-align: center; margin-top: 32px; padding: 16px 0;
+}
