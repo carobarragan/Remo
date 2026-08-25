@@ -351,3 +351,49 @@
 .to-nf-timer-label {
   font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
 }
+
+/* ── TowOnboarding ── */
+.to-onboarding { display: flex; flex-direction: column; min-height: 100dvh; }
+.to-onboarding-title {
+  font-family: var(--font-display); font-size: 28px; font-weight: 700;
+  margin-bottom: 16px;
+}
+.to-onboarding-content { flex: 1; }
+.to-onboarding-bottom { margin-top: auto; padding-top: 24px; }
+.to-onboarding-unit-row { display: flex; gap: 8px; margin-bottom: 16px; }
+
+/* ── Inputs ── */
+.to-input {
+  width: 100%; padding: 14px 16px;
+  background: var(--void); border: 1px solid var(--border); color: var(--ink);
+  font-family: var(--font-sans); font-size: 16px;
+  margin-bottom: 16px; min-height: 48px;
+}
+.to-input--mono { font-family: var(--font-mono); letter-spacing: 0.04em; }
+.to-input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent-glow); }
+
+/* ── Checkbox ── */
+.to-checkbox {
+  display: flex; align-items: center; gap: 12px; cursor: pointer;
+  font-family: var(--font-sans); font-size: 15px; margin-bottom: 12px;
+  min-height: 44px;
+}
+.to-checkbox input { display: none; }
+.to-checkbox-box {
+  width: 24px; height: 24px; border: 2px solid var(--faint);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: #000; flex-shrink: 0;
+}
+.to-checkbox-box--checked { background: var(--accent); border-color: var(--accent); }
+
+/* ── File upload ── */
+.to-upload-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 0; border-bottom: 1px solid var(--border);
+}
+.to-upload-btn {
+  font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+  color: var(--accent-hi); background: transparent; border: 1px solid var(--accent);
+  padding: 8px 20px; cursor: pointer; min-height: 44px;
+  display: flex; align-items: center;
+}
