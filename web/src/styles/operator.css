@@ -209,3 +209,36 @@
   color: var(--bad); background: transparent; border: 1px solid var(--bad);
   padding: 6px 16px; cursor: pointer; min-height: 44px;
 }
+
+/* ── TowHome: Offer card ── */
+.to-offer-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent); padding: 16px; margin-bottom: 16px;
+  cursor: pointer;
+}
+.to-offer-card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px;
+}
+.to-offer-badge {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: #000; background: var(--accent);
+  padding: 4px 8px; font-weight: 600;
+}
+.to-offer-timer { font-size: 20px; }
+.to-offer-vehicle-name {
+  font-family: var(--font-display); font-size: 24px; font-weight: 700;
+}
+.to-offer-location {
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+}
+.to-offer-pickup-dot {
+  width: 10px; height: 10px; background: var(--accent); display: inline-block;
+  flex-shrink: 0;
+}
+.to-offer-card-actions {
+  display: flex; gap: 12px; margin-top: 16px; align-items: center;
+  justify-content: flex-end;
+}
+.to-offer-accept-btn { width: auto; min-width: 120px; }
