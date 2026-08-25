@@ -1,0 +1,149 @@
+/* ═══════════════════════════════════════════════════
+   Tow Operator App
+   Design tokens only. 0px border-radius (except toggle).
+   Min touch target: 44px. Designed for gloves.
+   ═══════════════════════════════════════════════════ */
+
+/* ── Page layout ── */
+.to-page {
+  min-height: 100dvh; background: var(--void); color: var(--ink);
+  font-family: var(--font-sans); padding: 16px;
+  display: flex; flex-direction: column;
+}
+.to-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0; margin-bottom: 16px;
+}
+.to-header-brand {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
+  color: var(--muted); text-transform: uppercase;
+}
+.to-header-name {
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+}
+
+/* ── Availability toggle ── */
+.to-avail {
+  display: flex; align-items: center; gap: 16px;
+  padding: 20px; background: var(--surface); border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.to-avail-toggle {
+  width: 56px; height: 32px; border-radius: 16px;
+  background: var(--faint); border: none; cursor: pointer;
+  position: relative; transition: background 0.2s;
+  min-height: 44px; min-width: 56px;
+}
+.to-avail-toggle--on { background: var(--ok); }
+.to-avail-toggle__dot {
+  position: absolute; top: 4px; left: 4px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: white; transition: transform 0.2s;
+}
+.to-avail-toggle--on .to-avail-toggle__dot { transform: translateX(24px); }
+.to-avail-label {
+  font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+}
+.to-avail-sub {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); text-transform: uppercase;
+}
+
+/* ── Status dots ── */
+.to-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+.to-dot--green { background: var(--ok); }
+.to-dot--orange { background: var(--accent-hi); }
+.to-dot--red { background: var(--bad); }
+.to-dot--pulse { animation: to-pulse 2s infinite; }
+@keyframes to-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── CTA buttons ── */
+.to-cta {
+  display: block; width: 100%; padding: 16px;
+  background: var(--accent); color: #000; border: none; cursor: pointer;
+  font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+  text-align: center; min-height: 56px;
+  transition: background 0.1s;
+}
+.to-cta:hover { background: var(--accent-hi); }
+.to-cta:active { transform: scale(0.96); }
+.to-cta:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.to-cta--secondary {
+  display: block; width: 100%; padding: 16px;
+  background: transparent; color: var(--ink); border: 1px solid var(--faint);
+  font-family: var(--font-sans); font-size: 16px; font-weight: 500;
+  text-align: center; min-height: 56px; cursor: pointer;
+}
+.to-cta--secondary:hover { border-color: var(--accent); color: var(--accent-hi); }
+
+.to-cta--danger {
+  display: block; width: 100%; padding: 16px;
+  background: var(--bad-dim); color: var(--bad); border: 1px solid var(--bad);
+  font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+  text-align: center; min-height: 56px; cursor: pointer;
+}
+.to-cta--danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Ghost button ── */
+.to-ghost {
+  background: none; border: none; color: var(--muted);
+  font-family: var(--font-sans); font-size: 16px; cursor: pointer;
+  min-height: 44px; padding: 8px 24px;
+}
+.to-ghost:hover { color: var(--ink); }
+
+/* ── Cards ── */
+.to-card {
+  background: var(--surface); border: 1px solid var(--border); padding: 16px;
+  margin-bottom: 12px;
+}
+
+/* ── Stats row ── */
+.to-stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  margin-top: 16px;
+}
+.to-stat {
+  background: var(--surface); border: 1px solid var(--border); padding: 16px;
+}
+.to-stat-label {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 4px;
+}
+.to-stat-value {
+  font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1;
+}
+.to-stat-value--green { color: var(--ok); }
+.to-stat-sub {
+  font-family: var(--font-sans); font-size: 13px; color: var(--ink-secondary);
+  margin-top: 4px;
+}
+
+/* ── Mono labels ── */
+.to-mono {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); text-transform: uppercase;
+}
+
+/* ── Warning box ── */
+.to-warning {
+  border-left: 2px solid var(--warn); background: var(--warn-dim);
+  padding: 12px 16px; margin: 16px 0;
+  font-family: var(--font-sans); font-size: 14px; color: var(--ink-secondary);
+}
+
+/* ── Section title ── */
+.to-section-label {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 12px;
+}
+
+/* ── Light mode ── */
+@media (prefers-color-scheme: light) {
+  .to-page { --accent: #B26A0C; --accent-hi: #D4890A; }
+  .to-card, .to-stat, .to-avail { background: var(--surface); }
+}

@@ -35,7 +35,7 @@ export function isMaster(user: ParsedToken): boolean {
 export function roleHome(user: ParsedToken): string {
   const r = user.roles;
   if (r.includes("dispatcher")) return "/console";
-  if (r.includes("tow_operator")) return "/my-services";
+  if (r.includes("tow_operator")) return "/operator";
   if (r.includes("driver")) return "/home";
   return "/";
 }

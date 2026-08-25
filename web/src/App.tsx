@@ -17,6 +17,14 @@ import DriverReview from "./pages/DriverReview";
 import DriverOnboarding from "./pages/DriverOnboarding";
 import DriverOperatorChat from "./pages/DriverOperatorChat";
 import DriverOperatorProfile from "./pages/DriverOperatorProfile";
+import { TowOperatorProvider } from "./contexts/TowOperatorContext";
+import TowHome from "./pages/TowHome";
+import TowOffer from "./pages/TowOffer";
+import TowService from "./pages/TowService";
+import TowOnboarding from "./pages/TowOnboarding";
+import TowReview from "./pages/TowReview";
+import TowLegajo from "./pages/TowLegajo";
+import TowReceipt from "./pages/TowReceipt";
 
 export default function App() {
   return (
@@ -28,6 +36,13 @@ export default function App() {
       <Route path="/tracking" element={<RoleGuard roles={["driver", "dispatcher"]}><Tracking /></RoleGuard>} />
       <Route path="/request" element={<RoleGuard roles={["driver", "dispatcher"]}><RequestTow /></RoleGuard>} />
       <Route path="/my-services" element={<RoleGuard roles={["tow_operator"]}><MyServices /></RoleGuard>} />
+      <Route path="/operator" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowHome /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/offer" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowOffer /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/service/:id" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowService /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/onboarding" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowOnboarding /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/review" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowReview /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/legajo" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowLegajo /></TowOperatorProvider></RoleGuard>} />
+      <Route path="/operator/receipt/:id" element={<RoleGuard roles={["tow_operator"]}><TowOperatorProvider><TowReceipt /></TowOperatorProvider></RoleGuard>} />
       <Route path="/feedback" element={<RoleGuard roles={["driver", "tow_operator", "dispatcher"]}><Feedback /></RoleGuard>} />
       <Route path="/onboarding" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverOnboarding /></DriverProvider></RoleGuard>} />
       <Route path="/home" element={<RoleGuard roles={["driver"]}><DriverProvider><DriverHome /></DriverProvider></RoleGuard>} />
