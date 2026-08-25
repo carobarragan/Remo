@@ -16,7 +16,7 @@ use crate::{
         PATH_DISPATCH_EVENTS, PATH_DISPATCH_TRANSITIONS, PATH_DISPATCHES,
         PATH_DISPATCHES_MY_ACTIVE, PATH_DISPATCHES_MY_HISTORY,
     },
-    core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, OnlyTowOperator, RequireRole}},
+    core::{errors::AppError, require_role::{DriverDispatcherOrTowOperator, DriverOrDispatcher, RequireRole}},
     dtos::dispatch_dto::{
         CreateDispatchRequest, DispatchEventResponse, DispatchResponse, TransitionRequest,
     },
@@ -169,12 +169,17 @@ async fn my_active(
     }
 }
 
-/// GET /dispatches/my-history — returns completed dispatches for the authenticated tow operator.
+/// GET /dispatches/my-history — returns dispatches for the authenticated user.
+/// Tow operators see dispatches assigned to them; drivers see dispatches they requested.
 async fn my_history(
-    guard: RequireRole<OnlyTowOperator>,
+    guard: RequireRole<DriverDispatcherOrTowOperator>,
     State(service): State<DynDispatchService>,
 ) -> Result<Json<Vec<DispatchResponse>>, AppError> {
-    let dispatches = service.find_by_operator(guard.user_id).await?;
+    let is_operator = guard.roles.iter().any(|r| matches!(r, crate::enums::role_enum::Role::TowOperator));
+    let dispatches = match is_operator {
+        true => service.find_by_operator(guard.user_id).await?,
+        false => service.find_by_driver(guard.user_id).await?,
+    };
     Ok(Json(dispatches))
 }
 
@@ -331,14 +336,35 @@ mod tests {
     /// Scenario:
     /// A tow operator requests their completed dispatch history
     /// Expectation:
-    /// The handler responds 200 OK with the list
+    /// The handler responds 200 OK with the list via find_by_operator
     #[tokio::test]
-    async fn when_my_history_succeeds_should_return_ok() {
+    async fn when_my_history_as_operator_should_return_ok() {
         let mut mock = MockDispatchServiceTrait::new();
         mock.expect_find_by_operator()
             .return_once(|_| Ok(vec![make_dispatch_response()]));
 
-        let response = my_history(stub_operator_auth(), State(Arc::new(mock)))
+        let guard: RequireRole<DriverDispatcherOrTowOperator> =
+            RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator]);
+        let response = my_history(guard, State(Arc::new(mock)))
+            .await
+            .into_response();
+
+        assert_eq!(StatusCode::OK, response.status());
+    }
+
+    /// Scenario:
+    /// A driver requests their dispatch history
+    /// Expectation:
+    /// The handler responds 200 OK with the list via find_by_driver
+    #[tokio::test]
+    async fn when_my_history_as_driver_should_return_ok() {
+        let mut mock = MockDispatchServiceTrait::new();
+        mock.expect_find_by_driver()
+            .return_once(|_| Ok(vec![make_dispatch_response()]));
+
+        let guard: RequireRole<DriverDispatcherOrTowOperator> =
+            RequireRole::stub(Uuid::new_v4(), vec![Role::Driver]);
+        let response = my_history(guard, State(Arc::new(mock)))
             .await
             .into_response();
 
@@ -389,7 +415,8 @@ mod tests {
         RequireRole::stub(Uuid::new_v4(), vec![Role::Dispatcher])
     }
 
-    /// Builds a [`RequireRole<OnlyTowOperator>`] stub for my_history handler tests.
+    #[allow(dead_code)]
+    /// Builds a [`RequireRole<OnlyTowOperator>`] stub (kept for future tests).
     fn stub_operator_auth() -> RequireRole<OnlyTowOperator> {
         RequireRole::stub(Uuid::new_v4(), vec![Role::TowOperator])
     }

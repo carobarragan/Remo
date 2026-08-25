@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
-import { useAuth } from "../auth";
+import { useAuth, getUserName } from "../auth";
 import { useDriver } from "../contexts/DriverContext";
 import { fetchMyHistory, createVehicle, type DispatchResponse } from "../api";
 
@@ -37,6 +37,10 @@ export default function DriverHome() {
     } catch { /* ignore */ }
     finally { setSaving(false); }
   }
+
+  const vehicleLabel: Record<string, string> = {
+    car: "Auto", suv: "SUV", motorcycle: "Moto", truck: "Camioneta",
+  };
 
   return (
     <div className="dr-page dr-home">
@@ -79,7 +83,7 @@ export default function DriverHome() {
 
       <main className="dr-home-main">
         {/* Greeting */}
-        <p className="dr-home-greeting">{t("dr.greeting")}</p>
+        <p className="dr-home-greeting">{t("dr.greeting")} {getUserName()}</p>
         <h1 className="dr-home-headline">{t("dr.needTow")}</h1>
 
         {/* Vehicle card */}
@@ -87,8 +91,8 @@ export default function DriverHome() {
           <div className="dr-home-vehicle-card">
             <div className="dr-home-vehicle-icon">🚗</div>
             <div className="dr-home-vehicle-info">
-              <strong>{vehicle.vehicle_class}</strong>
-              <span>{vehicle.plate} &middot; {vehicle.fuel} &middot; {vehicle.transmission}</span>
+              <strong>{vehicleLabel[vehicle.vehicle_class] ?? vehicle.vehicle_class}</strong>
+              <span>{vehicle.plate} &middot; {vehicle.fuel.toUpperCase()} &middot; {vehicle.transmission.toUpperCase()}</span>
             </div>
             <button className="dr-home-vehicle-change" onClick={() => setShowForm(true)}>
               CAMBIAR
@@ -137,10 +141,13 @@ export default function DriverHome() {
           </span>
         </button>
 
-        {/* Hablar con Remo — full width, no SOS per mockup */}
-        <button className="dr-home-talk-btn" onClick={() => nav("/request/chat?mode=free")}>
-          {t("dr.talkToRemo")}
-        </button>
+        {/* Hablar con Remo + SOS */}
+        <div className="dr-home-secondary-row">
+          <button className="dr-home-talk-btn" onClick={() => nav("/request/chat?mode=free")}>
+            {t("dr.talkToRemo")}
+          </button>
+          <a href="tel:911" className="dr-sos">{t("dr.sos")}</a>
+        </div>
 
         {/* History */}
         {history.length > 0 && (

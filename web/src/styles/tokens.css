@@ -1,4 +1,4 @@
-/* Remo — design tokens + light/dark themes */
+/* Remo — design tokens + auto light/dark via system preference */
 
 :root {
   /* Typography */
@@ -6,7 +6,7 @@
   --font-display: "Syne", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
 
-  /* Dark-first (primary) */
+  /* Dark-first (default) */
   --void: #0B0B0C;
   --paper: #0B0B0C;
   --surface: #141414;
@@ -35,60 +35,34 @@
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
-  --void: #F5F3EE;
-  --paper: #F5F3EE;
-  --surface: #FFFFFF;
-  --surface-2: #EDEBE6;
-  --surface-3: #E3E1DC;
-  --ink: #14120F;
-  --ink-secondary: #14120F99;
-  --muted: #14120F66;
-  --faint: #14120F1A;
-  --line: #14120F1A;
-  --line-2: #14120F1A;
-  --border: #14120F1A;
-  --accent: #B26A0C;
-  --accent-hi: #D4890A;
-  --accent-txt: #B26A0C;
-  --accent-glow: rgba(178,106,12,0.10);
-  --accent-glow-strong: rgba(178,106,12,0.20);
-  --ok: #059669;
-  --ok-dim: rgba(5,150,105,0.10);
-  --warn: #B26A0C;
-  --warn-dim: rgba(178,106,12,0.10);
-  --bad: #C0392B;
-  --bad-dim: rgba(192,57,43,0.10);
-  --on-accent: #FFFFFF;
-  --grid-fill: rgba(178,106,12,0.10);
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  --void: #0B0B0C;
-  --paper: #0B0B0C;
-  --surface: #141414;
-  --surface-2: #1C1C1E;
-  --surface-3: #242426;
-  --ink: #FFFFFF;
-  --ink-secondary: #FFFFFF80;
-  --muted: #FFFFFF4D;
-  --faint: #FFFFFF1A;
-  --line: #FFFFFF1A;
-  --line-2: #FFFFFF1A;
-  --border: #FFFFFF1A;
-  --accent: #F0A32E;
-  --accent-hi: #F5B642;
-  --accent-txt: #F0A32E;
-  --accent-glow: rgba(240,163,46,0.12);
-  --accent-glow-strong: rgba(240,163,46,0.25);
-  --ok: #4ADE9B;
-  --ok-dim: rgba(74,222,155,0.12);
-  --warn: #F0A32E;
-  --warn-dim: rgba(240,163,46,0.12);
-  --bad: #E85B3F;
-  --bad-dim: rgba(232,91,63,0.12);
-  --on-accent: #0B0B0C;
-  --grid-fill: rgba(240,163,46,0.12);
-  color-scheme: dark;
+/* Auto light mode — follows system/ambient light preference */
+@media (prefers-color-scheme: light) {
+  :root {
+    --void: #F5F3EE;
+    --paper: #F5F3EE;
+    --surface: #FFFFFF;
+    --surface-2: #EDEBE6;
+    --surface-3: #E3E1DC;
+    --ink: #14120F;
+    --ink-secondary: #14120F99;
+    --muted: #14120F66;
+    --faint: #14120F1A;
+    --line: #14120F1A;
+    --line-2: #14120F1A;
+    --border: #14120F1A;
+    --accent: #B26A0C;
+    --accent-hi: #D4890A;
+    --accent-txt: #B26A0C;
+    --accent-glow: rgba(178,106,12,0.10);
+    --accent-glow-strong: rgba(178,106,12,0.20);
+    --ok: #059669;
+    --ok-dim: rgba(5,150,105,0.10);
+    --warn: #B26A0C;
+    --warn-dim: rgba(178,106,12,0.10);
+    --bad: #C0392B;
+    --bad-dim: rgba(192,57,43,0.10);
+    --on-accent: #FFFFFF;
+    --grid-fill: rgba(178,106,12,0.10);
+    color-scheme: light;
+  }
 }

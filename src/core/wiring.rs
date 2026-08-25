@@ -11,6 +11,7 @@ use crate::{
     core::errors::AppError,
     repositories::{
         dispatch_repository::PgDispatchRepository,
+        message_repository::PgDispatchMessageRepository,
         offer_repository::PgOfferRepository,
         review_repository::PgReviewRepository,
         tow_unit_repository::PgTowUnitRepository,
@@ -24,6 +25,7 @@ use crate::{
         gemini_client::{DynGeminiClient, GeminiClient},
         intake_service::{DynIntakeService, IntakeService},
         matching_service::{DynMatchingService, MatchingService},
+        message_service::{DispatchMessageService, DynDispatchMessageService},
         offer_service::{DynOfferService, OfferService},
         otp_service::{DynOtpService, OtpService},
         review_service::{DynReviewService, ReviewService},
@@ -154,6 +156,14 @@ pub fn build_review_service(pool: PgPool) -> DynReviewService {
 pub fn build_vehicle_owner_service(pool: PgPool) -> DynVehicleOwnerService {
     let repo = Arc::new(PgVehicleOwnerRepository::new(pool));
     Arc::new(VehicleOwnerService::new(repo))
+}
+
+/// Builds the dispatch message service from the pool.
+#[must_use]
+pub fn build_message_service(pool: PgPool) -> DynDispatchMessageService {
+    Arc::new(DispatchMessageService::new(Arc::new(
+        PgDispatchMessageRepository::new(pool),
+    )))
 }
 
 /// Builds the intake service if a Gemini API key is configured.

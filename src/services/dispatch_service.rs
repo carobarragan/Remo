@@ -80,6 +80,11 @@ pub trait DispatchServiceTrait: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on failure.
     async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<DispatchResponse>, AppError>;
+
+    /// Returns dispatches requested by a driver, newest first.
+    /// # Errors
+    /// [`AppError::Database`] on failure.
+    async fn find_by_driver(&self, user_id: Uuid) -> Result<Vec<DispatchResponse>, AppError>;
 }
 
 /// [`DispatchServiceTrait`] implementation over injected repositories.
@@ -323,6 +328,18 @@ impl DispatchServiceTrait for DispatchService {
         };
         info!(%user_id, found = result.is_some(), "find_active_for_driver - completed");
         Ok(result)
+    }
+
+    async fn find_by_driver(&self, user_id: Uuid) -> Result<Vec<DispatchResponse>, AppError> {
+        info!(%user_id, "find_by_driver - start");
+        let dispatches = self.dispatch_repository.find_by_requester(user_id).await?;
+        let mut results = Vec::with_capacity(dispatches.len());
+        for dispatch in dispatches {
+            let vehicle = self.vehicle_repository.find_by_id(dispatch.vehicle_id).await?;
+            results.push(DispatchResponse::from_parts(dispatch, vehicle));
+        }
+        info!(%user_id, count = results.len(), "find_by_driver - completed");
+        Ok(results)
     }
 }
 

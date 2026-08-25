@@ -94,8 +94,8 @@ const es: Record<string, string> = {
 
   // Driver App
   "dr.greeting": "Hola",
-  "dr.needTow": "Necesitas una grua?",
-  "dr.requestNow": "Pedir grua ahora",
+  "dr.needTow": "\u00bfNecesitas una gr\u00faa?",
+  "dr.requestNow": "Pedir gr\u00faa ahora",
   "dr.talkToRemo": "Hablar con Remo",
   "dr.sos": "SOS",
   "dr.previousServices": "Servicios anteriores",

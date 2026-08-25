@@ -11,5 +11,6 @@ pub mod review_dto;
 pub mod tow_unit_dto;
 pub mod vehicle_dto;
 pub mod vehicle_owner_dto;
+pub mod message_dto;
 
 // End of File

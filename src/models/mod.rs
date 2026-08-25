@@ -11,5 +11,6 @@ pub mod user_models;
 pub mod review_models;
 pub mod vehicle_models;
 pub mod vehicle_owner_models;
+pub mod message_models;
 
 // End of File

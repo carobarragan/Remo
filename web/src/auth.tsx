@@ -64,10 +64,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const sendOtp = useCallback(async (email: string) => {
+    localStorage.setItem("remo-email", email);
     await apiSendOtp(email);
   }, []);
 
   const verifyOtp = useCallback(async (email: string, code: string) => {
+    localStorage.setItem("remo-email", email);
     const res = await apiVerifyOtp(email, code);
     let parsed: ParsedToken | null = null;
     if (res.token) {
@@ -79,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeRegistration = useCallback(async (email: string, role: string) => {
+    localStorage.setItem("remo-email", email);
     const res = await apiCompleteRegistration(email, role);
     const parsed = parseToken(res.token);
     setUser(parsed);
@@ -107,6 +110,14 @@ export function useAuth(): AuthCtx {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
+}
+
+/** Extract a display name from the stored email (part before @, capitalized). */
+export function getUserName(): string {
+  const email = localStorage.getItem("remo-email") ?? "";
+  const local = email.split("@")[0] ?? "";
+  if (!local) return "";
+  return local.charAt(0).toUpperCase() + local.slice(1).toLowerCase();
 }
 
 export function RoleGuard({ roles, children }: { roles: string[]; children: ReactNode }) {

@@ -30,7 +30,10 @@ use remo::{
         auth_controller,
         auth_controller::AuthRouterState,
         dispatch_controller, intake_controller,
-        intake_controller::IntakeState, matching_controller, offer_controller,
+        intake_controller::IntakeState, matching_controller,
+        message_controller,
+        message_controller::MessageState,
+        offer_controller,
         review_controller,
         review_controller::ReviewState,
         tow_unit_controller,
@@ -44,7 +47,8 @@ use remo::{
         config::Config,
         wiring::{
             build_auth_service, build_dispatch_service, build_intake_service,
-            build_matching_service_with_osrm, build_offer_service_with_osrm, build_otp_service,
+            build_matching_service_with_osrm, build_message_service,
+            build_offer_service_with_osrm, build_otp_service,
             build_pool, build_review_service, build_tow_unit_service,
             build_vehicle_owner_service, init_tracing,
         },
@@ -146,10 +150,15 @@ async fn main() {
     let review_state = ReviewState { service: review };
     let auth = build_auth_service(pool.clone());
     let vehicle_owner = build_vehicle_owner_service(pool.clone());
+    let message_service = build_message_service(pool.clone());
     let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs, config.resend_api_key.clone());
     let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());
     let intake_state = IntakeState { service: intake };
+    let message_state = MessageState {
+        message_service,
+        dispatch_service: dispatch.clone(),
+    };
 
     let (position_tx, _position_rx) = broadcast::channel::<PositionUpdate>(256);
     let tow_unit_state = TowUnitState {
@@ -188,7 +197,8 @@ async fn main() {
         .merge(tracking_controller::router().with_state(tracking_state))
         .merge(intake_controller::router().with_state(intake_state))
         .merge(review_controller::router().with_state(review_state))
-        .merge(vehicle_owner_controller::router().with_state(vehicle_owner));
+        .merge(vehicle_owner_controller::router().with_state(vehicle_owner))
+        .merge(message_controller::router().with_state(message_state));
     let app = Router::new()
         .route("/health", get(health))
         .route("/metrics", get(metrics_handler))

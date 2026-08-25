@@ -76,6 +76,11 @@ pub trait DispatchRepository: Send + Sync {
     /// # Errors
     /// [`AppError::Database`] on query failure.
     async fn find_active_for_driver(&self, user_id: Uuid) -> Result<Option<Dispatch>, AppError>;
+
+    /// Returns dispatches requested by a driver (via vehicle_owner link), newest first.
+    /// # Errors
+    /// [`AppError::Database`] on query failure.
+    async fn find_by_requester(&self, user_id: Uuid) -> Result<Vec<Dispatch>, AppError>;
 }
 
 /// `dispatch` columns for RETURNING and unqualified SELECTs.
@@ -311,6 +316,23 @@ impl DispatchRepository for PgDispatchRepository {
             Err(e) => return Err(e),
         };
         self.executor.fetch_optional(&sql, args).await
+    }
+
+    #[instrument(skip(self))]
+    async fn find_by_requester(&self, user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        let sql = format!(
+            "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d \
+             JOIN vehicle_owner vo ON vo.vehicle_id = d.vehicle_id \
+             {ENRICHED_JOINS} \
+             WHERE vo.user_id = $1 \
+             ORDER BY d.dttm_updated DESC \
+             LIMIT 100"
+        );
+        let args = match Args::new().push(user_id).build() {
+            Ok(args) => args,
+            Err(e) => return Err(e),
+        };
+        self.executor.fetch_all(&sql, args).await
     }
 }
 

@@ -207,6 +207,10 @@ impl DispatchRepository for FakeDispatchRepository {
     async fn find_active_for_driver(&self, _user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
         Ok(None)
     }
+
+    async fn find_by_requester(&self, _user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        Ok(vec![])
+    }
 }
 
 /// User repository stub that grants all four roles to every user_id it's asked about.

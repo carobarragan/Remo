@@ -48,7 +48,7 @@ export default function DriverTracking() {
     <div className="dr-page dr-track">
       {/* Header: ← CHAT | SOS */}
       <div className="dr-track-header">
-        <button className="dr-track-back" onClick={() => nav(-1)}>
+        <button className="dr-track-back" onClick={() => nav(`/tracking/${id}/chat`)}>
           ← CHAT
         </button>
         <a href="tel:911" className="dr-sos">SOS</a>
@@ -72,6 +72,8 @@ export default function DriverTracking() {
           <span className="dr-kpi">{eta}</span>
           <span className="dr-kpi-label">{t("dr.track.eta")}</span>
         </div>
+
+        <hr className="dr-track-divider" />
 
         {/* Progress bar + labels */}
         <div className="dr-track-progress">
@@ -103,7 +105,7 @@ export default function DriverTracking() {
           </div>
           <div className="dr-track-operator-actions">
             <a href={`tel:+54911`} className="dr-track-operator-btn">📞</a>
-            <button className="dr-track-operator-btn">💬</button>
+            <button className="dr-track-operator-btn dr-track-operator-btn--filled">🔍</button>
           </div>
         </div>
 

@@ -8,5 +8,6 @@ pub mod tow_unit_repository;
 pub mod user_repository;
 pub mod vehicle_repository;
 pub mod vehicle_owner_repository;
+pub mod message_repository;
 
 // End of File

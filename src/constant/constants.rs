@@ -192,6 +192,12 @@ pub const PATH_VEHICLES: &str = "/vehicles";
 /// Route to fetch vehicles owned by the authenticated user.
 pub const PATH_VEHICLES_MINE: &str = "/vehicles/mine";
 
+/// Messages route for a dispatch chat (axum capture syntax).
+pub const PATH_DISPATCH_MESSAGES: &str = "/dispatches/:id/messages";
+
+/// Operator profile route for a dispatch (axum capture syntax).
+pub const PATH_DISPATCH_OPERATOR_PROFILE: &str = "/dispatches/:id/operator-profile";
+
 // ─── Route paths (OpenAPI — uses `{id}` capture syntax) ──────────────────────
 
 /// Full collection path for the OpenAPI docs (mount prefix included).
@@ -277,5 +283,11 @@ pub const PATH_API_V1_SUGGESTION_VOTE: &str = "/api/v1/suggestions/{id}/vote";
 
 /// Full vehicles/mine path for the OpenAPI docs.
 pub const PATH_API_V1_VEHICLES_MINE: &str = "/api/v1/vehicles/mine";
+
+/// Full dispatch messages path for the OpenAPI docs.
+pub const PATH_API_V1_DISPATCH_MESSAGES: &str = "/api/v1/dispatches/{id}/messages";
+
+/// Full dispatch operator profile path for the OpenAPI docs.
+pub const PATH_API_V1_DISPATCH_OPERATOR_PROFILE: &str = "/api/v1/dispatches/{id}/operator-profile";
 
 // End of File

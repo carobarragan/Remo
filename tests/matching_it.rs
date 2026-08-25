@@ -91,6 +91,9 @@ impl DispatchRepository for SeededDispatchRepository {
     async fn find_by_operator(&self, _operator_user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }
+    async fn find_by_requester(&self, _user_id: Uuid) -> Result<Vec<Dispatch>, AppError> {
+        Err(AppError::Internal("not used in this test".to_string()))
+    }
     async fn find_active_for_driver(&self, _user_id: Uuid) -> Result<Option<Dispatch>, AppError> {
         Err(AppError::Internal("not used in this test".to_string()))
     }

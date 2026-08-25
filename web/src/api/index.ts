@@ -12,3 +12,5 @@ export type { IntakeMessage, IntakeFieldEvent, IntakeQuestionEvent, IntakeComple
 export { createReview, fetchSuggestions, createSuggestion, voteSuggestion, fetchReviewStats, feedbackChat } from "./review.api";
 export type { CreateReviewBody, SuggestionResponse, ReviewStatsResponse } from "./review.api";
 export { trackDispatchUrl, fleetPositionsUrl } from "./tracking.api";
+export { sendMessage, fetchMessages, fetchOperatorProfile } from "./message.api";
+export type { MessageResponse, OperatorProfileResponse } from "./message.api";
