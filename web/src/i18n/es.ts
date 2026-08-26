@@ -324,6 +324,19 @@ const es: Record<string, string> = {
   "cd.inviteSomeone": "Invitar a alguien",
   "cd.viewActivity": "Ver registro de actividad",
 
+  // Console Insurer
+  "ci.summaryTitle": "Resumen",
+  "ci.sla": "CUMPLIMIENTO DE SLA",
+  "ci.avgWait": "ESPERA PROMEDIO",
+  "ci.avgCost": "COSTO PROMEDIO",
+  "ci.openClaims": "RECLAMOS ABIERTOS",
+  "ci.satisfaction": "SATISFACCIÓN",
+  "ci.claims": "RECLAMOS",
+  "ci.emptyTitle": "Todavía no hay servicios para mostrar",
+  "ci.emptyDesc": "El primer despacho de La Caja va a aparecer acá en cuanto uno de tus asegurados pida una grúa. Los números y el cumplimiento de SLA se calculan a partir de 20 servicios.",
+  "ci.viewExample": "Ver datos de ejemplo",
+  "ci.inviteTeam": "Invitar a mi equipo",
+
   // Tracking
   "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
   "tr.min": "min", "tr.arrival": "llega ~ 14:32",

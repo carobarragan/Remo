@@ -367,3 +367,20 @@
   font-family: var(--font-sans); font-size: 13px; color: var(--ink-secondary);
   margin-top: 16px; max-width: 600px;
 }
+
+/* ── Insurer-specific (ci-*) ── */
+.ci-timeline { display: flex; flex-direction: column; gap: 0; margin: 16px 0; }
+.ci-timeline-item {
+  display: flex; gap: 12px; padding: 12px 0;
+  border-left: 2px solid var(--border); margin-left: 8px; padding-left: 20px;
+  position: relative;
+}
+.ci-timeline-dot {
+  position: absolute; left: -5px; top: 16px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+}
+.ci-timeline-item--warn .ci-timeline-dot { background: var(--accent-hi); }
+.ci-timeline-item--done .ci-timeline-dot { background: var(--ok); }
+.ci-timeline-item strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.ci-evidence-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.ci-evidence-thumb { aspect-ratio: 1; background: var(--surface-2); }

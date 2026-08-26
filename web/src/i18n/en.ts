@@ -321,6 +321,19 @@ const en: Record<string, string> = {
   "cd.inviteSomeone": "Invite someone",
   "cd.viewActivity": "View activity log",
 
+  // Console Insurer
+  "ci.summaryTitle": "Summary",
+  "ci.sla": "SLA COMPLIANCE",
+  "ci.avgWait": "AVERAGE WAIT",
+  "ci.avgCost": "AVERAGE COST",
+  "ci.openClaims": "OPEN CLAIMS",
+  "ci.satisfaction": "SATISFACTION",
+  "ci.claims": "CLAIMS",
+  "ci.emptyTitle": "No services to show yet",
+  "ci.emptyDesc": "The first dispatch will appear here as soon as one of your insured requests a tow. Numbers and SLA compliance are calculated from 20 services.",
+  "ci.viewExample": "View example data",
+  "ci.inviteTeam": "Invite my team",
+
   "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
   "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
   "tr.mapTitle": "Live tracking", "tr.lgTow": "Tow", "tr.lgYou": "You",
