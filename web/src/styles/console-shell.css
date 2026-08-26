@@ -384,3 +384,9 @@
 .ci-timeline-item strong { display: block; font-size: 14px; margin-bottom: 2px; }
 .ci-evidence-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .ci-evidence-thumb { aspect-ratio: 1; background: var(--surface-2); }
+
+/* ── Conciliation ── */
+.ci-conc-footer { display: flex; gap: 48px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+.ci-conc-total { display: flex; flex-direction: column; gap: 4px; }
+.ci-conc-amount { font-family: var(--font-display); font-size: 28px; font-weight: 700; }
+.ci-conc-amount--red { color: var(--bad); }

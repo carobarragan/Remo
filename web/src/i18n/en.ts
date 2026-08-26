@@ -334,6 +334,14 @@ const en: Record<string, string> = {
   "ci.viewExample": "View example data",
   "ci.inviteTeam": "Invite my team",
 
+  // Console Insurer - Conciliation
+  "ci.concBreadcrumb": "CONCILIATION",
+  "ci.concTitle": "Conciliation",
+  "ci.exportSap": "Export for SAP",
+  "ci.approveInOrder": "Approve all 109 in order",
+  "ci.noPermissionTitle": "You don't have permission to approve payments",
+  "ci.noPermissionDesc": "Your user is read-only. You can view the August conciliation, but cannot approve or discuss amounts.",
+
   "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
   "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
   "tr.mapTitle": "Live tracking", "tr.lgTow": "Tow", "tr.lgYou": "You",
