@@ -345,6 +345,10 @@ const es: Record<string, string> = {
   "ci.noPermissionTitle": "No tenés permiso para aprobar pagos",
   "ci.noPermissionDesc": "Tu usuario es de solo lectura. Podés ver la conciliación de agosto, pero no aprobar ni discutir montos.",
 
+  // Console Insurer - Claims
+  "ci.claimsBreadcrumb": "RECLAMOS",
+  "ci.claimsTitle": "Reclamos",
+
   // Console Tow Company
   "ct.summaryTitle": "Resumen",
   "ct.toCollect": "A COBRAR",

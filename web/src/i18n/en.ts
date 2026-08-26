@@ -342,6 +342,10 @@ const en: Record<string, string> = {
   "ci.noPermissionTitle": "You don't have permission to approve payments",
   "ci.noPermissionDesc": "Your user is read-only. You can view the August conciliation, but cannot approve or discuss amounts.",
 
+  // Console Insurer - Claims
+  "ci.claimsBreadcrumb": "CLAIMS",
+  "ci.claimsTitle": "Claims",
+
   // Console Tow Company
   "ct.summaryTitle": "Summary",
   "ct.toCollect": "TO COLLECT",
