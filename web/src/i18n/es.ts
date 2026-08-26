@@ -345,6 +345,17 @@ const es: Record<string, string> = {
   "ci.noPermissionTitle": "No tenés permiso para aprobar pagos",
   "ci.noPermissionDesc": "Tu usuario es de solo lectura. Podés ver la conciliación de agosto, pero no aprobar ni discutir montos.",
 
+  // Console Tow Company
+  "ct.summaryTitle": "Resumen",
+  "ct.toCollect": "A COBRAR",
+  "ct.inReview": "EN REVISIÓN",
+  "ct.services": "SERVICIOS",
+  "ct.acceptRate": "OFERTAS ACEPTADAS",
+  "ct.avgArrival": "LLEGADA PROMEDIO",
+  "ct.viewEvidence": "Ver la evidencia y responder",
+  "ct.downloadSettlement": "Descargar liquidación de agosto",
+  "ct.addUnit": "Agregar una unidad",
+
   // Tracking
   "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
   "tr.min": "min", "tr.arrival": "llega ~ 14:32",

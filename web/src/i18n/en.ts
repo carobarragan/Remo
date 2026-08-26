@@ -342,6 +342,17 @@ const en: Record<string, string> = {
   "ci.noPermissionTitle": "You don't have permission to approve payments",
   "ci.noPermissionDesc": "Your user is read-only. You can view the August conciliation, but cannot approve or discuss amounts.",
 
+  // Console Tow Company
+  "ct.summaryTitle": "Summary",
+  "ct.toCollect": "TO COLLECT",
+  "ct.inReview": "IN REVIEW",
+  "ct.services": "SERVICES",
+  "ct.acceptRate": "ACCEPTANCE RATE",
+  "ct.avgArrival": "AVERAGE ARRIVAL",
+  "ct.viewEvidence": "View evidence and respond",
+  "ct.downloadSettlement": "Download August settlement",
+  "ct.addUnit": "Add a unit",
+
   "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
   "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
   "tr.mapTitle": "Live tracking", "tr.lgTow": "Tow", "tr.lgYou": "You",

@@ -390,3 +390,20 @@
 .ci-conc-total { display: flex; flex-direction: column; gap: 4px; }
 .ci-conc-amount { font-family: var(--font-display); font-size: 28px; font-weight: 700; }
 .ci-conc-amount--red { color: var(--bad); }
+
+/* ── Tow company (ct-*) ── */
+.ct-sidebar { width: 360px; flex-shrink: 0; padding-left: 24px; }
+.ct-alert {
+  padding: 16px; border: 1px solid var(--border); margin-bottom: 16px;
+}
+.ct-alert--red { border-color: var(--bad); }
+.ct-alert p { font-size: 14px; margin: 8px 0; }
+.ct-alert-link {
+  font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+  color: var(--accent-hi); text-decoration: none;
+}
+.ct-expiry { margin-bottom: 16px; }
+.ct-expiry-item {
+  display: flex; justify-content: space-between; padding: 8px 0;
+  border-bottom: 1px solid var(--border); font-size: 14px;
+}

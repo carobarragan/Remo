@@ -41,7 +41,7 @@ export default function Summary() {
   const [showEmpty, setShowEmpty] = useState(false);
 
   if (orgType === "tow_company") {
-    return <div className="cs-page">{t("cs.loading")}</div>;
+    return <TowCompanySummary />;
   }
 
   // Insurer view
@@ -171,6 +171,89 @@ export default function Summary() {
             </div>
           </DetailPanel>
         )}
+      </div>
+    </>
+  );
+}
+
+function TowCompanySummary() {
+  const { t } = useLang();
+  const { activeOrg } = useConsole();
+
+  const MOCK_PERF = [
+    { name: "Martín Quiroga", unit: "PLANCHA · AB 421 KJ", services: 38, arrival: 22, rating: 4.9, billed: 962400 },
+    { name: "Rubén Sosa", unit: "PLANCHA · AC 118 PL", services: 31, arrival: 34, rating: 4.7, billed: 788100 },
+    { name: "Julieta Álvarez", unit: "PLANCHA · AD 774 MN", services: 27, arrival: 24, rating: 5.0, billed: 701900 },
+    { name: "Diego Ramírez", unit: "PESADA · AA 093 TR", services: 22, arrival: 26, rating: 4.8, billed: 418800 },
+  ];
+
+  const MOCK_INSURERS = [
+    { label: "La Caja", value: 2980000, display: "$ 2.980.000", color: "amber" as const },
+    { label: "Sancor", value: 1560000, display: "$ 1.560.000", color: "amber" as const },
+    { label: "Particulares", value: 452000, display: "$ 452.000", color: "amber" as const },
+  ];
+
+  const MOCK_EXPIRY = [
+    { doc: "VTV · AC 118 PL", days: "EN 9 DÍAS", urgent: true },
+    { doc: "Seguro · AA 093 TR", days: "EN 34 DÍAS", urgent: false },
+    { doc: "Licencia · D. Ramírez", days: "EN 7 MESES", urgent: false },
+  ];
+
+  return (
+    <>
+      <PageHeader breadcrumb={activeOrg?.org.name ?? ""} title={t("ct.summaryTitle")} actions={<span className="cs-mono">AGOSTO 2026</span>} />
+
+      <KpiRow items={[
+        { label: t("ct.toCollect"), value: "$ 2.871.200", sub: "Aprobado · se paga el 15/09", color: "green" },
+        { label: t("ct.inReview"), value: "$ 108.800", sub: "2 observados · 1 reclamo", color: "amber" },
+        { label: t("ct.services"), value: "118", sub: "+22 vs julio" },
+        { label: t("ct.acceptRate"), value: "71%", sub: "Rechazar de más baja tu prioridad" },
+        { label: t("ct.avgArrival"), value: "27", sub: "min · Objetivo de La Caja: 45" },
+      ]} />
+
+      <div className="cs-split">
+        <div className="cs-split-main">
+          <DataTable
+            columns={[
+              { key: "name", header: "GRUERO", render: (r: typeof MOCK_PERF[0]) => <strong>{r.name}</strong> },
+              { key: "unit", header: "UNIDAD", render: (r: typeof MOCK_PERF[0]) => <span className="cs-mono">{r.unit}</span> },
+              { key: "services", header: "SERVICIOS", render: (r: typeof MOCK_PERF[0]) => r.services },
+              { key: "arrival", header: "LLEGADA", render: (r: typeof MOCK_PERF[0]) => (
+                <span style={{ color: r.arrival > 30 ? "var(--accent-hi)" : "var(--ok)", fontFamily: "var(--font-mono)" }}>{r.arrival} min</span>
+              )},
+              { key: "rating", header: "★", render: (r: typeof MOCK_PERF[0]) => r.rating.toFixed(1) },
+              { key: "billed", header: "FACTURADO", render: (r: typeof MOCK_PERF[0]) => `$ ${r.billed.toLocaleString("es-AR")}` },
+            ]}
+            data={MOCK_PERF}
+            rowKey={(r: typeof MOCK_PERF[0]) => r.name}
+          />
+
+          <HorizontalBarChart title="POR ASEGURADORA" items={MOCK_INSURERS} />
+        </div>
+
+        <aside className="ct-sidebar">
+          {/* Open claim alert */}
+          <div className="ct-alert ct-alert--red">
+            <span className="cs-mono" style={{ color: "var(--bad)" }}>RECLAMO ABIERTO</span>
+            <p>Servicio del 14/08, Fiat Cronos. Se retienen $71.400 hasta resolver.</p>
+            <a href="#" className="ct-alert-link">{t("ct.viewEvidence")}</a>
+          </div>
+
+          {/* Fleet expiry */}
+          <div className="ct-expiry">
+            <span className="cs-mono">VENCIMIENTOS DE LA FLOTA</span>
+            {MOCK_EXPIRY.map((e, i) => (
+              <div key={i} className="ct-expiry-item">
+                <span>{e.doc}</span>
+                <span className="cs-mono" style={{ color: e.urgent ? "var(--bad)" : e.days.includes("34") ? "var(--accent-hi)" : "var(--muted)" }}>{e.days}</span>
+              </div>
+            ))}
+            <p className="cs-footnote" style={{ marginTop: 8 }}>Una unidad con papeles vencidos no recibe ofertas.</p>
+          </div>
+
+          <button className="cs-btn--primary" style={{ width: "100%", marginTop: 16 }}>{t("ct.downloadSettlement")}</button>
+          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>{t("ct.addUnit")}</button>
+        </aside>
       </div>
     </>
   );
