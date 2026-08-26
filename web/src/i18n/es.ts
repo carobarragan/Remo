@@ -310,6 +310,20 @@ const es: Record<string, string> = {
   "cd.assignBtn": "Asignar grúa",
   "cd.noDispatches": "Sin despachos activos",
 
+  // Shops admin
+  "cd.shopsBreadcrumb": "TALLERES",
+  "cd.shopsTitle": "Talleres de destino",
+  "cd.addShop": "Agregar taller",
+  "cd.shopsNote": "Un taller cerrado no se ofrece como destino. Fuera de horario, el sistema propone la playa de guarda más cercana y el traslado queda para el día siguiente.",
+
+  // Admin panel
+  "cd.adminBreadcrumb": "ADMINISTRACIÓN",
+  "cd.adminTitle": "Administración",
+  "cd.usersPermissions": "Usuarios y permisos",
+  "cd.permissionWarning": "Aprobar pagos y despachar son permisos distintos a propósito. Quien asigna la grúa no debería poder aprobar lo que se le paga.",
+  "cd.inviteSomeone": "Invitar a alguien",
+  "cd.viewActivity": "Ver registro de actividad",
+
   // Tracking
   "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
   "tr.min": "min", "tr.arrival": "llega ~ 14:32",

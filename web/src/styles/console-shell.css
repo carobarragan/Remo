@@ -351,3 +351,19 @@
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
   color: var(--muted); text-transform: uppercase;
 }
+
+/* ── Admin panel ── */
+.cd-admin-section { max-width: 600px; }
+.cd-admin-subtitle { font-family: var(--font-sans); font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.cd-members-list { display: flex; flex-direction: column; gap: 0; }
+.cd-member {
+  display: flex; align-items: center; gap: 12px; padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cd-member-avatar { width: 40px; height: 40px; background: var(--surface-2); border-radius: 50%; flex-shrink: 0; }
+.cd-member-info { flex: 1; }
+.cd-member-info strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.cs-footnote {
+  font-family: var(--font-sans); font-size: 13px; color: var(--ink-secondary);
+  margin-top: 16px; max-width: 600px;
+}

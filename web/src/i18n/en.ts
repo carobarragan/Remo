@@ -307,6 +307,20 @@ const en: Record<string, string> = {
   "cd.assignBtn": "Assign tow",
   "cd.noDispatches": "No active dispatches",
 
+  // Shops admin
+  "cd.shopsBreadcrumb": "SHOPS",
+  "cd.shopsTitle": "Destination shops",
+  "cd.addShop": "Add shop",
+  "cd.shopsNote": "A closed shop is not offered as a destination. After hours, the system suggests the closest parking lot and the transfer is rescheduled for the next day.",
+
+  // Admin panel
+  "cd.adminBreadcrumb": "ADMINISTRATION",
+  "cd.adminTitle": "Administration",
+  "cd.usersPermissions": "Users and permissions",
+  "cd.permissionWarning": "Payment approval and dispatch assignment are intentionally separate permissions. The person assigning the tow should not be able to approve what gets paid.",
+  "cd.inviteSomeone": "Invite someone",
+  "cd.viewActivity": "View activity log",
+
   "tr.trip": "Service #RM-2048", "tr.pill": "On the way", "tr.headline": "Your tow is on the way.",
   "tr.min": "min", "tr.arrival": "arrives ~ 2:32 PM",
   "tr.mapTitle": "Live tracking", "tr.lgTow": "Tow", "tr.lgYou": "You",
