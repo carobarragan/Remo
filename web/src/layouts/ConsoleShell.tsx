@@ -2,7 +2,7 @@ import { Outlet, Link, NavLink, useNavigate } from "react-router-dom";
 import { useConsole } from "../contexts/ConsoleContext";
 import { useLang } from "../i18n";
 import { useAuth } from "../auth";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const NAV_BY_TYPE: Record<string, { to: string; labelKey: string }[]> = {
   operator: [
@@ -34,6 +34,16 @@ export default function ConsoleShell() {
   const [selectorOpen, setSelectorOpen] = useState(false);
 
   const navLinks = orgType ? NAV_BY_TYPE[orgType] ?? [] : [];
+
+  useEffect(() => {
+    if (!selectorOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest(".cs-ws-selector")) setSelectorOpen(false);
+    };
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
+  }, [selectorOpen]);
 
   const handleLogout = () => { logout(); nav("/login"); };
   const handleSwitch = (orgId: string) => {

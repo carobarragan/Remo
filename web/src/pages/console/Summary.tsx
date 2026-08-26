@@ -51,7 +51,7 @@ export default function Summary() {
         <PageHeader
           breadcrumb={activeOrg?.org.name ?? ""}
           title={t("ci.summaryTitle")}
-          actions={<span className="cs-mono">AGOSTO 2026</span>}
+          actions={<span className="cs-mono">{t("ci.summaryPeriod")}</span>}
         />
         <KpiRow items={[
           { label: t("ci.sla"), value: "—" },
@@ -79,7 +79,7 @@ export default function Summary() {
       <PageHeader
         breadcrumb={activeOrg?.org.name ?? ""}
         title={t("ci.summaryTitle")}
-        actions={<span className="cs-mono">AGOSTO 2026</span>}
+        actions={<span className="cs-mono">{t("ci.summaryPeriod")}</span>}
       />
 
       <KpiRow items={[
@@ -94,21 +94,21 @@ export default function Summary() {
         <div className="cs-split-main">
           <DataTable<ServiceRow>
             filters={[
-              { key: "sla", label: `FUERA DE SLA ${outOfSla}` },
-              { key: "all", label: `TODOS ${MOCK_SERVICES.length}` },
+              { key: "sla", label: `${t("ci.outOfSlaFilter")} ${outOfSla}` },
+              { key: "all", label: `${t("ci.allFilter")} ${MOCK_SERVICES.length}` },
             ]}
             activeFilter={filter}
             onFilterChange={setFilter}
             columns={[
-              { key: "poliza", header: "PÓLIZA", render: (s) => <span className="cs-mono">{s.poliza}</span> },
-              { key: "insured", header: "ASEGURADO", render: (s) => <strong>{s.insured}</strong> },
-              { key: "origin", header: "ORIGEN", render: (s) => s.origin },
-              { key: "wait", header: "ESPERA", render: (s) => (
+              { key: "poliza", header: t("ci.colPoliza"), render: (s) => <span className="cs-mono">{s.poliza}</span> },
+              { key: "insured", header: t("ci.colInsured"), render: (s) => <strong>{s.insured}</strong> },
+              { key: "origin", header: t("ci.colOrigin"), render: (s) => s.origin },
+              { key: "wait", header: t("ci.colWait"), render: (s) => (
                 <span style={{ color: s.wait > 45 ? "var(--bad)" : s.wait > 30 ? "var(--accent-hi)" : "var(--ok)", fontFamily: "var(--font-mono)" }}>
                   {s.wait} min
                 </span>
               )},
-              { key: "cost", header: "COSTO", render: (s) => `$ ${s.cost.toLocaleString("es-AR")}` },
+              { key: "cost", header: t("ci.colCost"), render: (s) => `$ ${s.cost.toLocaleString("es-AR")}` },
             ]}
             data={filteredServices}
             rowKey={(s) => s.id}
@@ -116,14 +116,14 @@ export default function Summary() {
             selectedKey={selectedId}
           />
 
-          <HorizontalBarChart title="ESPERA POR ZONA · AGOSTO" items={MOCK_ZONES} />
+          <HorizontalBarChart title={t("ci.waitZoneChart")} items={MOCK_ZONES} />
           <p className="cs-footnote">Ruta 11 es la única zona fuera de objetivo. Hay 3 grúas pesadas para 180 km de traza.</p>
         </div>
 
         {selected && (
           <DetailPanel
             title={`Servicio ${selected.poliza}`}
-            badge={selected.slaOk ? undefined : "FUERA DE SLA"}
+            badge={selected.slaOk ? undefined : t("ci.outOfSlaBadge")}
             onClose={() => setSelectedId(null)}
           >
             {/* Timeline */}
@@ -166,8 +166,8 @@ export default function Summary() {
             <p className="cs-footnote">Con fecha, hora y GPS. Es lo que cierra un reclamo por daño sin peritaje.</p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
-              <button className="cs-btn--primary">Descargar informe del servicio</button>
-              <button className="cs-btn--secondary">Abrir un reclamo</button>
+              <button className="cs-btn--primary">{t("ci.downloadReport")}</button>
+              <button className="cs-btn--secondary">{t("ci.openClaim")}</button>
             </div>
           </DetailPanel>
         )}
@@ -201,7 +201,7 @@ function TowCompanySummary() {
 
   return (
     <>
-      <PageHeader breadcrumb={activeOrg?.org.name ?? ""} title={t("ct.summaryTitle")} actions={<span className="cs-mono">AGOSTO 2026</span>} />
+      <PageHeader breadcrumb={activeOrg?.org.name ?? ""} title={t("ct.summaryTitle")} actions={<span className="cs-mono">{t("ct.summaryPeriod")}</span>} />
 
       <KpiRow items={[
         { label: t("ct.toCollect"), value: "$ 2.871.200", sub: "Aprobado · se paga el 15/09", color: "green" },
@@ -215,33 +215,33 @@ function TowCompanySummary() {
         <div className="cs-split-main">
           <DataTable
             columns={[
-              { key: "name", header: "GRUERO", render: (r: typeof MOCK_PERF[0]) => <strong>{r.name}</strong> },
-              { key: "unit", header: "UNIDAD", render: (r: typeof MOCK_PERF[0]) => <span className="cs-mono">{r.unit}</span> },
-              { key: "services", header: "SERVICIOS", render: (r: typeof MOCK_PERF[0]) => r.services },
-              { key: "arrival", header: "LLEGADA", render: (r: typeof MOCK_PERF[0]) => (
+              { key: "name", header: t("ct.colDriver"), render: (r: typeof MOCK_PERF[0]) => <strong>{r.name}</strong> },
+              { key: "unit", header: t("ct.colUnit"), render: (r: typeof MOCK_PERF[0]) => <span className="cs-mono">{r.unit}</span> },
+              { key: "services", header: t("ct.colServices"), render: (r: typeof MOCK_PERF[0]) => r.services },
+              { key: "arrival", header: t("ct.colArrival"), render: (r: typeof MOCK_PERF[0]) => (
                 <span style={{ color: r.arrival > 30 ? "var(--accent-hi)" : "var(--ok)", fontFamily: "var(--font-mono)" }}>{r.arrival} min</span>
               )},
-              { key: "rating", header: "★", render: (r: typeof MOCK_PERF[0]) => r.rating.toFixed(1) },
-              { key: "billed", header: "FACTURADO", render: (r: typeof MOCK_PERF[0]) => `$ ${r.billed.toLocaleString("es-AR")}` },
+              { key: "rating", header: t("ct.colRating"), render: (r: typeof MOCK_PERF[0]) => r.rating.toFixed(1) },
+              { key: "billed", header: t("ct.colBilled"), render: (r: typeof MOCK_PERF[0]) => `$ ${r.billed.toLocaleString("es-AR")}` },
             ]}
             data={MOCK_PERF}
             rowKey={(r: typeof MOCK_PERF[0]) => r.name}
           />
 
-          <HorizontalBarChart title="POR ASEGURADORA" items={MOCK_INSURERS} />
+          <HorizontalBarChart title={t("ct.byInsurer")} items={MOCK_INSURERS} />
         </div>
 
         <aside className="ct-sidebar">
           {/* Open claim alert */}
           <div className="ct-alert ct-alert--red">
-            <span className="cs-mono" style={{ color: "var(--bad)" }}>RECLAMO ABIERTO</span>
+            <span className="cs-mono" style={{ color: "var(--bad)" }}>{t("ct.openClaim")}</span>
             <p>Servicio del 14/08, Fiat Cronos. Se retienen $71.400 hasta resolver.</p>
             <a href="#" className="ct-alert-link">{t("ct.viewEvidence")}</a>
           </div>
 
           {/* Fleet expiry */}
           <div className="ct-expiry">
-            <span className="cs-mono">VENCIMIENTOS DE LA FLOTA</span>
+            <span className="cs-mono">{t("ct.fleetExpiry")}</span>
             {MOCK_EXPIRY.map((e, i) => (
               <div key={i} className="ct-expiry-item">
                 <span>{e.doc}</span>

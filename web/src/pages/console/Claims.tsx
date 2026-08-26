@@ -42,24 +42,24 @@ export default function Claims() {
 
           {/* Client statement */}
           <div className="ci-claim-statement">
-            <span className="cs-mono">LO QUE DICE LA CLIENTA · {MOCK_CLAIM.clientTime}</span>
+            <span className="cs-mono">{t("ci.clientStatement")} · {MOCK_CLAIM.clientTime}</span>
             <blockquote className="ci-claim-quote">&ldquo;{MOCK_CLAIM.clientStatement}&rdquo;</blockquote>
           </div>
 
           {/* Operator statement */}
           <div className="ci-claim-statement">
-            <span className="cs-mono">LO QUE DICE EL GRUERO · {MOCK_CLAIM.operatorTime}</span>
+            <span className="cs-mono">{t("ci.operatorStatement")} · {MOCK_CLAIM.operatorTime}</span>
             <blockquote className="ci-claim-quote">&ldquo;{MOCK_CLAIM.operatorStatement}&rdquo;</blockquote>
           </div>
         </div>
 
         <aside className="ct-sidebar">
           <button className="cs-btn--primary" style={{ width: "100%" }}>
-            Cubrir el arreglo · $ {MOCK_CLAIM.amount.toLocaleString("es-AR")}
+            {t("ci.coverRepair")} {MOCK_CLAIM.amount.toLocaleString("es-AR")}
           </button>
-          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>Cargar a la empresa de grúas</button>
-          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>Rechazar con la evidencia</button>
-          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>Pedir peritaje</button>
+          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>{t("ci.chargeToCompany")}</button>
+          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>{t("ci.rejectWithEvidence")}</button>
+          <button className="cs-btn--secondary" style={{ width: "100%", marginTop: 8 }}>{t("ci.requestExpertise")}</button>
         </aside>
       </div>
     </>

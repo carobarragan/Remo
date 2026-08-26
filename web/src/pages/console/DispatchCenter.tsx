@@ -92,10 +92,10 @@ export default function DispatchCenter() {
       />
 
       <KpiRow items={[
-        { label: t("cd.unassigned"), value: unassigned.length, sub: overFourMin > 0 ? `MÁS DE 4 MIN` : undefined, color: unassigned.length > 0 ? "red" : "default" },
+        { label: t("cd.unassigned"), value: unassigned.length, sub: overFourMin > 0 ? t("cd.overFourMin") : undefined, color: unassigned.length > 0 ? "red" : "default" },
         { label: t("cd.active"), value: active.length, color: "default" },
-        { label: t("cd.freeUnits"), value: `—`, sub: `DE —` },
-        { label: t("cd.avgWait"), value: `—`, sub: "MIN" },
+        { label: t("cd.freeUnits"), value: `—`, sub: t("cd.freeUnitsSub") },
+        { label: t("cd.avgWait"), value: `—`, sub: t("cd.avgWaitSub") },
         { label: t("cd.closedToday"), value: today.length },
       ]} />
 
@@ -109,7 +109,7 @@ export default function DispatchCenter() {
             ]}
             activeFilter={filter}
             onFilterChange={(k) => setFilter(k as Filter)}
-            refreshLabel={`ACTUALIZADO HACE ${refreshAgo} S`}
+            refreshLabel={t("cd.refreshedAgo").replace("{s}", String(refreshAgo))}
             columns={[
               { key: "id", header: t("cd.colService"), render: (d) => <span className="cs-mono">#{d.id.slice(0, 4)}</span> },
               { key: "vehicle", header: t("cd.colVehicle"), render: (d) => (
@@ -155,7 +155,7 @@ export default function DispatchCenter() {
 
         {selectedDispatch && (
           <DetailPanel
-            title={`Asignar #${selectedDispatch.id.slice(0, 4)}`}
+            title={t("cd.assignTitle").replace("{id}", selectedDispatch.id.slice(0, 4))}
             badge={`${selectedDispatch.vehicle.plate} · ${selectedDispatch.vehicle.class}`}
             onClose={() => setSelectedId(null)}
           >
@@ -165,16 +165,16 @@ export default function DispatchCenter() {
             </div>
 
             {/* Candidates */}
-            <div className="cs-mono" style={{ margin: "16px 0 12px" }}>GRÚAS QUE SIRVEN · POR CERCANÍA</div>
+            <div className="cs-mono" style={{ margin: "16px 0 12px" }}>{t("cd.candidatesHeader")}</div>
             {candidates.map((c, i) => (
               <div key={c.unit_id} className="cd-candidate">
                 <div className="cd-candidate-avatar" />
                 <div className="cd-candidate-info">
                   <strong>{c.plate}</strong>
-                  <div className="cs-mono">{c.tow_type} · ETA {Math.round(c.eta_seconds / 60)} MIN</div>
+                  <div className="cs-mono">{c.tow_type} · ETA {Math.round(c.eta_seconds / 60)} {t("cd.avgWaitSub")}</div>
                 </div>
                 <button className={i === 0 ? "cs-btn--primary" : "cs-btn--secondary"} style={{ padding: "8px 20px", fontSize: 13, minHeight: 36 }}>
-                  Asignar
+                  {t("cd.assignCandidate")}
                 </button>
               </div>
             ))}
@@ -182,11 +182,11 @@ export default function DispatchCenter() {
             {/* Service detail */}
             <div style={{ borderTop: "1px solid var(--border)", marginTop: 16, paddingTop: 16 }}>
               <div className="cd-detail-row">
-                <span className="cd-detail-label">Cliente</span>
+                <span className="cd-detail-label">{t("cd.detailClient")}</span>
                 <span>{selectedDispatch.assigned_operator_name ?? "—"}</span>
               </div>
               <div className="cd-detail-row">
-                <span className="cd-detail-label">Tarifa estimada</span>
+                <span className="cd-detail-label">{t("cd.detailRate")}</span>
                 <span style={{ fontWeight: 600 }}>$ 60.800</span>
               </div>
             </div>

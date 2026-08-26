@@ -38,6 +38,8 @@ export default function Conciliation() {
         title={t("ci.noPermissionTitle")}
         description={t("ci.noPermissionDesc")}
         adminName="Sofía Ledesma"
+        viewLabel={t("ci.permViewLabel")}
+        requestLabel={t("ci.permRequestLabel").replace("{adminName}", "Sofía Ledesma")}
         onViewReadOnly={() => {}}
         onRequestAccess={() => {}}
       />
@@ -51,13 +53,13 @@ export default function Conciliation() {
       <PageHeader
         breadcrumb={t("ci.concBreadcrumb")}
         title={t("ci.concTitle")}
-        actions={<span className="cs-mono">AGOSTO 2026</span>}
+        actions={<span className="cs-mono">{t("ci.concPeriod")}</span>}
       />
 
       <KpiRow items={[
-        { label: "A APROBAR · AGOSTO", value: "$ 2.980.000", sub: "118 servicios · cierre el 05/09" },
-        { label: "EN ORDEN", value: "109", sub: "$ 2.714.200 · listos para aprobar", color: "green" },
-        { label: "OBSERVADOS", value: "9", sub: "$ 265.800 · requieren revisión", color: "amber" },
+        { label: t("ci.concKpiApprove"), value: "$ 2.980.000", sub: "118 servicios · cierre el 05/09" },
+        { label: t("ci.concKpiOrder"), value: "109", sub: "$ 2.714.200 · listos para aprobar", color: "green" },
+        { label: t("ci.concKpiObserved"), value: "9", sub: "$ 265.800 · requieren revisión", color: "amber" },
       ]} />
 
       <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
@@ -67,23 +69,23 @@ export default function Conciliation() {
 
       <DataTable<ConciliationRow>
         filters={[
-          { key: "observed", label: "OBSERVADOS 9" },
-          { key: "order", label: "EN ORDEN 109" },
-          { key: "approved", label: "YA APROBADOS 0" },
+          { key: "observed", label: `${t("ci.concFilterObserved")} 9` },
+          { key: "order", label: `${t("ci.concFilterOrder")} 109` },
+          { key: "approved", label: `${t("ci.concFilterApproved")} 0` },
         ]}
         activeFilter={filter}
         onFilterChange={setFilter}
         columns={[
-          { key: "poliza", header: "PÓLIZA", render: (r) => <div><span className="cs-mono">{r.poliza}</span><div className="cs-mono">{r.dateInfo}</div></div> },
-          { key: "insured", header: "ASEGURADO", render: (r) => <strong>{r.insured}</strong> },
-          { key: "observation", header: "OBSERVACIÓN", render: (r) => (
+          { key: "poliza", header: t("ci.concColPoliza"), render: (r) => <div><span className="cs-mono">{r.poliza}</span><div className="cs-mono">{r.dateInfo}</div></div> },
+          { key: "insured", header: t("ci.concColInsured"), render: (r) => <strong>{r.insured}</strong> },
+          { key: "observation", header: t("ci.concColObservation"), render: (r) => (
             <div>
               <strong>{r.observation}</strong>
               <div style={{ fontSize: 13, color: r.hasAlert ? "var(--bad)" : "var(--ink-secondary)" }}>{r.observationSub}</div>
             </div>
           )},
-          { key: "billed", header: "FACTURADO", render: (r) => `$ ${r.billed.toLocaleString("es-AR")}` },
-          { key: "recognized", header: "RECONOCIDO", render: (r) => (
+          { key: "billed", header: t("ci.concColBilled"), render: (r) => `$ ${r.billed.toLocaleString("es-AR")}` },
+          { key: "recognized", header: t("ci.concColRecognized"), render: (r) => (
             <span style={{ color: r.recognized === "retenido" ? "var(--muted)" : "var(--ok)" }}>
               {r.recognized === "retenido" ? "retenido" : `$ ${r.recognized.toLocaleString("es-AR")}`}
             </span>
@@ -104,11 +106,11 @@ export default function Conciliation() {
 
       <div className="ci-conc-footer">
         <div className="ci-conc-total">
-          <span className="cs-mono">RECONOCIDO HASTA AHORA</span>
+          <span className="cs-mono">{t("ci.concFooterRecognized")}</span>
           <span className="ci-conc-amount">$ 2.871.200</span>
         </div>
         <div className="ci-conc-total">
-          <span className="cs-mono">RETENIDO</span>
+          <span className="cs-mono">{t("ci.concFooterRetained")}</span>
           <span className="ci-conc-amount ci-conc-amount--red">$ 108.800</span>
         </div>
       </div>

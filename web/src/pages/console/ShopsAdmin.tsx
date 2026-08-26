@@ -33,13 +33,13 @@ export default function ShopsAdmin() {
         />
         <DataTable<Shop>
           columns={[
-            { key: "name", header: "TALLER", render: (s) => <div><strong>{s.name}</strong><div className="cs-mono">{s.address}</div></div> },
-            { key: "zone", header: "ZONA", render: (s) => s.zone },
-            { key: "hours", header: "HORARIO", render: (s) => <span className="cs-mono">{s.hours}</span> },
-            { key: "specialty", header: "ESPECIALIDAD", render: (s) => s.specialty },
-            { key: "status", header: "ESTADO", render: (s) => (
+            { key: "name", header: t("cd.shopsColName"), render: (s) => <div><strong>{s.name}</strong><div className="cs-mono">{s.address}</div></div> },
+            { key: "zone", header: t("cd.shopsColZone"), render: (s) => s.zone },
+            { key: "hours", header: t("cd.shopsColHours"), render: (s) => <span className="cs-mono">{s.hours}</span> },
+            { key: "specialty", header: t("cd.shopsColSpecialty"), render: (s) => s.specialty },
+            { key: "status", header: t("cd.shopsColStatus"), render: (s) => (
               <span className={`cs-badge cs-badge--${s.status === "active" ? "ok" : "warn"}`}>
-                {s.status === "active" ? "ACTIVO" : s.status === "vacation" ? "VACACIONES" : "CERRADO"}
+                {s.status === "active" ? t("cd.shopsStatusActive") : s.status === "vacation" ? t("cd.shopsStatusVacation") : t("cd.shopsStatusClosed")}
               </span>
             )},
           ]}
