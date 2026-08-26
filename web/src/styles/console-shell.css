@@ -421,3 +421,10 @@
   font-family: var(--font-sans); font-size: 15px; color: var(--ink);
   font-style: italic;
 }
+
+/* ── Console light mode (extended) ── */
+@media (prefers-color-scheme: light) {
+  .cs-shell { --accent: #B5720A; --accent-hi: #D4890A; }
+  .cs-kpi { background: var(--surface); }
+  .cs-online-badge { border-color: var(--ok); }
+}
