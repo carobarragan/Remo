@@ -326,3 +326,28 @@
 /* ── Layout: table + detail side-by-side ── */
 .cs-split { display: flex; gap: 0; }
 .cs-split-main { flex: 1; min-width: 0; }
+
+/* ── Dispatch-specific (cd-*) ── */
+.cd-map-placeholder {
+  height: 160px; background: var(--surface-2); display: flex;
+  align-items: center; justify-content: center; margin-bottom: 16px;
+}
+.cd-candidate {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cd-candidate-avatar {
+  width: 40px; height: 40px; background: var(--surface-2);
+  border-radius: 50%; flex-shrink: 0;
+}
+.cd-candidate-info { flex: 1; }
+.cd-candidate-info strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.cd-detail-row {
+  display: flex; justify-content: space-between; padding: 8px 0;
+  font-size: 14px;
+}
+.cd-detail-label { color: var(--ink-secondary); }
+.cs-mono {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); text-transform: uppercase;
+}

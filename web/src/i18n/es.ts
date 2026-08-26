@@ -291,6 +291,25 @@ const es: Record<string, string> = {
   "cs.online": "EN LÍNEA",
   "cs.logout": "Salir",
 
+  // Console Dispatch
+  "cd.breadcrumb": "DESPACHOS · HOY",
+  "cd.title": "Centro de operaciones",
+  "cd.exportShift": "Exportar turno",
+  "cd.assignOldest": "Asignar el más viejo",
+  "cd.unassigned": "SIN ASIGNAR",
+  "cd.active": "EN CURSO",
+  "cd.freeUnits": "GRÚAS LIBRES",
+  "cd.avgWait": "ESPERA PROM.",
+  "cd.closedToday": "CERRADOS HOY",
+  "cd.all": "TODOS",
+  "cd.colService": "SERVICIO",
+  "cd.colVehicle": "VEHÍCULO",
+  "cd.colOrigin": "ORIGEN",
+  "cd.colWait": "ESPERA",
+  "cd.colStatus": "ESTADO",
+  "cd.assignBtn": "Asignar grúa",
+  "cd.noDispatches": "Sin despachos activos",
+
   // Tracking
   "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
   "tr.min": "min", "tr.arrival": "llega ~ 14:32",
