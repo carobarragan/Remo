@@ -438,3 +438,28 @@
 .to-legajo-unit-img {
   width: 80px; height: 56px; background: var(--surface-2); flex-shrink: 0;
 }
+
+/* ── TowReceipt ── */
+.to-receipt-back {
+  background: none; border: none; color: var(--ink); font-size: 28px;
+  cursor: pointer; padding: 8px; min-height: 44px; min-width: 44px;
+  margin-bottom: 24px;
+}
+.to-receipt-breakdown {
+  background: var(--surface); border: 1px solid var(--border); padding: 20px;
+}
+.to-receipt-row {
+  display: flex; justify-content: space-between; padding: 12px 0;
+  font-family: var(--font-sans); font-size: 15px;
+}
+.to-receipt-row--green span:last-child { color: var(--ok); }
+.to-receipt-divider {
+  height: 1px; background: var(--border); margin: 8px 0;
+}
+.to-receipt-row--total {
+  font-weight: 700; font-size: 18px;
+}
+.to-receipt-total {
+  font-family: var(--font-display); font-size: 24px; font-weight: 800;
+  color: var(--ok);
+}
