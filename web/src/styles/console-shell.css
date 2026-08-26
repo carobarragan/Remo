@@ -1,0 +1,139 @@
+/* ═══════════════════════════════════════════════════
+   Console Shell — Shared chrome for all workspaces
+   Desktop-first. 0px border-radius. Dark-first.
+   ═══════════════════════════════════════════════════ */
+
+/* ── Shell layout ── */
+.cs-shell { background: var(--void); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.cs-main { flex: 1; }
+.cs-content { max-width: 1400px; margin-inline: auto; padding: 24px clamp(16px, 3vw, 32px); }
+.cs-page { min-height: 60vh; }
+.cs-loading {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; font-family: var(--font-mono); font-size: 11px;
+  color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* ── Top bar ── */
+.cs-topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in srgb, var(--void) 90%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.cs-topbar-inner {
+  max-width: 1400px; margin-inline: auto;
+  padding: 0 clamp(16px, 3vw, 32px);
+  height: 48px; display: flex; align-items: center; justify-content: space-between;
+}
+.cs-topbar-left { display: flex; align-items: center; gap: 0; }
+.cs-topbar-right { display: flex; align-items: center; gap: 8px; }
+
+/* ── Logo ── */
+.cs-logo {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.12em; color: var(--accent-hi);
+  text-decoration: none; padding: 0 16px 0 0;
+}
+
+/* ── Workspace selector ── */
+.cs-ws-selector { position: relative; }
+.cs-ws-trigger {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: none; border: 1px solid var(--border);
+  color: var(--ink); cursor: pointer; font-family: var(--font-sans);
+  font-size: 14px; font-weight: 600;
+}
+.cs-ws-trigger:hover { border-color: var(--faint); }
+.cs-ws-icon {
+  width: 20px; height: 20px; border-radius: 4px;
+  display: inline-block; flex-shrink: 0;
+}
+.cs-ws-icon[data-type="operator"] { background: var(--accent); }
+.cs-ws-icon[data-type="insurer"] { background: var(--ok); }
+.cs-ws-icon[data-type="tow_company"] { background: var(--warn); }
+.cs-ws-chevron { font-size: 10px; color: var(--muted); }
+.cs-ws-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0;
+  min-width: 280px; background: var(--surface);
+  border: 1px solid var(--border); z-index: 60;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.cs-ws-option {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 12px 16px; background: none; border: none;
+  color: var(--ink); cursor: pointer; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.cs-ws-option:last-child { border-bottom: none; }
+.cs-ws-option:hover { background: var(--surface-2); }
+.cs-ws-option--active { background: var(--accent-glow); border-left: 2px solid var(--accent); }
+.cs-ws-option-info { display: flex; flex-direction: column; }
+.cs-ws-option-name { font-family: var(--font-sans); font-size: 14px; font-weight: 600; }
+.cs-ws-option-role {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); text-transform: uppercase;
+}
+
+/* ── Navigation ── */
+.cs-nav { display: flex; gap: 0; margin-left: 16px; }
+.cs-nav-link {
+  font-family: var(--font-sans); font-size: 14px; font-weight: 500;
+  color: var(--ink-secondary); text-decoration: none;
+  padding: 14px 16px; border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+.cs-nav-link:hover { color: var(--ink); }
+.cs-nav-link--active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* ── Search trigger ── */
+.cs-search-trigger {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; font-family: var(--font-sans); font-size: 13px;
+  min-width: 200px;
+}
+.cs-search-trigger:hover { border-color: var(--faint); }
+.cs-search-icon { font-size: 12px; }
+.cs-search-placeholder { flex: 1; text-align: left; }
+.cs-search-kbd {
+  font-family: var(--font-mono); font-size: 10px;
+  background: var(--surface-2); padding: 2px 6px; color: var(--muted);
+}
+
+/* ── Online badge ── */
+.cs-online-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border: 1px solid var(--ok);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em;
+  color: var(--ok); text-transform: uppercase;
+}
+.cs-online-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 6px var(--ok-dim);
+  animation: cs-pulse 2s ease-in-out infinite;
+}
+@keyframes cs-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ── Bell + Avatar ── */
+.cs-bell {
+  background: none; border: 1px solid var(--border); padding: 6px 10px;
+  cursor: pointer; font-size: 14px; color: var(--muted);
+  position: relative;
+}
+.cs-bell:hover { border-color: var(--faint); color: var(--ink); }
+.cs-avatar {
+  background: none; border: 1px solid var(--border); padding: 6px 10px;
+  cursor: pointer; color: var(--muted);
+}
+.cs-avatar:hover { border-color: var(--bad); color: var(--bad); }
+.cs-avatar-icon { font-size: 14px; }
+
+/* ── Light mode ── */
+@media (prefers-color-scheme: light) {
+  .cs-topbar { background: color-mix(in srgb, var(--void) 95%, transparent); }
+  .cs-ws-dropdown { box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+}

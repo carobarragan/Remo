@@ -25,6 +25,19 @@ import TowOnboarding from "./pages/TowOnboarding";
 import TowReview from "./pages/TowReview";
 import TowLegajo from "./pages/TowLegajo";
 import TowReceipt from "./pages/TowReceipt";
+import { ConsoleProvider } from "./contexts/ConsoleContext";
+import ConsoleShell from "./layouts/ConsoleShell";
+import DispatchCenter from "./pages/console/DispatchCenter";
+import FleetView from "./pages/console/FleetView";
+import ShopsAdmin from "./pages/console/ShopsAdmin";
+import BillingView from "./pages/console/BillingView";
+import AdminPanel from "./pages/console/AdminPanel";
+import Summary from "./pages/console/Summary";
+import ServicesList from "./pages/console/ServicesList";
+import Claims from "./pages/console/Claims";
+import Conciliation from "./pages/console/Conciliation";
+import UnitsView from "./pages/console/UnitsView";
+import PaymentsView from "./pages/console/PaymentsView";
 
 export default function App() {
   return (
@@ -32,7 +45,21 @@ export default function App() {
       <Route path="/" element={<SplashLogin />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
       <Route path="/about" element={<Landing />} />
-      <Route path="/console" element={<RoleGuard roles={["dispatcher"]}><Console /></RoleGuard>} />
+      <Route path="/console-legacy" element={<RoleGuard roles={["dispatcher"]}><Console /></RoleGuard>} />
+      <Route path="/console" element={<RoleGuard roles={["dispatcher"]}><ConsoleProvider><ConsoleShell /></ConsoleProvider></RoleGuard>}>
+        <Route index element={<Navigate to="dispatch" replace />} />
+        <Route path="dispatch" element={<DispatchCenter />} />
+        <Route path="fleet" element={<FleetView />} />
+        <Route path="shops" element={<ShopsAdmin />} />
+        <Route path="billing" element={<BillingView />} />
+        <Route path="admin" element={<AdminPanel />} />
+        <Route path="summary" element={<Summary />} />
+        <Route path="services" element={<ServicesList />} />
+        <Route path="claims" element={<Claims />} />
+        <Route path="conciliation" element={<Conciliation />} />
+        <Route path="units" element={<UnitsView />} />
+        <Route path="payments" element={<PaymentsView />} />
+      </Route>
       <Route path="/tracking" element={<RoleGuard roles={["driver", "dispatcher"]}><Tracking /></RoleGuard>} />
       <Route path="/request" element={<RoleGuard roles={["driver", "dispatcher"]}><RequestTow /></RoleGuard>} />
       <Route path="/my-services" element={<RoleGuard roles={["tow_operator"]}><MyServices /></RoleGuard>} />

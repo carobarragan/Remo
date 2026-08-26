@@ -274,6 +274,23 @@ const es: Record<string, string> = {
   "to.navWaze": "Waze",
   "to.clientNote": "Nota del cliente",
 
+  // Console Shell
+  "cs.loading": "Cargando...",
+  "cs.navDispatch": "Despachos",
+  "cs.navFleet": "Flota",
+  "cs.navShops": "Talleres",
+  "cs.navBilling": "Facturación",
+  "cs.navAdmin": "Administración",
+  "cs.navSummary": "Resumen",
+  "cs.navServices": "Servicios",
+  "cs.navClaims": "Reclamos",
+  "cs.navConciliation": "Conciliación",
+  "cs.navUnits": "Unidades",
+  "cs.navPayments": "Cobranzas",
+  "cs.searchPlaceholder": "Patente, servicio, póliza",
+  "cs.online": "EN LÍNEA",
+  "cs.logout": "Salir",
+
   // Tracking
   "tr.trip": "Servicio #RM-2048", "tr.pill": "En camino", "tr.headline": "Tu grúa está en camino.",
   "tr.min": "min", "tr.arrival": "llega ~ 14:32",
