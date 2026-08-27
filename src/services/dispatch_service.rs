@@ -376,7 +376,7 @@ impl DispatchService {
                     }
                 }
             }
-            AccessScope::Unrestricted => Ok(()),
+            AccessScope::Unrestricted | AccessScope::Organization { .. } => Ok(()),
         }
     }
 

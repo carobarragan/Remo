@@ -156,7 +156,7 @@ impl DispatchRepository for PgDispatchRepository {
     async fn find_by_id(&self, scope: &AccessScope, id: Uuid) -> Result<Dispatch, AppError> {
         // Each scope is a WHERE: a driver only sees dispatches for vehicles they own (7.1).
         let (sql, args) = match scope {
-            AccessScope::Unrestricted => {
+            AccessScope::Unrestricted | AccessScope::Organization { .. } => {
                 let sql = format!(
                     "SELECT {SELECT_FIELDS_ENRICHED} FROM dispatch d{ENRICHED_JOINS} WHERE d.id = $1"
                 );

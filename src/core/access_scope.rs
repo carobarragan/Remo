@@ -16,6 +16,12 @@ pub enum AccessScope {
         /// The driver's user id.
         user_id: Uuid,
     },
+    /// Organization-scoped: sees data belonging to this org. For now aliases to Unrestricted
+    /// in existing repos; will gain its own WHERE clauses when repos are org-aware.
+    Organization {
+        /// The organization id.
+        org_id: Uuid,
+    },
 }
 
 // End of File
