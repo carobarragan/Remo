@@ -290,4 +290,10 @@ pub const PATH_API_V1_DISPATCH_MESSAGES: &str = "/api/v1/dispatches/{id}/message
 /// Full dispatch operator profile path for the OpenAPI docs.
 pub const PATH_API_V1_DISPATCH_OPERATOR_PROFILE: &str = "/api/v1/dispatches/{id}/operator-profile";
 
+/// Console routes prefix. Relative to nothing — used directly in main.rs nest.
+pub const PATH_API_V1_CONSOLE: &str = "/api/v1/console";
+
+/// Memberships list for the authenticated user. Relative to [`PATH_API_V1_CONSOLE`].
+pub const PATH_CONSOLE_MEMBERSHIPS: &str = "/memberships";
+
 // End of File

@@ -10,6 +10,7 @@ use crate::{
     constant::constants::DB_MAX_CONNECTIONS,
     core::errors::AppError,
     repositories::{
+        org_repository::PgOrgRepository,
         dispatch_repository::PgDispatchRepository,
         message_repository::PgDispatchMessageRepository,
         offer_repository::PgOfferRepository,
@@ -32,6 +33,7 @@ use crate::{
         route_engine::{DynRouteEngine, HaversineRouteEngine, OsrmRouteEngine},
         tow_unit_service::{DynTowUnitService, TowUnitService},
         vehicle_owner_service::{DynVehicleOwnerService, VehicleOwnerService},
+        org_service::{DynOrgService, OrgService},
     },
 };
 
@@ -164,6 +166,13 @@ pub fn build_message_service(pool: PgPool) -> DynDispatchMessageService {
     Arc::new(DispatchMessageService::new(Arc::new(
         PgDispatchMessageRepository::new(pool),
     )))
+}
+
+/// Builds the org service for console operations.
+#[must_use]
+pub fn build_org_service(pool: &PgPool) -> DynOrgService {
+    let repo = Arc::new(PgOrgRepository::new(pool.clone()));
+    Arc::new(OrgService::new(repo))
 }
 
 /// Builds the intake service if a Gemini API key is configured.

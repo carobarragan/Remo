@@ -23,12 +23,13 @@ use remo::core::openapi::ApiDoc;
 use remo::{
     constant::constants::{
         DEFAULT_SIM_UNIT_COUNT, ENV_SIM_ENABLED, ENV_SIM_UNIT_COUNT, PATH_API_V1,
-        PATH_API_V1_AUTH, RATE_AUTH_BURST, RATE_AUTH_PER_SECOND, RATE_MATCHING_BURST,
-        RATE_MATCHING_PER_SECOND,
+        PATH_API_V1_AUTH, PATH_API_V1_CONSOLE, RATE_AUTH_BURST, RATE_AUTH_PER_SECOND,
+        RATE_MATCHING_BURST, RATE_MATCHING_PER_SECOND,
     },
     controllers::{
         auth_controller,
         auth_controller::AuthRouterState,
+        console_controller,
         dispatch_controller, intake_controller,
         intake_controller::IntakeState, matching_controller,
         message_controller,
@@ -48,7 +49,7 @@ use remo::{
         wiring::{
             build_auth_service, build_dispatch_service, build_intake_service,
             build_matching_service_with_osrm, build_message_service,
-            build_offer_service_with_osrm, build_otp_service,
+            build_offer_service_with_osrm, build_org_service, build_otp_service,
             build_pool, build_review_service, build_tow_unit_service,
             build_vehicle_owner_service, init_tracing,
         },
@@ -151,6 +152,7 @@ async fn main() {
     let auth = build_auth_service(pool.clone());
     let vehicle_owner = build_vehicle_owner_service(pool.clone());
     let message_service = build_message_service(pool.clone());
+    let org_service = build_org_service(&pool);
     let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs, config.resend_api_key.clone());
     let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());
@@ -211,6 +213,10 @@ async fn main() {
                 .layer(GovernorLayer {
                     config: governor_config,
                 }),
+        )
+        .nest(
+            PATH_API_V1_CONSOLE,
+            console_controller::router().with_state(org_service),
         )
         .layer(Extension(Arc::new(AuthState {
             jwt_secret: config.jwt_secret.clone(),
