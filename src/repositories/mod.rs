@@ -9,5 +9,6 @@ pub mod user_repository;
 pub mod vehicle_repository;
 pub mod vehicle_owner_repository;
 pub mod message_repository;
+pub mod org_repository;
 
 // End of File

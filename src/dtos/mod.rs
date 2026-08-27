@@ -12,5 +12,6 @@ pub mod tow_unit_dto;
 pub mod vehicle_dto;
 pub mod vehicle_owner_dto;
 pub mod message_dto;
+pub mod org_dto;
 
 // End of File
