@@ -170,8 +170,8 @@ pub fn build_message_service(pool: PgPool) -> DynDispatchMessageService {
 
 /// Builds the org service for console operations.
 #[must_use]
-pub fn build_org_service(pool: &PgPool) -> DynOrgService {
-    let repo = Arc::new(PgOrgRepository::new(pool.clone()));
+pub fn build_org_service(pool: PgPool) -> DynOrgService {
+    let repo = Arc::new(PgOrgRepository::new(pool));
     Arc::new(OrgService::new(repo))
 }
 

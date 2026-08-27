@@ -152,7 +152,7 @@ async fn main() {
     let auth = build_auth_service(pool.clone());
     let vehicle_owner = build_vehicle_owner_service(pool.clone());
     let message_service = build_message_service(pool.clone());
-    let org_service = build_org_service(&pool);
+    let org_service = build_org_service(pool.clone());
     let otp = build_otp_service(pool, config.jwt_secret.clone(), config.jwt_ttl_secs, config.resend_api_key.clone());
     let auth_state = AuthRouterState { auth, otp };
     let intake = build_intake_service(config.gemini_api_key.clone());
