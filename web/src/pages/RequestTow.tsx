@@ -324,13 +324,15 @@ export default function RequestTow() {
     try {
       const dispatch = await createDispatch(serviceRequest as CreateDispatchBody);
       setResult(dispatch);
-      setCandLoading(true);
-      try {
-        setCandidates(await fetchCandidates(dispatch.id));
-      } catch {
-        setCandErr(t("rq.candError"));
-      } finally {
-        setCandLoading(false);
+      if (dispatch.status === "requested") {
+        setCandLoading(true);
+        try {
+          setCandidates(await fetchCandidates(dispatch.id));
+        } catch {
+          setCandErr(t("rq.candError"));
+        } finally {
+          setCandLoading(false);
+        }
       }
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
@@ -384,10 +386,12 @@ export default function RequestTow() {
     try {
       const dispatch = await createDispatch(form);
       setResult(dispatch);
-      setCandLoading(true);
-      try { setCandidates(await fetchCandidates(dispatch.id)); }
-      catch { setCandErr(t("rq.candError")); }
-      finally { setCandLoading(false); }
+      if (dispatch.status === "requested") {
+        setCandLoading(true);
+        try { setCandidates(await fetchCandidates(dispatch.id)); }
+        catch { setCandErr(t("rq.candError")); }
+        finally { setCandLoading(false); }
+      }
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex));
     } finally { setBusy(false); }
