@@ -294,7 +294,7 @@ export default function SplashLogin() {
                   {[
                     { key: "driver", path: "/home", num: "01", title: "Conductor", desc: "Solicitar grua, chat con asistente IA, tracking en vivo" },
                     { key: "dispatcher", path: "/console", num: "02", title: "Despachante", desc: "Centro de control, despachos, flota, metricas operativas" },
-                    { key: "tow_operator", path: "/my-services", num: "03", title: "Gruista", desc: "Servicios asignados, ofertas, posicion GPS en tiempo real" },
+                    { key: "tow_operator", path: "/operator", num: "03", title: "Gruista", desc: "Servicios asignados, ofertas, posicion GPS en tiempo real" },
                   ].map((item, i) => (
                     <motion.button
                       key={item.key}
