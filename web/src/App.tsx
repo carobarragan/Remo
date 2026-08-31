@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { RoleGuard } from "./auth";
 import SplashLogin from "./pages/SplashLogin";
 import Landing from "./pages/Landing";
+import PublicLanding from "./pages/PublicLanding";
 import Console from "./pages/Console";
 import Tracking from "./pages/Tracking";
 import RequestTow from "./pages/RequestTow";
@@ -42,8 +43,8 @@ import PaymentsView from "./pages/console/PaymentsView";
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<SplashLogin />} />
-      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/" element={<PublicLanding />} />
+      <Route path="/login" element={<SplashLogin />} />
       <Route path="/about" element={<Landing />} />
       <Route path="/console-legacy" element={<RoleGuard roles={["dispatcher"]}><Console /></RoleGuard>} />
       <Route path="/console" element={<RoleGuard roles={["dispatcher"]}><ConsoleProvider><ConsoleShell /></ConsoleProvider></RoleGuard>}>
