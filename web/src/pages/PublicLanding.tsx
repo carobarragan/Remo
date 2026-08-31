@@ -128,6 +128,7 @@ export default function PublicLanding() {
             <a href="#aseguradoras" className="pl-header__link">Para aseguradoras</a>
             <a href="#gruas" className="pl-header__link">Para grúas</a>
             <a href="#demo" className="pl-btn pl-btn--border pl-header__cta">Pedir una demo</a>
+            <a href="/login" className="pl-header__link">Iniciar sesión</a>
           </nav>
           <button
             className="pl-hamburger"
@@ -151,6 +152,7 @@ export default function PublicLanding() {
         <a href="#aseguradoras" className="pl-header__link" onClick={() => setMenuOpen(false)}>Para aseguradoras</a>
         <a href="#gruas" className="pl-header__link" onClick={() => setMenuOpen(false)}>Para grúas</a>
         <a href="#demo" className="pl-btn pl-btn--amber" onClick={() => setMenuOpen(false)}>Pedir una demo</a>
+        <a href="/login" className="pl-header__link" onClick={() => setMenuOpen(false)}>Iniciar sesión</a>
       </div>
 
       {/* ── 2. Hero ────────────────────────────────────────── */}
